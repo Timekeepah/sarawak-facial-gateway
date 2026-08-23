@@ -44,3 +44,21 @@ def test_cancel_is_idempotent_and_clears_match(service_dependencies):
     assert client.post(f"/api/kiosk/sessions/{session_id}/cancel").status_code == 204
     assert repository.sessions[session_id].matched_candidate_token is None
     assert client.post(f"/api/kiosk/sessions/{session_id}/cancel").status_code == 204
+
+
+def test_oversized_capture_is_rejected_before_biometric_processing(service_dependencies):
+    app, _, _ = service_dependencies
+    client = TestClient(app, raise_server_exceptions=False)
+    session_id = client.post("/api/kiosk/sessions", json={"kiosk_id": "SFG-KIOSK-TEST"}).json()["session_id"]
+
+    response = client.post(
+        f"/api/kiosk/sessions/{session_id}/capture",
+        content=b"x" * (2 * 1024 * 1024 + 1),
+        headers={"Content-Type": "image/jpeg"},
+    )
+
+    assert response.status_code == 413
+    assert response.json() == {
+        "error": "invalid_capture",
+        "message": "The camera capture could not be processed.",
+    }

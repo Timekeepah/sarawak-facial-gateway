@@ -52,9 +52,12 @@ npm run dev -- --host 127.0.0.1
 ```
 
 The production composition root is intentionally not wired to prototype database
-drift. `ReadOnlySupabaseAdapter` can probe/map the shared project and verify an
-existing compatible PIN hash, but protected template/session/audit writes remain
-blocked pending approved shared-platform decisions.
+drift. `ReadOnlySupabaseAdapter` can probe/map the shared project, verify an
+existing compatible PIN hash, and read the review-draft protected-template shape
+when it exists and its internal encryption version has been approved. It fails
+closed while either condition is absent and never falls back to
+`face_templates.embedding`. Protected template/session/audit writes remain blocked
+pending approved shared-platform decisions.
 
 ## Shared-database mapping
 

@@ -31,13 +31,42 @@ where id = %s
   and consent_status = 'CONSENT_GRANTED'
 """
 
+PROTECTED_TEMPLATE_TABLE_PROBE = "select to_regclass('private.sfg_biometric_templates')"
+
+PROTECTED_TEMPLATE_QUERY = """
+select
+  template_id,
+  citizen_id,
+  encrypted_payload,
+  nonce,
+  compatibility_fingerprint
+from private.sfg_biometric_templates as t
+where template_status = 'TEMPLATE_ACTIVE'
+  and encryption_version = %s
+  and exists (
+    select 1
+    from public.profiles
+    where profiles.id = t.citizen_id
+      and profiles.enrolment_status = 'ENROLMENT_COMPLETED'
+      and profiles.consent_status = 'CONSENT_GRANTED'
+  )
+order by template_id
+"""
+
 
 class ReadOnlySupabaseAdapter:
     """Read-only reconciliation adapter. It never applies schema or writes live state."""
 
-    def __init__(self, database_url: str, connection_factory: Callable[[str], Any] | None = None):
+    def __init__(
+        self,
+        database_url: str,
+        connection_factory: Callable[[str], Any] | None = None,
+        *,
+        approved_encryption_version: str | None = None,
+    ):
         self.database_url = database_url
         self._connection_factory = connection_factory
+        self._approved_encryption_version = approved_encryption_version
 
     def _connect(self) -> Any:
         if self._connection_factory is not None:
@@ -75,7 +104,38 @@ class ReadOnlySupabaseAdapter:
             pin = ""
 
     async def load_eligible_templates(self) -> tuple[ProtectedTemplateRecord, ...]:
-        raise RuntimeError("PROTECTED_TEMPLATE_SCHEMA_UNRESOLVED")
+        if not self._approved_encryption_version:
+            raise RuntimeError("PROTECTED_TEMPLATE_POLICY_UNRESOLVED")
+
+        def run() -> tuple[ProtectedTemplateRecord, ...]:
+            with self._connect() as connection, connection.cursor() as cursor:
+                cursor.execute("set transaction read only")
+                cursor.execute(PROTECTED_TEMPLATE_TABLE_PROBE)
+                if not (row := cursor.fetchone()) or row[0] is None:
+                    raise RuntimeError("PROTECTED_TEMPLATE_SCHEMA_UNAVAILABLE")
+                cursor.execute(PROTECTED_TEMPLATE_QUERY, (self._approved_encryption_version,))
+                records: list[ProtectedTemplateRecord] = []
+                for template_id, citizen_id, ciphertext, nonce, fingerprint in cursor.fetchall():
+                    if not isinstance(fingerprint, dict):
+                        raise RuntimeError("PROTECTED_TEMPLATE_RECORD_INVALID")
+                    records.append(
+                        ProtectedTemplateRecord(
+                            template_id=str(template_id),
+                            citizen_id=str(citizen_id),
+                            ciphertext=bytes(ciphertext),
+                            nonce=bytes(nonce),
+                            fingerprint=fingerprint,
+                        )
+                    )
+                return tuple(records)
+        return await asyncio.to_thread(run)
 
 
-__all__ = ["ELIGIBLE_PROFILE_QUERY", "PIN_VERIFY_QUERY", "READ_ONLY_MAPPING_PROBE", "ReadOnlySupabaseAdapter"]
+__all__ = [
+    "ELIGIBLE_PROFILE_QUERY",
+    "PIN_VERIFY_QUERY",
+    "PROTECTED_TEMPLATE_QUERY",
+    "PROTECTED_TEMPLATE_TABLE_PROBE",
+    "READ_ONLY_MAPPING_PROBE",
+    "ReadOnlySupabaseAdapter",
+]

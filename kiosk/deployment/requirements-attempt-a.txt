@@ -1,0 +1,12 @@
+# Reviewable dependency input for a personal-Vercel Attempt A preview.
+# It is not deployment evidence. Python 3.10 x64 is the frozen-core proven host;
+# the actual Vercel Python runtime must still pass compatibility_probe.py.
+--index-url https://pypi.org/simple
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+fastapi==0.141.1
+cryptography==50.0.0
+psycopg[binary]==3.2.13
+numpy==2.2.6
+opencv-python==4.10.0.84
+torch==2.6.0+cpu

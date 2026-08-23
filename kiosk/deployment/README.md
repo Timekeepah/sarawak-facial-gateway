@@ -2,6 +2,8 @@
 
 This folder is deployment preparation, not evidence of a live deployment. The
 registration workstream is intentionally absent from this isolated kiosk branch.
+See `DEPLOYMENT_EVIDENCE.md` for the current authenticated-scope and packaging
+probe result, and `requirements-attempt-a.txt` for the reviewable native stack.
 
 ## One-entry layout
 
@@ -19,7 +21,8 @@ Hobby scope. Never select or bind `TheRookiesUTS`; `.vercel/` is ignored.
 
 ## Attempt A gate
 
-Run `compatibility_probe.py` in the actual deployment environment, then create a
+Use the exact dependency input in `requirements-attempt-a.txt`, run
+`compatibility_probe.py` in the actual deployment environment, then create a
 personal-scope preview. Pass only if all frozen model hashes load, the exact
 OpenCV/PyTorch/core stack starts, repeated cold/warm captures finish within the
 platform limits, and no protected response/log data is exposed. A local import or
