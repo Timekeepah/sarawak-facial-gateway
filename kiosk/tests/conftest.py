@@ -14,6 +14,7 @@ from app.biometric_adapter import CaptureMatchResult
 from app.contracts import CaptureStatus, LivenessStatus, MatchStatus
 from app.repositories import MemoryAuditWriter, MemoryPinVerifier, MemoryRepository
 from app.settings import Settings
+from app.template_crypto import TemplateCipher
 
 
 class FakeBiometricGateway:
@@ -36,6 +37,21 @@ def settings() -> Settings:
 @pytest.fixture
 def memory_repository() -> MemoryRepository:
     return MemoryRepository()
+
+
+@pytest.fixture
+def template_cipher() -> TemplateCipher:
+    return TemplateCipher("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+
+
+@pytest.fixture
+def jpeg_bytes() -> bytes:
+    import cv2
+    import numpy as np
+
+    ok, encoded = cv2.imencode(".jpg", np.zeros((32, 32, 3), dtype=np.uint8))
+    assert ok
+    return encoded.tobytes()
 
 
 @pytest.fixture

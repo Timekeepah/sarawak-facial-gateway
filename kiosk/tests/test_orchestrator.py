@@ -72,7 +72,7 @@ async def test_audit_policy_unavailable_denies_service_access(settings, memory_r
     started = await orchestrator.start("SFG-KIOSK-TEST")
     await orchestrator.capture(started.session_id, b"jpeg", "image/jpeg")
     decision = await orchestrator.verify_pin(started.session_id, "correct")
-    assert decision.authorization_status is AuthorizationStatus.GRANTED
+    assert decision.authorization_status is AuthorizationStatus.DENIED
     assert decision.service_access_status is ServiceAccessStatus.DENIED
     assert decision.audit_event_id is None
 

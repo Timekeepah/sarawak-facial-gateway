@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from .repositories import KioskRecord, ProtectedTemplateRecord
+from .session_state import KioskSession
+from .template_crypto import EncryptedTemplate
 
 
 READ_ONLY_MAPPING_PROBE = """
@@ -51,6 +54,57 @@ where template_status = 'TEMPLATE_ACTIVE'
       and profiles.consent_status = 'CONSENT_GRANTED'
   )
 order by template_id
+"""
+
+GRANT_CONSENT_QUERY = """
+update public.profiles
+set consent_status = 'CONSENT_GRANTED',
+    enrolment_status = 'ENROLMENT_STARTED',
+    profile_state = 'pending_face',
+    updated_at = now()
+where id = %s
+returning id
+"""
+
+PROTECTED_TEMPLATE_INSERT_QUERY = """
+with revoked as (
+  update private.sfg_biometric_templates
+  set template_status = 'TEMPLATE_REVOKED'
+  where citizen_id = %s and template_status = 'TEMPLATE_ACTIVE'
+)
+insert into private.sfg_biometric_templates (
+  citizen_id, encrypted_payload, nonce, compatibility_fingerprint,
+  encryption_version, template_status
+)
+values (%s, %s, %s, %s, %s, 'TEMPLATE_ACTIVE')
+returning template_id
+"""
+
+PIN_COMPLETE_QUERY = """
+update public.profiles as p
+set pin_hash = extensions.crypt(%s, extensions.gen_salt('bf')),
+    enrolment_status = 'ENROLMENT_COMPLETED',
+    profile_state = 'active',
+    updated_at = now()
+where p.id = %s
+  and p.consent_status = 'CONSENT_GRANTED'
+  and exists (
+    select 1 from private.sfg_biometric_templates as t
+    where t.citizen_id = p.id and t.template_status = 'TEMPLATE_ACTIVE'
+  )
+returning p.id
+"""
+
+AUDIT_DECISION_QUERY = """
+insert into public.audit_log (
+  audit_event_type, session_id, correlation_id, citizen_id, kiosk_id,
+  verification_completed_at, authorization_status, service_access_status, detail
+)
+values (
+  'SERVICE_ACCESS_DECISION', null, %s, %s, %s, now(),
+  'AUTHORIZATION_GRANTED', 'SERVICE_ACCESS_GRANTED', '{}'::jsonb
+)
+returning audit_event_id, verification_completed_at
 """
 
 
@@ -103,6 +157,72 @@ class ReadOnlySupabaseAdapter:
         finally:
             pin = ""
 
+    async def verify(self, citizen_id: str, pin: str) -> bool:
+        return await self.verify_shared_pin(citizen_id, pin)
+
+    async def grant_consent(self, citizen_id: str) -> None:
+        def run() -> None:
+            with self._connect() as connection, connection.cursor() as cursor:
+                cursor.execute(GRANT_CONSENT_QUERY, (citizen_id,))
+                if cursor.fetchone() is None:
+                    raise RuntimeError("CITIZEN_PROFILE_UNAVAILABLE")
+        await asyncio.to_thread(run)
+
+    async def save_protected_template(
+        self,
+        citizen_id: str,
+        encrypted: EncryptedTemplate,
+        encryption_version: str,
+    ) -> str:
+        def run() -> str:
+            from psycopg.types.json import Jsonb
+
+            with self._connect() as connection, connection.cursor() as cursor:
+                cursor.execute(
+                    PROTECTED_TEMPLATE_INSERT_QUERY,
+                    (
+                        citizen_id,
+                        citizen_id,
+                        encrypted.ciphertext,
+                        encrypted.nonce,
+                        Jsonb(encrypted.fingerprint),
+                        encryption_version,
+                    ),
+                )
+                row = cursor.fetchone()
+                if row is None:
+                    raise RuntimeError("PROTECTED_TEMPLATE_WRITE_FAILED")
+                cursor.execute(
+                    "update public.profiles set profile_state = 'pending_pin', updated_at = now() where id = %s",
+                    (citizen_id,),
+                )
+                return str(row[0])
+        return await asyncio.to_thread(run)
+
+    async def set_pin_and_complete(self, citizen_id: str, pin: str) -> None:
+        def run() -> None:
+            with self._connect() as connection, connection.cursor() as cursor:
+                cursor.execute(PIN_COMPLETE_QUERY, (pin, citizen_id))
+                if cursor.fetchone() is None:
+                    raise RuntimeError("ENROLMENT_NOT_READY")
+        try:
+            await asyncio.to_thread(run)
+        finally:
+            pin = ""
+
+    async def record_access_decision(self, session: KioskSession, citizen_id: str) -> tuple[str, datetime]:
+        def run() -> tuple[str, datetime]:
+            with self._connect() as connection, connection.cursor() as cursor:
+                cursor.execute(
+                    AUDIT_DECISION_QUERY,
+                    (session.correlation_id, citizen_id, session.kiosk_id),
+                )
+                row = cursor.fetchone()
+                if row is None:
+                    raise RuntimeError("AUDIT_WRITE_FAILED")
+                return str(row[0]), row[1]
+        return await asyncio.to_thread(run)
+
     async def load_eligible_templates(self) -> tuple[ProtectedTemplateRecord, ...]:
         if not self._approved_encryption_version:
             raise RuntimeError("PROTECTED_TEMPLATE_POLICY_UNRESOLVED")
@@ -132,8 +252,12 @@ class ReadOnlySupabaseAdapter:
 
 
 __all__ = [
+    "AUDIT_DECISION_QUERY",
     "ELIGIBLE_PROFILE_QUERY",
+    "GRANT_CONSENT_QUERY",
     "PIN_VERIFY_QUERY",
+    "PIN_COMPLETE_QUERY",
+    "PROTECTED_TEMPLATE_INSERT_QUERY",
     "PROTECTED_TEMPLATE_QUERY",
     "PROTECTED_TEMPLATE_TABLE_PROBE",
     "READ_ONLY_MAPPING_PROBE",

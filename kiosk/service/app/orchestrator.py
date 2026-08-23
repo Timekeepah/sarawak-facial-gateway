@@ -117,15 +117,16 @@ class KioskOrchestrator:
             return self._decision(session)
 
         session.pin_status = PinStatus.ACCEPTED
-        session.authorization_status = AuthorizationStatus.GRANTED
         try:
             audit_event_id, completed_at = await self.audit_writer.record_access_decision(session, citizen_id)
         except Exception:
+            session.authorization_status = AuthorizationStatus.DENIED
             session.service_access_status = ServiceAccessStatus.DENIED
             session.phase = KioskPhase.DENIED
             session.clear_sensitive()
             await self.sessions.save_session(session)
             return self._decision(session)
+        session.authorization_status = AuthorizationStatus.GRANTED
         session.service_access_status = ServiceAccessStatus.GRANTED
         session.phase = KioskPhase.COMPLETE
         session.clear_sensitive()

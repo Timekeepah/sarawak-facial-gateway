@@ -11,6 +11,8 @@ from .contracts import ErrorResponse
 from .errors import KioskError, SAFE_GENERIC_ERROR
 from .orchestrator import KioskOrchestrator
 from .repositories import AuditWriter, MemoryRepository, PinVerifier, SessionRepository, UnavailableAuditWriter, UnavailablePinVerifier
+from .registration import RegistrationService
+from .registration_api import router as registration_router
 from .safe_logging import configure_safe_logging
 from .settings import Settings
 
@@ -22,6 +24,7 @@ def create_app(
     biometric: BiometricGateway | None = None,
     pin_verifier: PinVerifier | None = None,
     audit_writer: AuditWriter | None = None,
+    registration: RegistrationService | None = None,
 ) -> FastAPI:
     resolved = settings or Settings.from_env()
     configure_safe_logging(resolved.log_level)
@@ -31,7 +34,7 @@ def create_app(
         allow_origins=list(resolved.cors_allowed_origins),
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "Authorization", "apikey"],
     )
     app.state.orchestrator = KioskOrchestrator(
         resolved,
@@ -40,12 +43,14 @@ def create_app(
         pin_verifier or UnavailablePinVerifier(),
         audit_writer or UnavailableAuditWriter(),
     )
+    app.state.registration = registration
     app.include_router(router)
+    app.include_router(registration_router)
 
     @app.middleware("http")
     async def protect_kiosk_responses(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith("/api/kiosk/"):
+        if request.url.path.startswith(("/api/kiosk/", "/api/registration/")):
             response.headers["Cache-Control"] = "no-store"
             response.headers["Pragma"] = "no-cache"
             response.headers["X-Content-Type-Options"] = "nosniff"
