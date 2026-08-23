@@ -1,0 +1,27 @@
+# SFG Shared Biometric Core local runtime and verification state
+biometric-core/.venv/
+biometric-core/.venv-reproduction/
+biometric-core/.reproduction-venv/
+biometric-core/**/__pycache__/
+biometric-core/.pytest_cache/
+biometric-core/.mypy_cache/
+biometric-core/.ruff_cache/
+biometric-core/.coverage
+biometric-core/htmlcov/
+biometric-core/.tmp/
+biometric-core/tmp/
+biometric-core/calibration_evidence/
+biometric-core/manual_evidence/
+biometric-core/.env
+biometric-core/.env.*
+biometric-core/models/*.onnx
+biometric-core/models/silent_face/*.pth
+biometric-core/*.zip
+
+# Local secrets and ordinary runtime/editor artifacts
+.env
+.env.*
+*.pyc
+.vscode/
+.idea/
+Thumbs.db
