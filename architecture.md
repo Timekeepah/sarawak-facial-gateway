@@ -287,9 +287,9 @@ Compatibility metadata is protected internal biometric-record/package metadata, 
 4. The matcher validates every candidate's compatibility metadata before computing any score. One incompatible active candidate fails the search with `MATCH_ERROR`; it is not silently omitted.
 5. The backend computes cosine similarity between the fresh template and every eligible candidate using the locked SFace API.
 6. Zero candidates at or above the active threshold produces `NO_MATCH`.
-7. Exactly one candidate at or above the threshold produces `MATCH_CONFIRMED` and retains that account internally for the mandatory PIN step.
+7. Exactly one candidate at or above the threshold produces `MATCH_CONFIRMED` and retains an opaque account token inside the protected in-process result for the mandatory PIN step. The explicit safe projection omits that token.
 8. Two or more candidates at or above the threshold produce `AMBIGUOUS_MATCH` and no account proceeds.
-9. Scores, rankings, candidate count, candidate identities, and templates never reach the frontend or normal logs.
+9. Scores, rankings, candidate count, candidate identities/tokens, and templates never reach the frontend, the status-only safe projection, or normal logs.
 10. Clear the fresh template, decrypted templates, candidate mapping, and protected scores promptly after the match decision.
 
 This uniqueness rule is the smallest fail-closed ambiguity policy. `SFACE_AMBIGUITY_MARGIN` remains reserved and inactive. A top-versus-second margin may be considered only if later protected SFG calibration demonstrates a need and supplies an approved value; 1:N alone does not justify inventing one.
@@ -409,7 +409,7 @@ Every item is currently **NOT EXECUTED / PENDING HUMAN OBSERVATION**. Automated 
 - Reproducibility: repeated same-input runs in the exact CPU runtime are compared under a documented numeric tolerance; no cross-backend bitwise claim is assumed.
 - Serialization: little-endian 512-byte round trip preserves all float32 values and produces equivalent cosine results.
 - Compatibility rejection: change each metadata dimension independently and assert rejection before comparison with `MATCH_ERROR`.
-- Matching policy: zero/one/multiple candidates at or above threshold map to `NO_MATCH`, `MATCH_CONFIRMED`, and `AMBIGUOUS_MATCH`; candidate data never appears in the safe result.
+- Matching policy: zero/one/multiple candidates at or above threshold map to `NO_MATCH`, `MATCH_CONFIRMED`, and `AMBIGUOUS_MATCH`; only trusted backend code can explicitly retrieve the unique opaque token from the protected result, and candidate data never appears in its safe projection.
 - Canonical vocabulary: external results contain only the existing capture, liveness, and match statuses.
 - Exception mapping: model, crop, alignment, feature, decode, comparison, and numeric exceptions fail closed.
 - Sensitive logging: captured normal logs and public errors contain no frame bytes, templates, vectors, PIN material, candidates, identities, PAD vectors, similarity scores, secrets, or credentials.
@@ -439,27 +439,28 @@ Every item is currently **PENDING**. Core v1 is not accepted until evidence exis
 
 Passing this gate supports only the recorded 24-hour prototype environment. It does not establish production readiness, certified security, universal PAD, biometric accuracy, FAR, or FRR.
 
-## 15. Minimum Future Implementation Shape
+## 15. Minimum Implementation Shape (approved `biometric-core/` relocation)
 
-These are future locations only. They were not created by this task.
+These are the approved neutral component locations. They do not authorize any
+backend, registration/app, UI, OCR, PIN, persistence, or deployment work.
 
-- `src/sfg_biometric_core/`
+- `biometric-core/src/sfg_biometric_core/`
   - `pipeline.py` for stage ordering and safe results;
   - `yunet.py` for detector loading/output validation;
   - `silent_face_pad.py` for pinned MiniFASNet loading, crop, ensemble, and mapping;
   - `sface.py` for alignment, features, serialization, and cosine comparison;
   - `compatibility.py` for manifest/fingerprint checks and rejection.
-- `models/`
+- `biometric-core/models/`
   - `face_detection_yunet_2023mar.onnx`;
   - `face_recognition_sface_2021dec.onnx`;
-  - `silent_face/2.7_80x80_MiniFASNetV2.pth`;
-  - `silent_face/4_0_0_80x80_MiniFASNetV1SE.pth`.
-- `config/biometric-core.example.json` containing only approved canonical configuration names and non-secret placeholders; no real values or extra shared names.
-- `requirements-biometric-core.lock.txt` with exact approved wheel versions and hashes.
-- `tests/biometric_core/` for the automated plan.
-- `tools/manual_biometric_core_check.py` for explicit human A-J execution, with no image/result persistence by default.
-- `MODEL_MANIFEST.md` for sources, revisions, sizes, hashes, licenses, runtime, preprocessing, and compatibility fingerprint.
-- `BIOMETRIC_CORE_USAGE.md` for enrolment/kiosk teammate use, safe handoff, limitations, and smoke instructions.
+  - `biometric-core/models/silent_face/2.7_80x80_MiniFASNetV2.pth`;
+  - `biometric-core/models/silent_face/4_0_0_80x80_MiniFASNetV1SE.pth`.
+- `biometric-core/config/biometric-core.example.json` containing only approved canonical configuration names and non-secret placeholders; no real values or extra shared names.
+- `biometric-core/requirements-biometric-core.lock.txt` with the exact accepted runtime/test package versions.
+- `biometric-core/tests/` for the automated plan.
+- `biometric-core/tools/manual_biometric_core_check.py` for explicit human A-J execution, with no image/result persistence by default.
+- `biometric-core/MODEL_MANIFEST.md` for sources, revisions, sizes, hashes, licenses, runtime, preprocessing, and compatibility fingerprint.
+- `biometric-core/BIOMETRIC_CORE_USAGE.md` for enrolment/kiosk teammate use, safe handoff, limitations, and smoke instructions.
 
 Do not scaffold FastAPI, database, UI, OCR, PIN, deployment, or teammate-owned registration code inside the core.
 
