@@ -42,9 +42,13 @@ class FakeRegistrationRepository:
         self.consented: list[str] = []
         self.templates: list[tuple[str, object, str]] = []
         self.pins: list[tuple[str, str]] = []
+        self.details: list[tuple[str, str, str]] = []
 
     async def grant_consent(self, citizen_id: str) -> None:
         self.consented.append(citizen_id)
+
+    async def confirm_identity_details(self, citizen_id: str, full_name: str, ic: str) -> None:
+        self.details.append((citizen_id, full_name, ic))
 
     async def save_protected_template(self, citizen_id: str, encrypted, encryption_version: str) -> str:
         self.templates.append((citizen_id, encrypted, encryption_version))
@@ -95,6 +99,21 @@ def test_ocr_returns_only_confirmable_candidates(template_cipher):
         "ic": "900101-01-1234",
         "requires_confirmation": True,
     }
+
+
+def test_confirmed_ocr_details_map_to_profile_but_not_citizen_id(template_cipher):
+    client, repository = _client(template_cipher)
+
+    response = client.post(
+        "/api/registration/details",
+        json={"full_name": "ALICE TAN", "ic": "900101011234"},
+        headers=_auth_headers(),
+    )
+
+    assert response.status_code == 204
+    assert repository.details == [
+        ("00000000-0000-0000-0000-000000000001", "ALICE TAN", "900101011234")
+    ]
 
 
 def test_live_face_is_encrypted_and_response_contains_no_template(template_cipher, jpeg_bytes):

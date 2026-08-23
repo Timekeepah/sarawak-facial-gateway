@@ -12,14 +12,14 @@ import type { Database } from "../../contracts/database.types";
 import type { AppServices } from "../types";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+export const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const sessionFlag = "sfg:supabase-session";
 
 if (!supabaseUrl || !supabasePublishableKey) {
   console.warn("Supabase mode requires VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.");
 }
 
-const supabase = createClient<Database>(supabaseUrl ?? "https://invalid.supabase.co", supabasePublishableKey ?? "missing", {
+export const supabase = createClient<Database>(supabaseUrl ?? "https://invalid.supabase.co", supabasePublishableKey ?? "missing", {
   auth: {
     persistSession: true,
     autoRefreshToken: true,

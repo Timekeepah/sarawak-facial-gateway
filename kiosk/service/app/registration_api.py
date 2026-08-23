@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request
 from .biometric_adapter import FrozenCoreGateway
 from .errors import KioskError
 from .registration import (
+    ConfirmDetailsRequest,
     ConsentResponse,
     OCRResponse,
     RegistrationFaceResponse,
@@ -45,6 +46,12 @@ async def _read_bounded(request: Request, limit: int) -> bytes:
 async def consent(request: Request) -> ConsentResponse:
     verified = await _citizen_id(request)
     return await request.app.state.registration.consent(verified)
+
+
+@router.post("/details", status_code=204)
+async def details(payload: ConfirmDetailsRequest, request: Request) -> None:
+    verified = await _citizen_id(request)
+    await request.app.state.registration.confirm_details(verified, payload.full_name, payload.ic)
 
 
 @router.post("/ocr/ic", response_model=OCRResponse)

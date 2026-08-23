@@ -16,6 +16,7 @@ class AuthVerifier(Protocol):
 
 class RegistrationRepository(Protocol):
     async def grant_consent(self, citizen_id: str) -> None: ...
+    async def confirm_identity_details(self, citizen_id: str, full_name: str, ic: str) -> None: ...
     async def save_protected_template(
         self, citizen_id: str, encrypted: EncryptedTemplate, encryption_version: str
     ) -> str: ...
@@ -35,6 +36,11 @@ class OCRResponse(StrictRegistrationDto):
     full_name: str | None
     ic: str | None
     requires_confirmation: bool
+
+
+class ConfirmDetailsRequest(StrictRegistrationDto):
+    full_name: str = Field(min_length=2, max_length=160)
+    ic: str = Field(pattern=r"^\d{12}$")
 
 
 class RegistrationFaceResponse(StrictRegistrationDto):
@@ -72,6 +78,12 @@ class RegistrationService:
         except Exception:
             raise KioskError(503, "registration_store_unavailable", "Registration could not be updated.") from None
         return ConsentResponse(consent_status="CONSENT_GRANTED", enrolment_status=EnrolmentStatus.STARTED)
+
+    async def confirm_details(self, citizen_id: str, full_name: str, ic: str) -> None:
+        try:
+            await self.repository.confirm_identity_details(citizen_id, full_name, ic)
+        except Exception:
+            raise KioskError(503, "registration_store_unavailable", "Registration details could not be updated.") from None
 
     async def scan_ic(self, citizen_id: str, image: bytes, media_type: str) -> OCRResponse:
         del citizen_id
@@ -153,6 +165,7 @@ class SupabaseAuthVerifier:
 
 
 __all__ = [
+    "ConfirmDetailsRequest",
     "ConsentResponse",
     "OCRResponse",
     "RegistrationFaceResponse",

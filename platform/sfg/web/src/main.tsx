@@ -7,7 +7,7 @@ import "./styles/global.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename="/registration">
       <AuthProvider>
         <App />
       </AuthProvider>

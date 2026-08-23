@@ -66,6 +66,13 @@ where id = %s
 returning id
 """
 
+CONFIRM_DETAILS_QUERY = """
+update public.profiles
+set full_name = %s, ic_number = %s, updated_at = now()
+where id = %s
+returning id
+"""
+
 PROTECTED_TEMPLATE_INSERT_QUERY = """
 with revoked as (
   update private.sfg_biometric_templates
@@ -168,6 +175,14 @@ class ReadOnlySupabaseAdapter:
                     raise RuntimeError("CITIZEN_PROFILE_UNAVAILABLE")
         await asyncio.to_thread(run)
 
+    async def confirm_identity_details(self, citizen_id: str, full_name: str, ic: str) -> None:
+        def run() -> None:
+            with self._connect() as connection, connection.cursor() as cursor:
+                cursor.execute(CONFIRM_DETAILS_QUERY, (full_name, ic, citizen_id))
+                if cursor.fetchone() is None:
+                    raise RuntimeError("CITIZEN_PROFILE_UNAVAILABLE")
+        await asyncio.to_thread(run)
+
     async def save_protected_template(
         self,
         citizen_id: str,
@@ -253,6 +268,7 @@ class ReadOnlySupabaseAdapter:
 
 __all__ = [
     "AUDIT_DECISION_QUERY",
+    "CONFIRM_DETAILS_QUERY",
     "ELIGIBLE_PROFILE_QUERY",
     "GRANT_CONSENT_QUERY",
     "PIN_VERIFY_QUERY",
