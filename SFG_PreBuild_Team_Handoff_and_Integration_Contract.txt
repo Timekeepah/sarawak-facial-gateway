@@ -1,0 +1,2149 @@
+SARAWAK FACIAL GATEWAY (SFG)
+BUILD-ACTIVE TEAM HANDOFF AND INTEGRATION CONTRACT
+
+Document status: Build-active team-review baseline; this v1.2 revision is documentation only
+Contract version: 1.2
+Updated: 23 August 2026 (MYT)
+Intended readers: all three SFG team members, future integrators, and the kiosk workstream's OpenClaw/Sol/Luna workflow
+Product authority: accepted final SFG proposal, "TheRookiesUTS_SFG_Proposal.pdf"
+Newest event authority: "AI4MAKERS AI CODE & CREATE CHALLENGES COMPETITION REQUIREMENTS & SCORING RUBRICS - Google Slides.pdf"
+Practical-guide authority: "AI Hackathon Guide - AIFM.pdf"
+
+===============================================================================
+0. HOW TO USE THIS DOCUMENT
+===============================================================================
+
+This is the standalone handoff the team should read before dividing or integrating
+work during the active sprint. It consolidates the official AIFM practical guide,
+the accepted proposal, and the latest team clarifications into one transparent
+baseline.
+
+It does NOT implement SFG. It does not contain product code, a database schema,
+API implementation, model assets, dependency installation, or fabricated test
+results.
+
+Decision labels used below:
+
+- PROPOSAL-LOCKED: explicitly required by the accepted final proposal.
+- TEAM-APPROVED: a later team clarification that supports the proposal without
+  changing its objective.
+- KIOSK REFINEMENT: useful UI/interaction work that comes after the core proposal
+  skeleton works.
+- TEAM/SECURITY IMPLEMENTATION RULE: a protective engineering rule adopted by the
+  team; it is not presented as wording explicitly required by the proposal.
+- NAME LOCKED / VALUE TBD: the shared name and meaning are final for integration,
+  but the real value must be selected or measured during authorized implementation.
+- UNRESOLVED: no authoritative decision exists yet; nobody may guess silently.
+
+Conflict order:
+
+1. Newer official organizer/admin requirements and scoring rubric.
+2. The attached AIFM practical guide.
+3. Accepted final SFG proposal.
+4. Explicit team decisions accepted by affected owners.
+5. This handoff and its locked shared contract.
+6. Workstream governance files.
+7. AI-agent output or engineering inference.
+
+If a higher-authority source conflicts with this document, record the conflict and
+obtain a human decision. Do not silently rewrite the baseline.
+
+This document is the latest consolidation of the shared naming decisions. Older
+planning drafts that use alternate field names or lowercase status values must not
+be treated as the current cross-team contract.
+
+===============================================================================
+1. EXECUTIVE VERDICT
+===============================================================================
+
+The correct SFG strategy is:
+
+1. Prove one version-compatible SFG Shared Biometric Core first.
+2. Use that same compatible core through two workflow profiles:
+   a. assisted enrolment/registration;
+   b. kiosk verification.
+3. Build the proposal-locked end-to-end skeleton before presentation polish.
+4. Keep face matching separate from authorization: a face match only identifies
+   the enrolled account; the correct PIN is still mandatory.
+5. Write a safe, auditable service-access event after the final decision.
+6. Treat the kiosk's OpenClaw/Sol/Luna setup as our workstream's tooling, not as a
+   mandatory toolchain for the other teammates.
+7. Integrate through this shared variable contract. Nobody invents alternate field
+   names, status values, or security shortcuts in isolation.
+
+Formal name for the "mother":
+
+    SFG Shared Biometric Core
+    or
+    SFG Shared Face-Analysis Pipeline
+
+Do not formally call it one newly trained mother model. It is a compatible pipeline
+of proposal-named components, models, preprocessing rules, and calibration.
+
+===============================================================================
+1A. OFFICIAL EVENT AND CURRENT BUILD STATUS
+===============================================================================
+
+The official sprint/build window is ACTIVE.
+
+Official event timing under the newest organizer roadmap, with build-start context
+from the AIFM practical guide:
+
+- Build start: 10:30 MYT on 23 August 2026.
+- Hard submission deadline: 10:00 MYT on 24 August 2026.
+- Final pitching: 11:00 MYT on 24 August 2026.
+- Do not treat the 11:00 pitching time as the submission deadline or code freeze.
+- Reserve the final hour before submission for packaging and checking deliverables.
+
+Official operating guidance:
+
+- The repository is created empty at sprint start under observation.
+- PRD.md is the recommended single source of product truth. The same PRD should
+  drive the build, landing page, and pitch deck.
+- Iterate in small steps: one focused change per prompt, test against must-haves,
+  and revert a bad change instead of stacking repair prompts.
+- Commit or export work frequently; the guide recommends every 30 minutes.
+- Every AI tool actually used during the official build must be recorded for the
+  final tool declaration.
+
+Final deliverables:
+
+- working prototype;
+- landing page;
+- pitch deck submitted as PDF;
+- project/source link;
+- declaration of every AI tool actually used during the build;
+- optional demo video, maximum two minutes.
+
+These event deliverables do not silently expand the proposal-locked SFG product
+scope. The landing page, pitch, repository, and tool declaration are competition
+delivery obligations around the prototype.
+
+Official AI Code Challenge judging priorities:
+
+- Working build: 25%.
+- Sarawak problem fit: 20%.
+- AI utilisation: 20%.
+- Pitch and Q&A: 20%.
+- Innovation: 15%.
+
+These are competition priorities, not additional SFG product requirements. The
+shared-biometric-core-first and working-skeleton-first strategy aligns with the
+highest-weight working-build criterion and the meaningful-AI-core criterion. Do
+not add product scope merely to chase rubric points.
+
+Current factual repository/workspace state:
+
+- Team GitHub repository created:
+  https://github.com/AlepDenel/sarawak-facial-gateway.git
+- The repository was created for the active sprint. This handoff does not claim it
+  currently contains code.
+- No local Git operation is performed by this revision; local Git remains untouched
+  and unverified, with no evidence that it is initialized.
+- Planned local workspace remains:
+  P:\Hackathon Projects\Sarawak Facial Gateway
+- OpenClaw has not yet been instructed to assign/use that workspace, create the
+  governance files, or implement SFG.
+- The SFG Shared Biometric Core has not yet been implemented or tested.
+- Supabase/PostgreSQL remains the selected supporting persistence infrastructure.
+- A Vercel team/account is available under TheRookiesUTS, and Vercel is selected
+  for the required public deployment/hosting workflow. No Vercel project or
+  deployment exists yet.
+
+This v1.2 task updates documentation only. It does not initialize Git, clone or
+modify the repository, assign OpenClaw, create governance files, or implement SFG.
+
+===============================================================================
+2. PROPOSAL-LOCKED PRODUCT BASELINE
+===============================================================================
+
+SFG is an optional AI computer-vision identity and access layer for accessible
+public-service kiosks. It is intended first for elderly Sarawakians and persons with
+disabilities or special needs who can use a kiosk but struggle with multi-step
+smartphone authentication.
+
+SFG does not replace SarawakPass, counters, cards, or other approved access methods.
+No smartphone is required at the point of service.
+
+The 24-hour prototype is limited to one end-to-end public-service access flow:
+
+ASSISTED ENROLMENT AT AN AUTHORISED COUNTER
+
+    consent
+    -> authorised identity checking
+    -> PaddleOCR-assisted document capture during authorised enrolment;
+       exact implementation depth is determined during build
+    -> face capture
+    -> YuNet face detection/alignment
+    -> passive liveness / presentation-attack detection
+    -> SFace mathematical facial template
+    -> encrypt and link template to the citizen identity
+    -> create personal PIN
+    -> discard the captured facial image after template generation
+
+POINT-OF-SERVICE KIOSK
+
+    fresh face capture
+    -> YuNet face detection/alignment
+    -> passive liveness / presentation-attack detection
+    -> fresh SFace facial template
+    -> protected transmission
+    -> server-side comparison against enrolled template data according to the final
+       matching architecture
+    -> matched enrolled account
+    -> correct personal PIN
+    -> authorization
+    -> one simulated public-service/facility access event
+    -> auditable event log
+
+Non-negotiable authorization rule:
+
+    MATCH_CONFIRMED != AUTHORIZATION_GRANTED
+
+Face recognition alone never grants access. Liveness, a valid account match, and
+the correct PIN must all satisfy the approved policy.
+
+PROPOSAL-LOCKED privacy boundary:
+
+- SFG is opt-in.
+- Biometric use is limited to authentication.
+- No continuous identification, user tracking, or surveillance.
+- Store an encrypted facial template, not the raw facial photograph.
+- Existing assisted channels remain available.
+
+TEAM/SECURITY IMPLEMENTATION RULES that enforce the proposal safely:
+
+- Raw face captures and fresh probe templates are temporary processing inputs and
+  are cleared after their approved use.
+- PINs are never stored or logged in plaintext.
+- The kiosk must fail closed: uncertain, rejected, missing, or error biometric/PIN
+  states never become successful authorization.
+
+Prototype measurements named by the proposal include completion time, independent
+completion rate, genuine and impostor matching outcomes, and rejection of simple
+presentation attacks such as a printed photograph. Results must be measured during
+development/testing; this document claims no result.
+
+Explicit non-scope:
+
+- No real government-system integration.
+- No production-readiness or security-certification claim.
+- No universal anti-spoofing or accuracy claim without evidence.
+- No continuous surveillance or background recognition.
+- No payment, wallet, merchant/POS, transport, or multi-service scope.
+- No citizen self-service smartphone/mobile registration or authentication flow.
+  An authorised-counter registration application/interface remains compatible with
+  the accepted proposal.
+- No broad administrative or management dashboard is part of SFG scope. The
+  teammate-owned demo interface is an approved presentation/demo surface, provided
+  it does not introduce new management functionality or expand the accepted SFG
+  product scope. The assisted-registration application/interface remains distinct
+  from that demo interface.
+- No predecessor-project naming, history, code, or product semantics in SFG files.
+
+===============================================================================
+3. INTENDED TECHNOLOGIES AND THEIR EXACT ROLES
+===============================================================================
+
+OpenCV YuNet
+    Finds the face and provides detection/landmark information used for alignment.
+    It does not identify the citizen and does not perform liveness.
+
+Silent Face Anti-Spoofing
+    Provides passive presentation-attack detection (PAD) for the prototype. It is
+    intended to help reject simple attacks such as printed photos or replayed
+    screens. It does not guarantee universal spoof resistance; actual behaviour
+    must be tested with the target camera and environment.
+
+OpenCV SFace
+    Converts an aligned face into a mathematical embedding/template and supports
+    similarity comparison. It does not perform liveness and does not authorize
+    access by itself.
+
+PaddleOCR
+    Provides PaddleOCR-assisted document capture during authorised enrolment;
+    exact implementation depth is determined during build. It does not authenticate
+    the citizen, prove document authenticity, or participate in kiosk facial
+    matching.
+
+FastAPI
+    The proposal-named backend framework. The backend owns trusted orchestration,
+    server-side comparison against enrolled template data according to the final
+    matching architecture, PIN verification, authorization, safe responses, and
+    audit-event creation according to the final build architecture.
+
+Supabase
+    TEAM-APPROVED supporting persistence infrastructure. It is not a new product
+    feature and does not replace FastAPI's trusted backend boundary. The exact
+    connection method remains a build-day technical decision.
+
+Vercel
+    TEAM-APPROVED DEPLOYMENT/HOSTING INFRASTRUCTURE. It is selected for the public
+    deployment/hosting workflow and is suitable for the landing page and public/demo
+    web surface. Vercel supports FastAPI/Python deployment, but whether the final SFG
+    FastAPI backend is hosted there must be proven through architecture/deployment
+    testing. No complete deployment topology is locked. Deployment convenience must
+    not move raw camera imagery across an unapproved external boundary; the kiosk
+    biometric-processing boundary remains protected. API_BASE_URL, PUBLIC_APP_URL,
+    and CORS_ALLOWED_ORIGINS remain sufficient for now. Do not invent VERCEL_* or
+    deployment-specific canonical contract variables unless implementation proves
+    a genuine cross-team requirement. Vercel is infrastructure, not an AI tool or
+    an SFG product feature.
+
+AI-assisted development tools
+    The accepted proposal lists ChatGPT with Codex and Claude with Claude Code as
+    intended AI-assisted development tools. This intended list is not automatically
+    the final event tool declaration. The team must declare the AI tools actually
+    used during the official build and must not claim use that did not occur.
+
+===============================================================================
+4. SHARED BIOMETRIC-CORE STRATEGY
+===============================================================================
+
+The "mother and twins" concept is accepted with this technical correction:
+
+                         SFG SHARED BIOMETRIC CORE
+                 YuNet -> Silent Face PAD -> SFace
+                       compatible template space
+                                  |
+                    +-------------+-------------+
+                    |                           |
+          ENROLMENT PROFILE             KIOSK PROFILE
+          create enrolled               create fresh
+          template, encrypt,            template and request
+          store, create PIN              server-side comparison under
+                                         final matching architecture
+
+PaddleOCR-assisted document capture sits beside the enrolment profile; exact
+implementation depth is determined during build. It is not part of the facial core,
+does not authenticate the citizen, and does not prove document authenticity.
+
+Core-first rule:
+
+PHASE 1 - SHARED CORE PROOF
+
+    YuNet loads and detects/aligned input is usable
+    -> Silent Face PAD runs with usable fail-closed behaviour
+    -> SFace produces a template
+    -> two compatible templates can be compared
+    -> core smoke test passes on the target environment
+
+PHASE 2 - PROPOSAL SKELETON
+
+    enrolment child: capture -> compatible template -> encrypt/store
+    kiosk child: capture -> compatible fresh template -> server match
+
+PHASE 3 - AUTHENTICATION AND AUDIT
+
+    match -> PIN -> authorization -> simulated access -> audit event
+
+PHASE 4 - SECONDARY KIOSK REFINEMENTS
+
+    guided poses if justified
+    -> frozen accepted capture
+    -> "Are you [display name]?"
+    -> real-time clock/date display
+    -> polished PIN and success states
+    -> kiosk name display
+
+"Fine-tuning" rule:
+
+For this prototype, fine-tuning means configuration/calibration around the shared
+core unless actual model-weight training is explicitly approved and compatibility
+is proven. It may include preprocessing, capture-quality policy, thresholds,
+timing, retry behaviour, and separate enrolment/kiosk profiles.
+
+Do not let the registration team and kiosk team independently retrain SFace into
+incompatible embedding spaces. An enrolment template and a kiosk probe must use a
+compatible SFace model/version, preprocessing method, template format, and
+comparison policy.
+
+Future shared-core package, created only after the core is implemented and verified
+through separately authorized active-build work:
+
+    SFG_Biometric_Core_v1.zip
+
+Initial shared-core ownership:
+
+- Our kiosk/database workstream is responsible for the INITIAL proof, compatibility
+  verification, and packaging of the SFG Shared Biometric Core.
+- The registration/app workstream consumes the same compatible core for the assisted
+  enrolment profile.
+- Our kiosk workstream consumes the same compatible core for verification.
+- Human backup ownership remains UNRESOLVED until a person is confirmed.
+
+This ownership decision does not change the accepted product scope.
+
+Expected contents:
+
+    models/
+        exact YuNet model asset
+        exact SFace model asset
+        exact Silent Face model assets
+    MODEL_MANIFEST.md
+    README or usage notes
+    preprocessing and template-format notes
+    runtime and dependency versions
+    model versions
+    checksums where practical
+    known limitations
+    smoke-test instructions and observed result
+
+Forbidden package contents:
+
+- Real people's raw face images or facial templates.
+- PINs or PIN verifiers.
+- Database exports.
+- Supabase/database credentials.
+- Encryption keys, secrets, tokens, or private configuration.
+
+===============================================================================
+5. WORKSTREAM AND OWNERSHIP BOUNDARIES
+===============================================================================
+
+Our assigned kiosk/database workstream owns the kiosk side end-to-end, the shared
+database integration required by that kiosk flow, and the initial shared-core proof,
+compatibility verification, and packaging:
+
+- kiosk wireframe/layout and accessible interaction states;
+- kiosk frontend;
+- kiosk camera UX;
+- initial shared biometric-core proof, compatibility verification, packaging, and
+  integration for verification;
+- YuNet, Silent Face PAD, and SFace fresh-template generation;
+- kiosk-required FastAPI/backend integration;
+- server-side match integration;
+- PIN and authorization integration;
+- Supabase/database integration needed by the shared flow;
+- auditable service-access events;
+- kiosk testing, debugging, integration, and evidence;
+- our OpenClaw/Sol/Luna execution workflow.
+
+The teammates' registration/app workstream owns the assisted enrolment profile and
+registration interface. It consumes the same compatible core for assisted enrolment
+and uses the same shared contract. Its development tools are its own decision.
+
+Team-wide shared assets/decisions:
+
+- accepted proposal;
+- SFG Shared Biometric Core and its future versioned package;
+- FastAPI integration boundary;
+- Supabase persistence boundary;
+- this variable/integration contract;
+- cross-workstream acceptance tests and handoff evidence.
+
+Our workstream-only execution machinery:
+
+- OpenClaw;
+- Sol (architecture/coordination/governance);
+- Luna (later implementation executor);
+- kiosk AGENTS.md;
+- PROJECT_STATE.md and CHANGELOG.md.
+
+Do not state that the whole team is required to use OpenClaw, Sol, Luna, Codex,
+Claude Code, or any other agent platform.
+
+Human assignments that must be recorded before implementation begins:
+
+- overall team lead / scope approval owner;
+- assisted enrolment/registration owner;
+- kiosk owner;
+- shared biometric-core owner and backup;
+- FastAPI/integration-contract owner;
+- Supabase/database and secret owner;
+- final integration/demo owner and backup.
+
+Names not explicitly confirmed remain UNRESOLVED. OpenClaw must not invent them.
+
+===============================================================================
+6. PROPOSAL SKELETON: REQUIRED FIRST WORKING FLOW
+===============================================================================
+
+The main build target is the smallest complete proposal flow, not the fanciest UI.
+
+ENROLMENT SKELETON
+
+1. Start authorised-counter enrolment.
+2. Obtain consent.
+3. Perform PaddleOCR-assisted document capture during authorised enrolment; exact
+   implementation depth is determined during build, and authorised staff retain the
+   identity-checking responsibility.
+4. Capture a face.
+5. Detect/align with YuNet.
+6. Run passive PAD/liveness.
+7. Generate a compatible SFace facial template.
+8. Encrypt and persist the enrolled template; discard the raw face image.
+9. Create and protect the citizen PIN verifier; never store the plaintext PIN.
+10. Mark enrolment complete only when required stages have passed.
+
+KIOSK SKELETON
+
+1. Start one kiosk verification session.
+2. Capture one fresh face.
+3. Detect/align with YuNet.
+4. Run passive PAD/liveness.
+5. Generate a compatible fresh SFace facial template.
+6. Send it only through the approved protected backend boundary.
+7. Compare server-side against enrolled template data according to the final
+   matching architecture.
+8. If no valid match exists, deny/retry safely; do not expose candidates or scores.
+9. If MATCH_CONFIRMED, enable PIN entry.
+10. Verify the PIN against the matched enrolled account.
+11. Only after PIN_ACCEPTED, set AUTHORIZATION_GRANTED.
+12. Record SERVICE_ACCESS_GRANTED or SERVICE_ACCESS_DENIED as the simulated outcome.
+13. Write an auditable event using trusted server time.
+14. Clear the raw capture, fresh template, and plaintext PIN from transient state.
+
+Mandatory denial logic:
+
+- NO_FACE, MULTIPLE_FACES, INVALID_CAPTURE, or CAMERA_ERROR cannot pass capture.
+- PAD_REJECT, PAD_UNCERTAIN, or PAD_ERROR cannot pass liveness.
+- NO_MATCH, AMBIGUOUS_MATCH, or MATCH_ERROR cannot request successful access.
+- IDENTITY_REJECTED, if that refinement is active, resets the identity/capture flow.
+- PIN_REJECTED or PIN_LOCKED cannot authorize access.
+- Any backend/database/model/camera error fails closed and offers a safe retry,
+  reset, or assisted-service route according to the approved policy.
+
+===============================================================================
+7. SECONDARY/POST-CORE KIOSK UI REFINEMENTS
+===============================================================================
+
+These are TEAM-APPROVED kiosk refinements, not proposal-mandatory AI behaviour.
+Implement them only after the proposal skeleton works and remains stable.
+
+Poster-inspired split layout:
+
+    LEFT PANEL
+    camera preview / face guidance / accepted frozen capture
+
+    RIGHT PANEL
+    current contextual action:
+    waiting -> identity confirmation -> PIN -> success/access details
+
+The PIN panel may be visually present early, but it remains inactive until the
+server has returned MATCH_CONFIRMED and any active identity-confirmation step has
+returned IDENTITY_CONFIRMED.
+
+Optional guided capture:
+
+- Front/left/right guidance is not a locked three-pose biometric requirement.
+- Use it only if a target-device spike shows that it helps or at least does not harm
+  reliability, speed, passive PAD, or accessibility.
+- Keep pose-progress variables internal to the kiosk/CV module unless a proven
+  integration need requires a formally approved contract addition.
+
+Identity confirmation refinement:
+
+    MATCH_CONFIRMED
+    -> freeze/show the accepted capture only as temporary UI state
+    -> show the minimum approved citizen_display_name
+    -> ask "Is this you?"
+       YES -> IDENTITY_CONFIRMED -> enable PIN
+       NO  -> IDENTITY_REJECTED -> clear identity/capture and restart safely
+
+The identity-confirmation screen does not replace the PIN and is not a third
+biometric factor. It is a clarity/correction step.
+
+Clock/date refinement:
+
+- The top-right kiosk clock/date is display-only and may use the local UI clock.
+- verification_completed_at in the database and success response must be generated
+  by the trusted backend/server, not accepted from the browser display clock.
+
+Success refinement:
+
+    verification successful
+    hello, [citizen_display_name]
+    [kiosk_name]
+    verified at [verification_completed_at]
+    access granted
+
+Display kiosk_name (for example, "Kiosk UTC") to humans. Use kiosk_id (for example,
+"SFG-KIOSK-001") as the stable internal identifier. A kiosk name may change or be
+duplicated; a kiosk ID must remain unique and stable. Do not add kiosk_location at
+this stage; the current examples already use location-like wording as kiosk_name.
+
+Accessibility baseline:
+
+- Large text, large touch targets, and high contrast.
+- One primary action per state.
+- Plain-language prompts; text plus icon, never colour alone.
+- Clear Retry, Cancel, Help, and assisted-service routes.
+- Visible focus and keyboard operation where applicable.
+- Warn before timeout/reset; avoid surprise loss of progress.
+- Do not display internal IDs, similarity scores, candidate identities, raw
+  templates, technical stack traces, or backend secrets.
+
+===============================================================================
+8. INTEGRATION AND TRUST BOUNDARY
+===============================================================================
+
+Preferred logical boundary:
+
+    KIOSK FRONTEND
+         |
+         | approved API contract only
+         v
+    FASTAPI / TRUSTED BACKEND
+         |------------------------|
+         v                        v
+    BIOMETRIC MATCHER         SUPABASE / DATABASE
+    + PIN/AUTHORIZATION       protected persistence
+
+Frontend responsibilities:
+
+- Render safe user states and accessible copy.
+- Capture user actions, camera input, identity confirmation, and transient PIN.
+- Send only approved contract fields.
+- Never make the final face/PIN/authorization decision.
+- Never directly access protected biometric/PIN tables or hold backend/service-role
+  database credentials.
+
+Shared CV/core responsibilities:
+
+- Detect/align, assess PAD/liveness, and produce compatible SFace templates.
+- Preserve the agreed model/version, preprocessing, and template compatibility.
+- Return safe statuses across boundaries.
+- Never log or expose raw captures, facial_template values, or similarity scores.
+
+FastAPI/trusted-backend responsibilities:
+
+- Validate requests and session state.
+- Orchestrate server-side matching, PIN verification, and authorization.
+- Generate trusted IDs and timestamps.
+- Return only minimum safe UI fields/statuses.
+- Write safe audit events and enforce fail-closed behaviour.
+
+Supabase/database responsibilities:
+
+- Persist protected citizen, consent, template, PIN-verifier, kiosk, session, and
+  audit concepts according to the later approved schema.
+- Store encrypted enrolled templates, not raw face photographs.
+- Store a one-way PIN verifier, not plaintext PIN.
+- Enforce backend-only access to protected records.
+- Never become directly trusted by a public/browser client for privileged actions.
+
+The exact Supabase connection method is unresolved until build-day architecture:
+
+- direct PostgreSQL connection;
+- Supabase SDK;
+- REST/Data API;
+- another officially supported backend-only method.
+
+Do not invent Supabase-specific environment names until that method is selected.
+
+===============================================================================
+9. FINALIZED SHARED VARIABLE CONTRACT
+===============================================================================
+
+Contract rules:
+
+- The accepted proposal defines product concepts and behaviour; it does not specify
+  programming variable names. The 22 names below are the team's integration
+  vocabulary for representing proposal-derived or team-approved concepts.
+- SOURCE CLASSIFICATION identifies where the underlying concept comes from. It does
+  not claim that the proposal authored the exact variable name.
+- Exact shared field names use snake_case and are case-sensitive.
+- Exact status values use the uppercase values in Section 10.
+- Internal component variables may differ only inside that component. Anything
+  crossing frontend/backend/CV/database boundaries uses this contract or an
+  explicit serializer mapping reviewed by all affected owners.
+- Types shown as "opaque ID" may use UUID or another stable format chosen during
+  implementation. Clients must not infer meaning from the ID.
+- Timestamps use an ISO 8601 representation with an explicit timezone; stored audit
+  time is trusted backend/server time.
+- A rename, semantic change, or new shared field requires contract change control.
+- Database-internal columns may differ only behind a documented mapping. Frontend
+  code consumes the API contract, not private database naming.
+
+The 22 shared variables below are the complete current cross-team contract. New
+implementation-internal variables do not become shared automatically.
+
+-------------------------------------------------------------------------------
+9.1 CORE IDENTITY AND SESSION
+-------------------------------------------------------------------------------
+
+NAME: citizen_id
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: opaque unique ID
+PURPOSE: Stable internal reference to one enrolled citizen/account.
+PRODUCER: Trusted backend/database.
+CONSUMERS: Backend, registration flow, matcher, authorization, audit; kiosk only
+           through minimum safe responses when genuinely required.
+FRONTEND: Do not display; hold only transiently if the API requires it.
+BACKEND: Authoritative linkage for template, PIN verifier, and access decision.
+DATABASE: Persist in the citizen record and use as the internal relationship key.
+SECURITY: Personal-data identifier; do not expose in public copy, URLs, screenshots,
+          or unnecessary logs.
+
+NAME: citizen_display_name
+SOURCE CLASSIFICATION: TEAM-APPROVED KIOSK UI REFINEMENT
+TYPE: string
+PURPOSE: Minimum human-readable name used for the optional "Is this you?" and
+         success greeting.
+PRODUCER: Trusted backend/database from the enrolled profile.
+CONSUMERS: Registration UI and kiosk UI after an approved match; backend.
+FRONTEND: Display only when required; clear at reset/denial/cancel/timeout.
+BACKEND: Return only after the policy allows identity confirmation/display.
+DATABASE: Persist once in the protected citizen profile; do not duplicate in every
+          audit event unless a later explicit snapshot requirement is approved.
+SECURITY: Personally identifiable information; minimum disclosure only.
+
+NAME: session_id
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: opaque unique ID
+PURPOSE: Identifies one enrolment or kiosk verification interaction.
+PRODUCER: Trusted backend.
+CONSUMERS: Frontend, CV orchestration, backend, database/audit.
+FRONTEND: Transient session reference; never use it as proof of authorization.
+BACKEND: Enforces order, expiry, retries, and final state.
+DATABASE: Persist only as required for session/audit traceability.
+SECURITY: Must be unguessable enough for its role and validated server-side.
+
+NAME: correlation_id
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: opaque unique ID
+PURPOSE: Connects related API, CV, database, and error activity without logging
+         sensitive payloads.
+PRODUCER: Trusted backend.
+CONSUMERS: Backend, CV wrapper, operational logs, audit/integration troubleshooting.
+FRONTEND: May receive/return as a support reference; never treat as authorization.
+BACKEND: Use for safe cross-component tracing.
+DATABASE: Optional audit/log metadata; do not use as the citizen identity.
+SECURITY: Safe reference only; never attach raw face, template, or PIN values.
+
+NAME: template_id
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: opaque unique ID
+PURPOSE: References one stored encrypted enrolled facial-template record.
+PRODUCER: Trusted backend/database.
+CONSUMERS: Biometric backend and database; registration receives only completion
+           status unless the ID is operationally required.
+FRONTEND: Normally absent and never displayed.
+BACKEND: Resolves the protected template for eligible matching/revocation.
+DATABASE: Persist with citizen linkage, template_status, and required compatibility
+          metadata under the later approved schema.
+SECURITY: Biometric-record reference; backend only.
+
+-------------------------------------------------------------------------------
+9.2 WORKFLOW STATE VARIABLES
+-------------------------------------------------------------------------------
+
+NAME: enrolment_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Overall assisted-enrolment outcome/state exposed across workstreams.
+PRODUCER: Trusted enrolment backend.
+CONSUMERS: Registration UI, backend, database, integration checks.
+FRONTEND: Show only safe human wording mapped from the status.
+BACKEND: Authoritative state transition owner.
+DATABASE: Persist current/final status as required.
+SECURITY: Never include document, face, or PIN payloads in the status/message.
+
+NAME: consent_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Records whether biometric consent is granted, withdrawn, or required.
+PRODUCER: Registration flow with trusted backend confirmation.
+CONSUMERS: Enrolment, matching/authorization policy, database/audit.
+FRONTEND: Show clear consent wording; do not fabricate consent.
+BACKEND: Prevent enrolment/use when consent is not valid.
+DATABASE: Persist consent lifecycle evidence under the approved schema.
+SECURITY: Sensitive personal/legal metadata; minimum access.
+
+NAME: template_status
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: enum; see Section 10
+PURPOSE: States whether an enrolled facial template is active or revoked.
+PRODUCER: Trusted backend/database.
+CONSUMERS: Matcher, enrolment/consent lifecycle, database.
+FRONTEND: Normally not exposed except safe account/admin wording if approved.
+BACKEND: Exclude revoked templates from matching.
+DATABASE: Persist beside the protected template.
+SECURITY: Backend-only biometric metadata.
+
+NAME: capture_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Safe cross-component result of camera/face-capture readiness or failure.
+PRODUCER: Kiosk/registration CV capture module.
+CONSUMERS: Frontend state machine and trusted backend/CV orchestration.
+FRONTEND: Map to guidance such as position one face or camera unavailable.
+BACKEND: Must not treat non-ready/error states as success.
+DATABASE: Do not persist raw frames; optional safe status in audit/diagnostics only.
+SECURITY: No frame data, landmarks, or diagnostic images in logs/responses.
+
+NAME: liveness_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Safe result of Silent Face PAD/liveness assessment.
+PRODUCER: Trusted CV/PAD module.
+CONSUMERS: Backend authorization flow and safe frontend state.
+FRONTEND: Display generic retry/denial guidance, not model scores.
+BACKEND: Only PAD_LIVE can satisfy the liveness gate.
+DATABASE: Optional safe event/session status; never store spoof images by default.
+SECURITY: PAD_UNCERTAIN and PAD_ERROR fail closed; no raw images/scores exposed.
+
+NAME: match_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Safe server-side result of SFace comparison.
+PRODUCER: Trusted backend biometric matcher.
+CONSUMERS: Backend state machine and kiosk safe-response state.
+FRONTEND: Receives only the status and approved display fields; no candidates/scores.
+BACKEND: MATCH_CONFIRMED identifies an eligible account but does not authorize.
+DATABASE: Optional session/audit state; similarity internals are not public fields.
+SECURITY: No candidate lists, rankings, templates, or similarity scores in UI/logs.
+
+NAME: identity_confirmation_status
+SOURCE CLASSIFICATION: TEAM-APPROVED KIOSK UI REFINEMENT
+TYPE: enum; see Section 10
+PURPOSE: Tracks the optional post-match "Is this you?" refinement.
+PRODUCER: Kiosk user action validated by trusted backend/session logic.
+CONSUMERS: Kiosk state machine and backend authorization flow.
+FRONTEND: Required -> show prompt; confirmed -> enable PIN; rejected -> clear/reset.
+BACKEND: Never treat rejected/missing confirmation as authorization when this step is
+         enabled.
+DATABASE: Session/audit metadata only if required; not a biometric score.
+SECURITY: Clear display name and capture when rejected/reset.
+
+NAME: pin_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Safe result of the personal-PIN second-factor check.
+PRODUCER: Trusted backend PIN-verification service.
+CONSUMERS: Kiosk safe-response state, authorization logic, audit.
+FRONTEND: Show generic accepted/retry/locked wording; never echo the PIN.
+BACKEND: Only PIN_ACCEPTED satisfies the PIN gate.
+DATABASE: Persist protected verifier/lock state only, never plaintext PIN.
+SECURITY: Rate-limit/attempt policy must be enforced server-side; never log PIN.
+
+NAME: authorization_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Final trusted decision on whether the complete authentication policy passed.
+PRODUCER: Trusted backend authorization logic.
+CONSUMERS: Kiosk UI, database/audit, simulated access service.
+FRONTEND: Display only the safe final decision.
+BACKEND: Grant only after all required gates pass in the same valid session.
+DATABASE: Persist in the access/audit record.
+SECURITY: Never derive or override in frontend code.
+
+NAME: service_access_status
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: enum; see Section 10
+PURPOSE: Outcome of the prototype's one simulated public-service/facility access
+         event.
+PRODUCER: Trusted backend after authorization decision.
+CONSUMERS: Kiosk success/denial UI and database/audit.
+FRONTEND: Display safe access result.
+BACKEND: SERVICE_ACCESS_GRANTED requires AUTHORIZATION_GRANTED.
+DATABASE: Persist as the auditable simulated outcome.
+SECURITY: This is an access record, not continuous user tracking.
+
+-------------------------------------------------------------------------------
+9.3 KIOSK AND AUDIT VARIABLES
+-------------------------------------------------------------------------------
+
+NAME: kiosk_id
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: stable unique string/opaque ID
+EXAMPLE: SFG-KIOSK-001
+PURPOSE: Permanently distinguishes the kiosk/device instance that produced an event.
+PRODUCER: Provisioned system/backend/database configuration.
+CONSUMERS: Kiosk requests, backend validation, database/audit.
+FRONTEND: May be available as configuration but is not a credential.
+BACKEND: Validate against an approved active kiosk record.
+DATABASE: Persist in kiosk registry and access/audit relationships.
+SECURITY: Public identifier at most; never use it alone to authenticate a kiosk.
+
+NAME: kiosk_name
+SOURCE CLASSIFICATION: TEAM-APPROVED KIOSK UI REFINEMENT
+TYPE: string
+EXAMPLE: Kiosk UTC
+PURPOSE: Human-readable name shown to users/team.
+PRODUCER: Trusted system/backend/database configuration.
+CONSUMERS: Kiosk UI, backend, reporting/audit display.
+FRONTEND: Display on success or kiosk identity areas as approved.
+BACKEND: Return the authoritative current name for the matched kiosk_id.
+DATABASE: Persist once in the kiosk registry; events should reference kiosk_id.
+SECURITY: May be public; do not confuse it with a unique ID or credential.
+
+NAME: verification_completed_at
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: ISO 8601 timestamp with explicit timezone
+PURPOSE: Trusted time at which successful verification/authorization completed.
+PRODUCER: Trusted backend/server clock.
+CONSUMERS: Kiosk success UI, database/audit, integration verification.
+FRONTEND: Display the backend value; do not submit the local display clock as truth.
+BACKEND: Generate only at the approved completion point.
+DATABASE: Persist in the successful access/audit event.
+SECURITY: Do not backdate/override from untrusted client input.
+REMARK: This is the only current shared completion-time variable. Do not invent an
+        additional shared audit timestamp merely for completeness.
+
+NAME: audit_event_id
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: opaque unique ID
+PURPOSE: Uniquely references one auditable SFG event.
+PRODUCER: Trusted backend/database.
+CONSUMERS: Backend, database/audit, safe support/verification tooling.
+FRONTEND: Optional safe reference; never use as authorization.
+BACKEND: Generate for each event written under the approved audit policy.
+DATABASE: Primary event reference.
+SECURITY: Event payload must exclude raw face, facial_template, plaintext PIN,
+          similarity scores, and secrets.
+
+NAME: audit_event_type
+SOURCE CLASSIFICATION: TEAM-APPROVED INTEGRATION ADDITION
+TYPE: controlled enum; exact allowed value set is UNRESOLVED
+PURPOSE: Canonical category of the audit event.
+PRODUCER: Trusted backend.
+CONSUMERS: Database/audit and integration verification.
+FRONTEND: Normally hidden; may map to safe copy only if approved.
+BACKEND: Must not accept arbitrary client-provided free text.
+DATABASE: Persist with audit_event_id.
+SECURITY: Values must describe safe event categories, not biometric internals.
+REMARK: The variable name and meaning are locked. The conversation did not lock the
+        exact audit-event-type values. The build-day contract owner must approve the
+        smallest value set before implementation; nobody may invent it silently.
+
+-------------------------------------------------------------------------------
+9.4 SENSITIVE CROSS-COMPONENT PAYLOADS
+-------------------------------------------------------------------------------
+
+NAME: facial_template
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: version-compatible SFace mathematical representation
+PURPOSE: Enrolled template or fresh probe used for trusted biometric comparison.
+PRODUCER: Shared biometric core / SFace component.
+CONSUMERS: Trusted biometric backend; database only receives the encrypted enrolled
+           template according to the approved architecture.
+FRONTEND: Never display, persist, log, inspect, or cache beyond required protected
+          transient processing.
+BACKEND: Validate model/version/format compatibility; clear fresh probes after use.
+DATABASE: Store only the encrypted enrolled form; do not persist routine fresh probes.
+SECURITY: Sensitive biometric data; never Git, chat, screenshots, analytics, normal
+          logs, public errors, or the model ZIP.
+
+NAME: pin
+SOURCE CLASSIFICATION: PROPOSAL-DERIVED INTEGRATION CONCEPT
+TYPE: string entered by the citizen
+PURPOSE: Personal second-factor input during setup or verification.
+PRODUCER: Citizen through the authorised registration UI or kiosk UI.
+CONSUMERS: Trusted backend PIN setup/verification service only.
+FRONTEND: Mask, keep transiently, clear immediately after use/reset/error.
+BACKEND: Receive through protected transport; hash/verify; never echo or log.
+DATABASE: Never store plaintext; persist only an approved one-way verifier.
+SECURITY: Secret authentication data; never logs, analytics, screenshots, chat, Git,
+          debug traces, or error messages.
+
+===============================================================================
+10. FINALIZED STATUS VALUE CONTRACT
+===============================================================================
+
+Use these exact uppercase values. Do not rename, lowercase, merge, or reinterpret
+them without formal contract change control.
+
+enrolment_status:
+    ENROLMENT_STARTED
+    ENROLMENT_COMPLETED
+    ENROLMENT_FAILED
+    ENROLMENT_CANCELLED
+
+consent_status:
+    CONSENT_GRANTED
+    CONSENT_WITHDRAWN
+    CONSENT_REQUIRED
+
+template_status:
+    TEMPLATE_ACTIVE
+    TEMPLATE_REVOKED
+
+capture_status:
+    CAPTURE_READY
+    NO_FACE
+    MULTIPLE_FACES
+    INVALID_CAPTURE
+    CAMERA_ERROR
+
+liveness_status:
+    PAD_LIVE
+    PAD_REJECT
+    PAD_UNCERTAIN
+    PAD_ERROR
+
+match_status:
+    MATCH_CONFIRMED
+    NO_MATCH
+    AMBIGUOUS_MATCH
+    MATCH_ERROR
+
+identity_confirmation_status:
+    IDENTITY_CONFIRMATION_REQUIRED
+    IDENTITY_CONFIRMED
+    IDENTITY_REJECTED
+
+pin_status:
+    PIN_ACCEPTED
+    PIN_REJECTED
+    PIN_LOCKED
+
+authorization_status:
+    AUTHORIZATION_GRANTED
+    AUTHORIZATION_DENIED
+
+service_access_status:
+    SERVICE_ACCESS_GRANTED
+    SERVICE_ACCESS_DENIED
+
+Critical semantics:
+
+- PAD_UNCERTAIN and PAD_ERROR are not passes.
+- MATCH_CONFIRMED identifies an enrolled account; it is not authorization.
+- IDENTITY_CONFIRMED, when enabled, is not a substitute for PIN_ACCEPTED.
+- AUTHORIZATION_GRANTED requires all active policy gates in the same valid session.
+- SERVICE_ACCESS_GRANTED requires AUTHORIZATION_GRANTED.
+- audit_event_type's exact allowed values remain explicitly unresolved; do not use
+  arbitrary strings as a workaround.
+
+===============================================================================
+11. FINALIZED CONFIGURATION-NAME CONTRACT
+===============================================================================
+
+These names are locked. Values marked TBD must be decided or calibrated during
+authorized implementation and then recorded without renaming the variable.
+
+NAME: APP_ENV
+OWNER/EXPOSURE: backend runtime; not a secret
+PURPOSE: selects the approved runtime environment/mode
+VALUE: TBD at environment setup
+
+NAME: API_BASE_URL
+OWNER/EXPOSURE: frontend-safe public configuration
+PURPOSE: base URL used by clients to reach the approved FastAPI boundary
+VALUE: TBD at deployment/integration
+
+NAME: PUBLIC_APP_URL
+OWNER/EXPOSURE: public configuration
+PURPOSE: canonical public/demo application origin where required
+VALUE: TBD at deployment
+
+NAME: CORS_ALLOWED_ORIGINS
+OWNER/EXPOSURE: backend-only configuration
+PURPOSE: exact browser origins allowed to call FastAPI
+VALUE: TBD from actual kiosk/public origins; never use unrestricted wildcard by
+       convenience without explicit security approval
+
+NAME: LOG_LEVEL
+OWNER/EXPOSURE: backend/runtime; not a secret
+PURPOSE: operational log verbosity
+VALUE: TBD; sensitive payload logging remains forbidden at every level
+
+NAME: DATABASE_URL
+OWNER/EXPOSURE: backend/database secret
+PURPOSE: backend connection to selected Supabase/PostgreSQL persistence route
+VALUE: TBD after the connection method is approved
+
+NAME: YUNET_MODEL_PATH
+OWNER/EXPOSURE: shared CV/core runtime
+PURPOSE: exact YuNet model asset path
+VALUE: TBD on target workspace/device
+
+NAME: SFACE_MODEL_PATH
+OWNER/EXPOSURE: shared CV/core runtime
+PURPOSE: exact SFace model asset path
+VALUE: TBD on target workspace/device
+
+NAME: PAD_MODEL_DIR
+OWNER/EXPOSURE: shared CV/core runtime
+PURPOSE: Silent Face Anti-Spoofing model-assets directory
+VALUE: TBD on target workspace/device
+
+NAME: SFACE_MATCH_THRESHOLD
+OWNER/EXPOSURE: trusted matcher configuration
+PURPOSE: calibrated acceptance threshold for SFace comparison
+VALUE: TBD from prototype evidence; never claim copied sample values are validated
+
+NAME: SFACE_AMBIGUITY_MARGIN
+OWNER/EXPOSURE: trusted matcher configuration
+PURPOSE: conditional separation used to reject ambiguous matches only if the final
+         matching architecture uses 1:N ambiguity handling
+VALUE: CONDITIONALLY APPLICABLE; TBD from prototype evidence if 1:N ambiguity
+       handling is selected. Reserving this name does not force a 1:N architecture.
+
+NAME: PAD_ACCEPT_THRESHOLD
+OWNER/EXPOSURE: trusted CV/PAD configuration
+PURPOSE: conditional calibrated boundary for PAD_LIVE only if the selected Silent
+         Face/PAD implementation exposes compatible scalar-threshold semantics
+VALUE: CONDITIONALLY APPLICABLE; TBD from target-camera evidence if supported. The
+       reserved name does not force the PAD implementation into a scalar score model.
+
+NAME: PAD_REJECT_THRESHOLD
+OWNER/EXPOSURE: trusted CV/PAD configuration
+PURPOSE: conditional calibrated rejection boundary only if the selected Silent
+         Face/PAD implementation exposes compatible scalar-threshold semantics;
+         when both thresholds apply, intermediate/uncertain results fail closed
+VALUE: CONDITIONALLY APPLICABLE; TBD from target-camera evidence if supported. The
+       reserved name does not force the PAD implementation into a scalar score model.
+
+NAME: BIOMETRIC_TEMPLATE_ENCRYPTION_KEY
+OWNER/EXPOSURE: trusted backend/biometric secret
+PURPOSE: protects enrolled facial templates at rest
+VALUE: secret generated and managed outside Git, frontend, docs, screenshots, logs,
+       and chat
+
+NAME: PIN_MAX_ATTEMPTS
+OWNER/EXPOSURE: trusted backend policy configuration
+PURPOSE: maximum allowed PIN attempts before approved lock/denial behaviour
+VALUE: TBD human/security decision
+
+NAME: SESSION_TIMEOUT_SECONDS
+OWNER/EXPOSURE: trusted backend policy configuration
+PURPOSE: maximum valid kiosk/enrolment session duration
+VALUE: TBD with accessibility and security considered together
+
+NAME: PADDLEOCR_LANG
+OWNER/EXPOSURE: registration/OCR runtime configuration
+PURPOSE: selected OCR language/model setting
+VALUE: TBD from actual demo document and supported model
+
+NAME: PADDLEOCR_MODEL_DIR
+OWNER/EXPOSURE: registration/OCR runtime configuration
+PURPOSE: exact PaddleOCR model-assets directory
+VALUE: TBD on target workspace/device
+
+Configuration safety rules:
+
+- No real value for DATABASE_URL, BIOMETRIC_TEMPLATE_ENCRYPTION_KEY, or any future
+  Supabase/service-role secret appears in frontend code, Git, documentation, logs,
+  screenshots, or chat.
+- Public frontend configuration may contain API_BASE_URL and PUBLIC_APP_URL only as
+  appropriate; a public kiosk_id is an identifier, not a credential.
+- Do not create extra SUPABASE_* names until the backend connection method proves
+  they are necessary and change control records them.
+- Paths, URLs, thresholds, secrets, retry limits, and timeout values are not
+  fabricated merely to make configuration look complete.
+
+===============================================================================
+12. DATABASE AND AUDIT INTEGRATION CONTRACT
+===============================================================================
+
+This section defines required logical records, not physical table/column names or a
+database schema. The database owner may normalize internal storage, but must provide
+a documented mapping to the locked shared fields.
+
+Required logical records:
+
+1. Citizen/profile record
+   - citizen_id
+   - citizen_display_name
+   - current consent_status linkage
+
+2. Protected biometric-template record
+   - template_id
+   - citizen_id linkage
+   - encrypted enrolled facial_template
+   - template_status
+   - exact compatibility/model metadata under build-day-approved internal fields
+
+3. Protected PIN-verifier record
+   - citizen_id linkage
+   - approved one-way verifier
+   - attempt/lock state required by PIN_MAX_ATTEMPTS policy
+   - never plaintext pin
+
+4. Kiosk registry
+   - kiosk_id (stable unique identity)
+   - kiosk_name (human-readable label)
+   - active/approved state under build-day-approved internal fields
+
+5. Session/attempt record as required
+   - session_id
+   - correlation_id
+   - safe workflow statuses and expiry/attempt state
+   - no raw capture, fresh facial_template, or plaintext pin
+
+6. Audit/service-access event
+   - audit_event_id
+   - audit_event_type (approved controlled value set still required)
+   - session_id and correlation_id
+   - citizen_id where an identified/authorized account legitimately exists
+   - kiosk_id
+   - verification_completed_at for successful completion
+   - authorization_status
+   - service_access_status
+
+Display-name rule:
+
+- The success UI may show citizen_display_name and kiosk_name.
+- The audit event should normally link citizen_id and kiosk_id, then resolve current
+  display values from their protected records.
+- Do not duplicate display names into every audit record unless the team explicitly
+  approves a historical-snapshot requirement.
+
+Audit terminology rule:
+
+Call this an "auditable verification/access event" or "access-history event".
+Do not call it user tracking. The log provides accountability for a specific
+attempt; it does not authorize continuous identification or surveillance.
+
+Minimum successful-event relationship:
+
+    citizen_id
+    + kiosk_id
+    + verification_completed_at
+    + AUTHORIZATION_GRANTED
+    + SERVICE_ACCESS_GRANTED
+    + audit_event_id
+
+Security exclusions from every audit/log record:
+
+- raw face image/frame;
+- facial_template or fresh probe;
+- plaintext PIN or PIN verifier;
+- candidate identity list;
+- similarity/PAD score unless a separate protected research record is explicitly
+  approved;
+- database URL, encryption key, service-role key, or other secret;
+- technical stack trace exposed to citizens.
+
+===============================================================================
+13. CONTRACT CHANGE CONTROL
+===============================================================================
+
+No workstream may silently:
+
+- rename a shared variable;
+- change a variable's meaning;
+- add an alternate alias at an external boundary;
+- lowercase or replace an enum value;
+- alter face/PIN authorization order;
+- change model/template compatibility;
+- move a trusted decision into frontend code;
+- expose a secret or sensitive biometric field;
+- add a new shared API/database field because it is convenient.
+
+A proposed contract change must record:
+
+1. exact proposed change and reason;
+2. source/authority for the change;
+3. affected producers;
+4. affected consumers;
+5. frontend impact;
+6. backend/CV impact;
+7. database/migration impact;
+8. privacy/security impact;
+9. compatibility and test impact;
+10. approval by every affected human owner;
+11. contract-version update;
+12. verification evidence after implementation.
+
+Until approved, the existing contract remains authoritative.
+
+===============================================================================
+14. GOVERNANCE-FILE PLAN FOR THE SFG WORKSPACE
+===============================================================================
+
+If OpenClaw later receives the governance-only prompt in Section 18 during the
+active build window, create only this minimal cold-start governance set:
+
+PRD.md
+    Product truth translated from the accepted proposal, structured as: overview;
+    problem statement; target users; user stories; feature requirements prioritized
+    as must-have, should-have, and nice-to-have; simple proposal-aligned user flow;
+    suggested/approved technology stack; demo success metrics; out of scope; and
+    high-level build milestones. It may also record the proposal's privacy and
+    accessibility commitments, approved team decisions, and genuine unresolved
+    inputs. It must not contain low-level schemas, implementation code, API
+    definitions, or speculative functionality. The AIFM practical guide recommends
+    this PRD as the single source of product truth for the build, landing page, and
+    pitch deck.
+
+    requirements.md -> PRD.md is a filename/concept replacement only. It does not
+    change the accepted product baseline. Do not create duplicate requirements.md.
+
+RULES.md
+    Short human/team non-negotiables: standalone SFG identity, proposal scope,
+    shared-core compatibility, face-plus-PIN invariant, privacy boundary, no
+    secrets, no silent contract rename, no unapproved technology replacement, and
+    evidence-based claims.
+
+AGENTS.md
+    Kiosk workstream agent rules: reading order, Sol/Luna roles, allowed scope,
+    stop/escalation conditions, work-report format, verification requirements,
+    change control, and prohibition on modifying teammate-owned registration/app
+    work without authorization.
+
+PROJECT_STATE.md
+    Current truth only: governance-only phase, current workspace, current contract
+    version, known owners, unresolved owners/values, last verified state, blockers,
+    and next authorized action. It is not a historical diary and must not claim
+    code or tests exist.
+
+CHANGELOG.md
+    Meaningful governance changes made during this pass. Record date/time, files,
+    reason, and document-verification result. Do not fabricate implementation
+    history.
+
+integration-contracts.md
+    Exact shared variable names, meanings, producer/consumer ownership, status
+    values, configuration names, sensitive-data rules, shared-core compatibility,
+    database logical-record requirements, unresolved values, and change control.
+    It must match Sections 9-13 of this handoff.
+
+Do not create duplicate memory systems such as MEMORY.md, STATUS_HISTORY.md,
+DECISIONS.md, TEAM.md, or parallel requirements files during this pass. Ownership
+and unresolved decisions belong in PRD.md/PROJECT_STATE.md; meaningful changes
+belong in CHANGELOG.md. Additional files require an explicit demonstrated need.
+
+Do not create .env, .env.example, schemas, migrations, API definitions, model
+manifests, wireframe/design files, source directories, package manifests, tests,
+roadmaps, Luna tasks, repositories, or commits during the governance-only pass.
+This is a task-scope restriction, not an event prohibition. During separately
+authorized build work, the AIFM guide recommends committing or exporting progress
+every 30 minutes.
+
+Recommended reading order for future kiosk implementation sessions:
+
+1. PRD.md
+2. RULES.md
+3. integration-contracts.md
+4. AGENTS.md
+5. PROJECT_STATE.md
+6. latest relevant CHANGELOG.md entry
+7. current workspace/repository status and diff once local Git is initialized by a
+   separate authorized action
+
+===============================================================================
+15. OPENCLAW WORKFLOW AND WORKSPACE ASSIGNMENT GUIDANCE
+===============================================================================
+
+Target workspace:
+
+    P:\Hackathon Projects\Sarawak Facial Gateway
+
+Current factual state before these commands are run:
+
+- Team remote repository exists at:
+  https://github.com/AlepDenel/sarawak-facial-gateway.git
+- Local Git initialization, clone state, and repository contents are unverified.
+- OpenClaw has not yet been assigned/instructed to use the planned workspace.
+- The following steps are guidance; this v1.2 document revision does not execute
+  them.
+
+The following commands reflect current official OpenClaw configuration syntax as
+checked on 23 August 2026. Inspect first; do not overwrite configuration blindly.
+
+Step 1 - inspect the main agent and default workspace:
+
+    openclaw config get agents.entries.main --json
+    openclaw config get agents.defaults.workspace
+
+Step 2 - choose exactly one appropriate assignment:
+
+If agents.entries.main already has an explicit workspace override:
+
+    openclaw config set agents.entries.main.workspace "P:/Hackathon Projects/Sarawak Facial Gateway"
+
+If main has no explicit workspace override and should inherit the default:
+
+    openclaw config set agents.defaults.workspace "P:/Hackathon Projects/Sarawak Facial Gateway"
+
+Do not set both merely for reassurance. Forward slashes avoid PowerShell/backslash
+escaping problems.
+
+Step 3 - validate and re-read configuration:
+
+    openclaw config validate
+    openclaw config get agents.entries.main --json
+    openclaw config get agents.defaults.workspace
+
+Important OpenClaw boundary:
+
+- The workspace is the default working directory, not automatically a hard sandbox.
+- If sandboxing is enabled without read/write workspace access, file tools may work
+  in a sandbox copy instead of the expected host path.
+- Therefore the agent must report both its configured workspace and actual file
+  working directory before writing.
+
+Step 4 - reopen the existing sfg-prep session using Sol / High and run this read-only
+pre-write check:
+
+    PRE-WRITE WORKSPACE CHECK ONLY.
+
+    Do not create, modify, move, or delete any file.
+
+    Report:
+    1. Active agent ID.
+    2. Active session ID.
+    3. Active model and thinking level.
+    4. Exact configured workspace absolute path.
+    5. Exact current working directory used for file operations.
+    6. Whether sandboxing changes the writable host-workspace path.
+    7. Whether the workspace already contains files.
+    8. Whether it is currently a Git repository.
+    9. Whether PRD.md, RULES.md, AGENTS.md, PROJECT_STATE.md, CHANGELOG.md,
+       or integration-contracts.md already exists.
+
+    Expected workspace:
+    P:\Hackathon Projects\Sarawak Facial Gateway
+
+    If the configured workspace or actual writable path is not exactly this SFG
+    workspace, STOP and report the mismatch.
+
+    Do not initialize Git. Do not bootstrap automatically. Do not write anything.
+    This is a read-only pre-write check, not a claim that Git is forbidden during
+    the active event.
+    Return only the workspace verification report.
+
+Step 5 - only after the path is verified, send the governance-only prompt in
+Section 18.
+
+Step 6 - independently verify the produced files using Section 17 before accepting
+them. OpenClaw's self-report is evidence to inspect, not automatic approval.
+
+===============================================================================
+16. BUILD-DAY OPENCLAW ROLE POLICY
+===============================================================================
+
+This role policy describes only our kiosk workstream.
+
+Sol:
+
+- architecture, scope, integration-contract, risk, trust/privacy boundary,
+  coordination, and first-pass verification authority;
+- used at XHigh for the concentrated legal build-day architecture/contract and
+  critical-path lock;
+- preserves the accepted proposal instead of redesigning it;
+- intervenes when implementation reaches a scope, architecture, contract, security,
+  privacy, compatibility, or unresolved acceptance decision.
+
+Luna:
+
+- later primary implementation executor after the official build window and the
+  approved build-day lock;
+- handles approved frontend, backend, CV, persistence, testing, debugging,
+  integration, documentation, and deployment tasks;
+- continues through the next unblocked approved task when dependencies and
+  acceptance criteria are clear;
+- stops and escalates instead of guessing on scope, architecture, privacy/security,
+  shared contract, model replacement, template compatibility, destructive action,
+  or unfixable acceptance failure.
+
+During the present governance-only pass:
+
+- Use Sol / High.
+- Do not use Luna to implement anything.
+- Do not create a roadmap, task graph, code, model proof, schema, or design asset.
+
+Future implementation reporting after every coherent change must include:
+
+- objective and human owner;
+- files created/modified/deleted;
+- behaviour implemented;
+- contract/config/dependency changes;
+- commands and tests run;
+- actual observed results;
+- known issues and limitations;
+- next unblocked approved task.
+
+Failed verification means incomplete.
+
+===============================================================================
+16A. AI-TOOL DECLARATION REMINDER
+===============================================================================
+
+The AIFM practical guide requires every AI tool actually used during the official
+build to be declared in the final submission.
+
+Maintain a lightweight factual tool-use record during the sprint. For each AI tool
+actually used, record its name, purpose, workstream/user, and what artifact or task
+it affected. Do not fabricate a final tool list now, and do not declare a merely
+planned tool as used.
+
+Keep these categories distinct:
+
+- Runtime/project technologies: YuNet, SFace, Silent Face Anti-Spoofing,
+  PaddleOCR, FastAPI, Supabase, GitHub, Vercel, hosting/runtime services, and similar
+  components that run or support the project.
+- AI-assisted development tools: assistants, coding agents, AI builders, AI design
+  tools, or AI presentation/content tools actually used to plan, build, review,
+  debug, design, or prepare deliverables.
+
+A project technology that itself performs AI, such as YuNet or SFace, may also need
+to be described in the project technology/AI stack. That is separate from declaring
+which AI-assisted development tools the team actually used during the sprint.
+Vercel is deployment/hosting infrastructure, not an AI tool.
+
+===============================================================================
+17. VERIFICATION PLAN
+===============================================================================
+
+17.1 Governance-artifact verification (now)
+
+Verify each generated governance file against this handoff, the proposal, and the
+AIFM practical guide:
+
+- Exactly the six approved governance files exist; no development files were added.
+- Product purpose, target users, and one-flow prototype match the accepted proposal.
+- Enrolment and kiosk skeletons preserve the correct order.
+- Face alone never authorizes access.
+- Shared core is one compatible pipeline with two profiles, not two independently
+  retrained incompatible SFace models.
+- PaddleOCR remains enrolment assistance only.
+- PaddleOCR is not called optional; exact implementation depth remains a build
+  decision, and OCR does not authenticate the citizen or prove document authenticity.
+- Supabase remains supporting persistence, not a new product feature.
+- All 22 shared variable names are present exactly once in the canonical contract.
+- Every shared variable includes a visible SOURCE CLASSIFICATION, without claiming
+  that the proposal authored a programming variable name.
+- All 32 locked status values are present exactly and in the correct family.
+- All 18 configuration names are present exactly.
+- kiosk_id and kiosk_name are separate and correctly explained.
+- verification_completed_at is backend/server generated.
+- audit_event_type values remain visibly unresolved instead of fabricated.
+- SFACE_AMBIGUITY_MARGIN is conditional on a final 1:N ambiguity architecture.
+- PAD_ACCEPT_THRESHOLD and PAD_REJECT_THRESHOLD are conditional on compatible
+  scalar-threshold semantics in the selected PAD implementation.
+- No wording silently locks 1:N matching.
+- No raw face, facial_template, plaintext pin, secret, candidate, or similarity score
+  is authorized for frontend/log/audit exposure.
+- UI refinements are labelled secondary/post-core, not proposal requirements.
+- OpenClaw/Sol/Luna are labelled our workstream tooling only.
+- No predecessor-project name or invented implementation result appears.
+- PROJECT_STATE.md and CHANGELOG.md do not claim code/tests/repository state that was
+  not observed.
+- Cross-file terms and contract version agree.
+- PRD.md is the single product-truth file for build/landing-page/pitch use; no
+  duplicate requirements.md exists.
+- Active event timing, repository facts, 30-minute commit/export recommendation,
+  deliverables, judging priorities, and AI-tool-declaration requirement match the
+  current official rubric and AIFM practical guide under source precedence.
+- Vercel is recorded as selected deployment/hosting infrastructure without claiming
+  a project, deployment, or finalized FastAPI topology.
+
+17.2 Shared-core verification (future authorized implementation)
+
+- Exact YuNet, Silent Face, and SFace assets load in the target runtime.
+- One-face, no-face, and multiple-face behaviour is observed.
+- PAD_LIVE, PAD_REJECT, PAD_UNCERTAIN, and PAD_ERROR fail/pass exactly as policy says.
+- SFace template shape/encoding/model version is reproducible.
+- Enrolment and kiosk profiles produce compatible templates.
+- Genuine comparison, impostor comparison, and ambiguous/no-match behaviour are
+  measured without inventing performance claims.
+- Target camera/environment limitations are recorded.
+- Package smoke test reproduces compatible template generation on a teammate's
+  environment before the shared-core ZIP is accepted.
+
+17.3 Proposal-skeleton verification (future authorized implementation)
+
+- Authorised enrolment completes only with identity check, consent, live capture,
+  protected template, and PIN setup.
+- Known enrolled user + live face + correct PIN grants one simulated access event.
+- Correct face + incorrect PIN never grants access.
+- Unknown/ambiguous face never grants access.
+- Simple printed-photo/replay attempts are tested honestly against the implemented
+  PAD capability.
+- Capture, camera, model, network, backend, and database errors fail closed.
+- Raw images/probes/PINs are not retained or logged.
+- Successful event links the correct citizen_id, kiosk_id, trusted completion time,
+  authorization result, service-access result, and audit reference.
+- Session reset clears sensitive transient data.
+
+17.4 Secondary UI verification (after skeleton)
+
+- PIN remains disabled until the active match/confirmation gates pass.
+- "No" on identity confirmation clears identity/capture and restarts safely.
+- Local display clock cannot set trusted audit time.
+- Success screen uses citizen_display_name, kiosk_name, and the trusted backend
+  verification_completed_at value.
+- Large targets, high contrast, plain language, focus, retry/cancel/help, timeout
+  warning, and assisted fallback are manually checked with consenting users.
+
+Verification evidence must record the exact command/test, environment, observed
+result, limitation, and affected contract version. Appearance or an AI summary alone
+is not proof.
+
+===============================================================================
+18. GOVERNANCE-ONLY PROMPT FOR OPENCLAW DURING THE ACTIVE BUILD WINDOW
+===============================================================================
+
+Copy the full prompt below into the verified existing sfg-prep session using
+Sol / High. Do not send it until Section 15's pre-write workspace check passes.
+
+-------------------------------------------------------------------------------
+BEGIN OPENCLAW PROMPT
+-------------------------------------------------------------------------------
+
+The SFG workspace has been explicitly assigned and verified as:
+
+P:\Hackathon Projects\Sarawak Facial Gateway
+
+Continue in the existing SFG preparation context using Sol / High.
+
+The official build window is active. This instruction is nevertheless limited to
+GOVERNANCE / DOCUMENTATION MATERIALIZATION ONLY.
+
+DO NOT IMPLEMENT THE PRODUCT.
+
+Create or update exactly these six governance files in the verified SFG workspace:
+
+1. PRD.md
+2. RULES.md
+3. AGENTS.md
+4. PROJECT_STATE.md
+5. CHANGELOG.md
+6. integration-contracts.md
+
+If any target file already exists and the pre-write report did not explicitly
+authorize replacement, STOP and report the conflict before writing.
+
+Do not create any other file or directory.
+
+Do not:
+
+- write application/source code;
+- implement APIs or generate OpenAPI/Pydantic schemas;
+- create database tables, SQL, schemas, migrations, seed data, or RLS policies;
+- configure Supabase Auth, Storage, Edge Functions, or credentials;
+- initialize Git, create commits, branches, or remotes;
+- create .env or .env.example;
+- install dependencies;
+- download or integrate models;
+- create or run frontend, backend, CV, OCR, or model inference;
+- create digital wireframes/design files or pitch assets;
+- create an implementation roadmap or Luna task graph;
+- perform model training/fine-tuning;
+- claim implementation, testing, accuracy, accessibility, security, or validation
+  results;
+- mention or depend on any predecessor project.
+
+Git and product development are permitted during separately authorized active-build
+work, and the AIFM guide recommends commit/export checkpoints every 30 minutes.
+They are excluded here only because this specific prompt authorizes governance
+documentation and nothing else.
+
+Event facts to record accurately:
+
+- Build started at 10:30 MYT on 23 August 2026.
+- Hard submission deadline is 10:00 MYT on 24 August 2026.
+- Final pitching is 11:00 MYT on 24 August 2026. Do not treat pitching time as the
+  submission deadline or code freeze.
+- Team remote repository exists:
+  https://github.com/AlepDenel/sarawak-facial-gateway.git
+- Do not claim local Git is initialized or the repository contains code without
+  observed evidence.
+- PRD.md is the recommended single product-truth source for the build, landing page,
+  and pitch deck. requirements.md -> PRD.md is a filename/concept replacement only;
+  do not create requirements.md.
+- Iterate in small steps and record every AI tool actually used during the build for
+  the final tool declaration. Do not fabricate the final list now.
+- Event deliverables are a working prototype, landing page, pitch deck PDF,
+  project/source link, AI-tool declaration, and optional maximum two-minute demo
+  video. Do not create those deliverables in this governance-only prompt.
+- Official AI Code Challenge judging priorities are: working build 25%, Sarawak
+  problem fit 20%, AI utilisation 20%, pitch and Q&A 20%, and innovation 15%.
+  Record them as competition priorities, not product requirements. The shared-core-
+  first and working-skeleton-first strategy aligns with working build and meaningful
+  AI utilisation; do not add product scope merely to chase points.
+- Vercel is TEAM-APPROVED DEPLOYMENT/HOSTING INFRASTRUCTURE. The TheRookiesUTS
+  Vercel team/account exists, Vercel is selected for the required public hosting
+  workflow, and no Vercel project/deployment exists yet. Vercel is suitable for the
+  landing page and public/demo web surface. Although Vercel supports FastAPI/Python,
+  final FastAPI hosting there remains subject to architecture/deployment proof.
+  Protect the kiosk biometric-processing boundary and do not move raw camera imagery
+  across an unapproved external boundary. Keep API_BASE_URL, PUBLIC_APP_URL, and
+  CORS_ALLOWED_ORIGINS; do not invent VERCEL_* canonical variables without a proven
+  cross-team need. Vercel is infrastructure, not an AI tool or product feature.
+- At v1.2 handoff publication, the SFG Shared Biometric Core had not been implemented
+  or tested, Supabase/PostgreSQL remained selected supporting persistence, and
+  OpenClaw had not been assigned the workspace or materialized governance files.
+  Once this prompt runs, PROJECT_STATE.md must record the newly observed state rather
+  than repeating stale pre-execution claims.
+
+The accepted final SFG proposal is the product authority. Preserve this baseline:
+
+ASSISTED ENROLMENT
+
+consent
+-> authorised identity checking
+-> PaddleOCR-assisted document capture during authorised enrolment; exact
+   implementation depth is determined during build
+-> face capture
+-> YuNet detection/alignment
+-> passive liveness/PAD
+-> SFace mathematical facial template
+-> encrypt and link template to citizen identity
+-> create personal PIN
+-> discard captured facial image after template generation.
+
+KIOSK
+
+fresh face capture
+-> YuNet detection/alignment
+-> passive liveness/PAD
+-> fresh compatible SFace facial template
+-> protected transmission
+-> server-side comparison against enrolled template data according to the final
+   matching architecture
+-> matched enrolled account
+-> correct PIN
+-> authorization
+-> one simulated public-service/facility access event
+-> auditable event log.
+
+Face recognition alone NEVER authorizes access.
+
+PROPOSAL-LOCKED: SFG is opt-in, stores protected templates rather than raw face
+photographs, performs no continuous identification/surveillance, and keeps assisted
+alternatives available.
+
+TEAM/SECURITY IMPLEMENTATION RULE: raw captures and fresh templates are transient,
+plaintext PINs are never stored/logged, and uncertain/error security states fail
+closed. These values must never appear in normal logs, Git, docs, screenshots,
+chat, or public errors.
+
+Treat SFG as a standalone project. Do not mention predecessor-project names,
+histories, code, architecture, or product semantics in any generated file.
+
+No broad administrative or management dashboard is part of SFG scope. The
+teammate-owned demo interface is an approved presentation/demo surface, provided it
+does not introduce new management functionality or expand the accepted SFG product
+scope. Keep the assisted-registration application/interface distinct from the demo
+interface.
+
+Use the precise shared-core strategy:
+
+- Formal name: SFG Shared Biometric Core / Shared Face-Analysis Pipeline.
+- It combines compatible YuNet, Silent Face PAD, and SFace components.
+- PaddleOCR-assisted document capture is part of authorised enrolment; exact
+  implementation depth is determined during build. PaddleOCR is not facial matching,
+  citizen authentication, or proof of document authenticity.
+- Prove the shared compatible core before deep enrolment/kiosk child work.
+- Enrolment and kiosk use separate workflow profiles around the same compatible core.
+- Interpret "fine-tuning" as configuration/calibration unless actual weight training
+  is explicitly approved and template compatibility is proven.
+- Registration and kiosk must preserve compatible SFace model/version,
+  preprocessing, template format, and comparison policy.
+- Do not create the future SFG_Biometric_Core_v1.zip during this task.
+
+Our kiosk/database workstream owns the kiosk side end-to-end plus its required
+FastAPI, Supabase/database, PIN/authorization, audit, integration, and testing. It
+also owns the INITIAL proof, compatibility verification, and packaging of the SFG
+Shared Biometric Core as the future SFG_Biometric_Core_v1.zip. The registration/app
+workstream consumes the same compatible core for assisted enrolment; our kiosk
+workstream consumes it for verification. Human backup ownership remains UNRESOLVED
+until confirmed. This ownership decision does not change product scope. Teammates
+may use their own tools; do not claim the whole team uses OpenClaw/Sol/Luna.
+
+Build priority recorded in governance must be:
+
+1. Shared biometric-core proof.
+2. Proposal skeleton: enrolment template creation/storage and kiosk fresh-template
+   server match.
+3. PIN, authorization, simulated access, and auditable event.
+4. Secondary kiosk UI refinements only after the skeleton works.
+
+Label these as SECONDARY/POST-CORE kiosk refinements, not proposal requirements:
+
+- poster-inspired left camera / right contextual-action split;
+- optional front/left/right guidance only if evidence supports reliability and
+  accessibility;
+- frozen accepted capture;
+- post-match "Are you [citizen_display_name]?" confirmation;
+- top-right real-time display clock/date;
+- polished PIN state;
+- success screen using citizen_display_name, kiosk_name, and trusted backend
+  verification_completed_at.
+
+The local display clock is not audit truth. verification_completed_at comes from the
+trusted backend/server.
+
+Preserve this exact shared variable contract. Use snake_case exactly:
+
+CORE IDENTITY/SESSION
+citizen_id
+citizen_display_name
+session_id
+correlation_id
+template_id
+
+WORKFLOW STATE
+enrolment_status
+consent_status
+template_status
+capture_status
+liveness_status
+match_status
+identity_confirmation_status
+pin_status
+authorization_status
+service_access_status
+
+KIOSK/AUDIT
+kiosk_id
+kiosk_name
+verification_completed_at
+audit_event_id
+audit_event_type
+
+SENSITIVE CROSS-COMPONENT PAYLOADS
+facial_template
+pin
+
+The accepted proposal defines the underlying product concepts, not these programming
+variable names. For every variable, add SOURCE CLASSIFICATION using exactly one of:
+
+PROPOSAL-DERIVED INTEGRATION CONCEPT
+TEAM-APPROVED INTEGRATION ADDITION
+TEAM-APPROVED KIOSK UI REFINEMENT
+
+Use these classifications:
+
+PROPOSAL-DERIVED INTEGRATION CONCEPT:
+citizen_id
+enrolment_status
+consent_status
+capture_status
+liveness_status
+match_status
+pin_status
+authorization_status
+service_access_status
+facial_template
+pin
+
+TEAM-APPROVED INTEGRATION ADDITION:
+session_id
+correlation_id
+template_id
+template_status
+kiosk_id
+verification_completed_at
+audit_event_id
+audit_event_type
+
+TEAM-APPROVED KIOSK UI REFINEMENT:
+citizen_display_name
+identity_confirmation_status
+kiosk_name
+
+For every variable, integration-contracts.md must state:
+
+- type/category;
+- plain-language purpose;
+- authoritative producer;
+- consumers;
+- frontend responsibility/exposure;
+- backend/CV responsibility;
+- database persistence/mapping;
+- privacy/security remarks;
+- whether the name/value is locked or unresolved.
+- source classification of the underlying concept.
+
+kiosk_id is the stable unique internal identity, for example SFG-KIOSK-001.
+kiosk_name is the human-readable label, for example Kiosk UTC.
+Do not add kiosk_location at this stage.
+
+Preserve these exact uppercase status values and meanings:
+
+enrolment_status:
+ENROLMENT_STARTED
+ENROLMENT_COMPLETED
+ENROLMENT_FAILED
+ENROLMENT_CANCELLED
+
+consent_status:
+CONSENT_GRANTED
+CONSENT_WITHDRAWN
+CONSENT_REQUIRED
+
+template_status:
+TEMPLATE_ACTIVE
+TEMPLATE_REVOKED
+
+capture_status:
+CAPTURE_READY
+NO_FACE
+MULTIPLE_FACES
+INVALID_CAPTURE
+CAMERA_ERROR
+
+liveness_status:
+PAD_LIVE
+PAD_REJECT
+PAD_UNCERTAIN
+PAD_ERROR
+
+match_status:
+MATCH_CONFIRMED
+NO_MATCH
+AMBIGUOUS_MATCH
+MATCH_ERROR
+
+identity_confirmation_status:
+IDENTITY_CONFIRMATION_REQUIRED
+IDENTITY_CONFIRMED
+IDENTITY_REJECTED
+
+pin_status:
+PIN_ACCEPTED
+PIN_REJECTED
+PIN_LOCKED
+
+authorization_status:
+AUTHORIZATION_GRANTED
+AUTHORIZATION_DENIED
+
+service_access_status:
+SERVICE_ACCESS_GRANTED
+SERVICE_ACCESS_DENIED
+
+Critical semantics:
+
+- PAD_UNCERTAIN/PAD_ERROR fail closed.
+- MATCH_CONFIRMED identifies an account but is not authorization.
+- Identity confirmation never replaces PIN.
+- AUTHORIZATION_GRANTED requires every active gate in the same valid session.
+- SERVICE_ACCESS_GRANTED requires AUTHORIZATION_GRANTED.
+- audit_event_type is a locked field whose exact allowed values remain UNRESOLVED.
+  Do not invent or accept arbitrary free-text values.
+
+Preserve these exact configuration names, but do not create an environment file and
+do not fabricate real values:
+
+APP_ENV
+API_BASE_URL
+PUBLIC_APP_URL
+CORS_ALLOWED_ORIGINS
+LOG_LEVEL
+DATABASE_URL
+YUNET_MODEL_PATH
+SFACE_MODEL_PATH
+PAD_MODEL_DIR
+SFACE_MATCH_THRESHOLD
+SFACE_AMBIGUITY_MARGIN
+PAD_ACCEPT_THRESHOLD
+PAD_REJECT_THRESHOLD
+BIOMETRIC_TEMPLATE_ENCRYPTION_KEY
+PIN_MAX_ATTEMPTS
+SESSION_TIMEOUT_SECONDS
+PADDLEOCR_LANG
+PADDLEOCR_MODEL_DIR
+
+Conditional configuration semantics:
+
+- SFACE_AMBIGUITY_MARGIN applies only if the final matching architecture uses 1:N
+  ambiguity handling. Reserving the name does not force 1:N.
+- PAD_ACCEPT_THRESHOLD and PAD_REJECT_THRESHOLD apply only if the selected Silent
+  Face/PAD implementation exposes compatible scalar-threshold semantics. Reserving
+  the names does not force that scoring model.
+- Describe matching as server-side comparison against enrolled template data
+  according to the final matching architecture. Do not silently lock 1:N.
+
+Supabase is selected as supporting persistence. The exact backend connection method
+is unresolved. Do not invent SUPABASE_* configuration names until the method proves
+they are necessary and an approved contract change records them.
+
+Database governance must require these logical records without creating schema:
+
+- protected citizen/profile;
+- protected biometric template;
+- protected PIN verifier;
+- kiosk registry;
+- session/attempt where required;
+- audit/service-access event.
+
+The minimum successful auditable relationship is:
+
+citizen_id
++ kiosk_id
++ verification_completed_at
++ AUTHORIZATION_GRANTED
++ SERVICE_ACCESS_GRANTED
++ audit_event_id.
+
+Use "auditable verification/access event" or "access-history event", not "user
+tracking". Never authorize raw faces, facial_template, plaintext pin, candidate
+identities, similarity scores, or secrets in audit/log records.
+
+Write the six files with these responsibilities:
+
+PRD.md
+Use the AIFM-aligned structure: overview; problem statement; target users; user
+stories; feature requirements prioritized as must-have, should-have, and nice-to-
+have; simple proposal-aligned user flow; suggested/approved technology stack; demo
+success metrics; out of scope; and high-level build milestones. Preserve the
+proposal's privacy/accessibility commitments, approved decisions, and only genuine
+unresolved inputs. Do not include low-level schemas, implementation code, API
+definitions, or speculative functionality. Record PRD.md as the AIFM-recommended
+single product-truth source for the build, landing page, and pitch. Do not create
+requirements.md.
+
+RULES.md
+Concise non-negotiables covering standalone scope, core compatibility, face+PIN,
+privacy, fail-closed behaviour, secret protection, contract lock, truthful claims,
+and no silent technology/architecture change.
+
+AGENTS.md
+Our kiosk-workstream agent policy: reading order, Sol/Luna roles, allowed scope,
+stop/escalate conditions, contract-first integration, evidence-based completion,
+mandatory task reporting, and no unauthorized teammate-workstream modification.
+
+PROJECT_STATE.md
+Current state only: GOVERNANCE-ONLY / NO PRODUCT IMPLEMENTATION, verified workspace,
+contract version 1.2, active official build window, confirmed and unresolved owners,
+unresolved values, files just created, document-verification result, and the next
+authorized action. Record the known remote repository URL. Do not claim local Git,
+code, models, schema, or tests exist unless directly observed.
+
+CHANGELOG.md
+Record only the governance materialization performed now: date/time, six files,
+reason, and actual document checks. No fabricated earlier development history.
+
+integration-contracts.md
+Materialize the exact variables, statuses, configuration names, ownership/exposure,
+logical database requirements, sensitive-data rules, compatibility rules, unresolved
+values, and change-control process stated in this prompt.
+
+Do not create duplicate MEMORY.md, TEAM.md, DECISIONS.md, STATUS_HISTORY.md,
+requirements.md, architecture.md, roadmap.md, .env.example, or any other file.
+
+Before finishing, perform a read-only self-audit:
+
+1. Confirm exactly the six approved files were created/updated.
+2. Confirm no product/development file, directory, Git state, dependency, model,
+   schema, API, or design asset was created.
+3. Confirm all 22 exact shared variable names are present.
+4. Confirm all 32 exact status values are present in the correct families.
+5. Confirm all 18 exact configuration names are present.
+6. Confirm kiosk_id and kiosk_name are separate.
+7. Confirm verification_completed_at is trusted backend time.
+8. Confirm audit_event_type values remain unresolved rather than invented.
+9. Confirm raw face, facial_template, pin, scores, candidate identities, and secrets
+   are prohibited from unsafe storage/exposure.
+10. Confirm all six files agree on scope, workstream boundary, contract version, and
+    current no-implementation state.
+11. Confirm no predecessor-project name or unsupported result/claim appears.
+12. Confirm every variable has the required source classification and no exact
+    programming name is presented as proposal-authored terminology.
+13. Confirm PaddleOCR is not optional, ambiguity/PAD thresholds are conditional,
+    and no 1:N matching architecture is silently locked.
+14. Confirm the 10:00 submission deadline and 11:00 pitching time, judging weights,
+    remote-repository facts, PRD source-of-truth/structure, small-step/30-minute
+    checkpoint guidance, deliverables, AI-tool declaration, and truthful Vercel/
+    Supabase deployment state match the current official rubric, AIFM practical
+    guide, and approved team decisions under source precedence.
+
+Return only:
+
+1. exact workspace path used;
+2. exact file manifest created/modified/deleted;
+3. one-line purpose of each generated file;
+4. self-audit result for checks 1-14 with PASS/FAIL and evidence;
+5. every unresolved item carried forward;
+6. explicit confirmation that no product implementation occurred.
+
+If any required fact conflicts with the AIFM practical guide, accepted proposal,
+verified workspace, or existing human-authored content, STOP and report the conflict
+instead of guessing.
+
+Stop after the governance report. Do not begin implementation or propose Luna tasks.
+
+-------------------------------------------------------------------------------
+END OPENCLAW PROMPT
+-------------------------------------------------------------------------------
+
+===============================================================================
+19. GENUINELY UNRESOLVED CURRENT-BUILD INPUTS
+===============================================================================
+
+These do not weaken the shared naming contract. They are values or implementation
+choices that cannot honestly be finalized before the target environment and owners
+are confirmed:
+
+- exact human owner/backup assignments not already confirmed;
+- target laptop, camera, runtime, and available hardware;
+- exact Supabase/backend connection method and therefore any necessary additional
+  secret/config names;
+- physical database tables, columns, indexes, migrations, and access controls;
+- API endpoint paths, request/response schemas, and template serialization format;
+- exact audit_event_type value set;
+- exact model asset versions/checksums and compatibility metadata field names;
+- SFACE_MATCH_THRESHOLD;
+- whether the final matching architecture uses 1:N ambiguity handling and, only if
+  it does, the SFACE_AMBIGUITY_MARGIN value;
+- whether the selected PAD implementation exposes compatible scalar-threshold
+  semantics and, only if it does, PAD_ACCEPT_THRESHOLD and PAD_REJECT_THRESHOLD;
+- PIN_MAX_ATTEMPTS;
+- SESSION_TIMEOUT_SECONDS;
+- real deployment URLs and CORS origins;
+- final deployment topology, including whether the SFG FastAPI backend is proven
+  suitable for hosting on Vercel;
+- PaddleOCR language/model choice based on the demo document;
+- whether front/left/right guidance survives accessibility/reliability testing;
+- final citizen-facing facility/access wording;
+- consenting validation participants;
+- any newer organizer/admin instruction.
+
+Nobody may silently fill these with convenient guesses. Record each approved value,
+its owner, evidence/reason, and affected contract version during authorized work.
+
+===============================================================================
+20. TEAM ACKNOWLEDGEMENT CHECKLIST
+===============================================================================
+
+Before implementation or cross-team integration, all affected owners should confirm:
+
+[ ] We accept the proposal-locked enrolment and kiosk skeleton.
+[ ] We accept one compatible shared biometric core with two workflow profiles.
+[ ] We will not independently retrain SFace into incompatible template spaces.
+[ ] PaddleOCR-assisted document capture is part of authorised enrolment; its exact
+    implementation depth remains a build decision, and it does not authenticate the
+    citizen or prove document authenticity.
+[ ] Face matching alone never authorizes access; PIN remains mandatory.
+[ ] Supabase is supporting persistence behind the trusted backend boundary.
+[ ] Vercel is selected deployment/hosting infrastructure, not an AI tool or product
+    feature; no project, deployment, or final FastAPI topology is claimed yet.
+[ ] We accept all 22 shared variable names.
+[ ] We accept each variable's source classification and understand that the proposal
+    defines concepts, not these exact programming names.
+[ ] We accept all 32 status values and their exact meanings.
+[ ] We accept all 18 configuration names; unresolved values remain explicit.
+[ ] SFACE_AMBIGUITY_MARGIN is conditional on 1:N ambiguity handling; the PAD
+    threshold names are conditional on compatible scalar-threshold semantics.
+[ ] kiosk_id and kiosk_name are separate; kiosk_location is not added now.
+[ ] Trusted backend time produces verification_completed_at for successful
+    verification/authorization completion; no extra shared audit timestamp is added.
+[ ] We will call the database feature an auditable access event, not user tracking.
+[ ] We will not expose/store raw face captures, fresh templates, plaintext PINs,
+    candidates, scores, or secrets outside their approved protected boundaries.
+[ ] We understand secondary kiosk UI refinements come after the skeleton works.
+[ ] We accept the contract-change process.
+[ ] We have recorded human owners/backups and genuine unresolved inputs.
+[ ] We understand OpenClaw/Sol/Luna are our kiosk workstream tools, not a mandatory
+    team-wide toolchain.
+[ ] We will keep PRD.md as the single product-truth file and will not create a
+    duplicate requirements.md.
+[ ] We will record every AI tool actually used during the official build for the
+    final tool declaration without fabricating planned-but-unused tools.
+[ ] We will submit by 10:00 MYT on 24 August 2026 and will not confuse the 11:00 MYT
+    final pitching time with the hard submission deadline.
+
+Suggested team acknowledgement message:
+
+    SFG team handoff and integration contract v1.2 reviewed.
+    Accepted proposal skeleton: YES/NO
+    Shared biometric-core strategy accepted: YES/NO
+    Shared variables/status/config names accepted: YES/NO
+    Kiosk/database workstream owner: [name]
+    Registration/app workstream owner: [name]
+    Shared-core owner and backup: [names]
+    FastAPI/integration owner: [name]
+    Supabase/secrets owner: [name]
+    Final integration/demo owner and backup: [names]
+    Genuine unresolved items: [exact list]
+    Approved for separately authorized build work during the active window: YES/NO
+
+END OF HANDOFF
