@@ -1,7 +1,7 @@
 # SFG Project State
 
 **Verified:** 23 August 2026 MYT
-**Phase:** Shared Biometric Core implementation / automated verification
+**Phase:** Shared Biometric Core v1 accepted/frozen integration baseline, effective when this closure commit is pushed
 
 ## Current Verified Truth
 
@@ -9,11 +9,11 @@
 - Locked team integration contract version: **1.2**.
 - Workspace and Git root: `P:\Hackathon Projects\Sarawak Facial Gateway`.
 - Repository: `https://github.com/AlepDenel/sarawak-facial-gateway.git`, feature branch `feature/biometric-core-v1`.
-- Starting technical-lock HEAD: `e8c8a356cf8705e7ccca6d4285e6f94784927cb5`. Verified implementation commit `8326100b46461f54f0f78abd7e379e695fe70a80` is pushed to `origin/feature/biometric-core-v1`; `origin/main` remains at the technical lock and no merge, tag, or pull request was created.
+- Starting technical-lock HEAD: `e8c8a356cf8705e7ccca6d4285e6f94784927cb5`. Verified implementation commit `8326100b46461f54f0f78abd7e379e695fe70a80` and documentation-verification commit `7115e1033d3da57eef6eb9c0a0a6e541eb2de594` are pushed to `origin/feature/biometric-core-v1`; `origin/main` remains at the technical lock and no merge, tag, or pull request was created.
 - OpenClaw session `agent:main:sfg-prep`, physical session `5935b3ee-8d81-4232-a219-b5ccf9535ccd`, used the exact requested provider/model `openai/gpt-5.6-luna` with Think `max`; the configured and actual workspace were the exact path above. Luna's final visible response was stored, but the CLI's later transcript-compaction step timed out and left the session status `failed` with `abortedLastRun=false`.
 - Luna Max implemented only the neutral reusable `biometric-core/` component under the locked `validated frame -> YuNet -> exactly-one-face -> Silent Face PAD -> SFace` pipeline. No backend, FastAPI, database, PIN, authorization, OCR, UI, deployment, or teammate-owned registration/app work was added.
 - The core exposes in-process model/manifest validation and loading, structural frame/detection validation, PAD mapping, SFace alignment/template/serialization/cosine comparison, compatibility validation, protected 1:N policy with an opaque matched token available only through an explicit trusted-backend accessor, status-only safe projection, privacy-safe diagnostics, and the human A-J runner.
-- Host baseline remains Windows 11 x64, Intel i7-13620H, with CPU-first inference. No camera/Image PnP device was observed; no physical camera was opened.
+- Host baseline remains Windows 11 x64, Intel i7-13620H, with CPU-first inference. Human validation used physical OpenCV camera index 0 at an observed 640x480 frame geometry under Python 3.10.6. The manifest fingerprint was `a18bbbd47a57d14d`; protected calibration mode was not used.
 - Accepted isolated environments are `biometric-core/.venv/` and the separate clean reproduction `biometric-core/.venv-reproduction/`; both are Python 3.10.6 x64, without system-site packages, and are ignored by Git.
 - Accepted dependency baseline: Python `3.10.6`, OpenCV `4.10.0.84`, NumPy `2.2.6`, PyTorch `2.6.0+cpu`, pytest `9.1.1`; Pillow is not used. The exact runtime/test set is in `biometric-core/requirements-biometric-core.lock.txt`.
 - Selected YuNet: OpenCV Zoo commit `47534e27c9851bb1128ccc0102f1145e27f23f98`, `face_detection_yunet_2023mar.onnx`, SHA-256 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`, exact size `232589` bytes.
@@ -30,21 +30,44 @@
 - Actual pinned model integration: `3 passed`; manifest/hash validation passed; YuNet, SFace, and both Silent Face state dictionaries loaded on CPU with `weights_only=True`; synthetic non-sensitive structural PAD inference returned a canonical status; synthetic SFace generation produced finite `(1,128)` float32. No raw image/template was persisted or printed.
 - Both isolated environments exactly match all 19 locked package versions with no missing or extra package after excluding environment-bootstrap `pip`/`setuptools`.
 - Model payloads are ignored by root `.gitignore`; source, tests, manifests, notices, docs, and configuration remain reviewable.
+- Durable human evidence is recorded in `biometric-core/HUMAN_VALIDATION_REPORT.md`.
+- Human Test A passed with repeated `CAPTURE_READY`, `PAD_LIVE`, and transient finite float32 `(1,128)`/512-byte template metadata; a transient movement-related `NO_FACE` recovered.
+- Test B passed with sustained `NO_FACE` and no downstream PAD/template generation.
+- Test C attempt 1 remains inconclusive because participant distance/framing frequently yielded only the nearby face. Attempt 2 passed with two similarly near, clearly visible consenting participants repeatedly producing `MULTIPLE_FACES` and no downstream PAD/template generation.
+- Test D passed with a transient same-person `MATCH_CONFIRMED`; repeated reference-key presses replaced the prior transient reference, which was cleared after comparison. This is not pose-robustness evidence.
+- Test E passed with a different-person `NO_MATCH`; temporary `PAD_UNCERTAIN`/`PAD_REJECT` positioning states generated no template and failed closed before a later live capture.
+- Test F passed for a physical passport/document portrait presentation attack, not an A4 printed-selfie test: repeated `PAD_REJECT`, no template generation, and intermittent `NO_FACE` for the small portrait.
+- Test G passed for a phone-displayed consented facial image: single-face detections repeatedly produced `PAD_REJECT`; displayed two-face frames produced `MULTIPLE_FACES`; no template was generated.
+- Test H passed with a mixed-run caveat: tested poor/edge frames repeatedly failed closed through `INVALID_CAPTURE` or `NO_FACE`; normal complete live-face control periods passed. This is not an exhaustive partial-face result or a rejection rate.
+- Test I passed: unavailable camera index 2 produced `CAMERA_ERROR` through DirectShow and no successful biometric processing followed.
+- Test J passed within the observed audit boundary: repository/media/suspicious-name/console checks found no unintended biometric or secret exposure, and the final read-only three-hour Windows TEMP suspicious-name scan returned no rows. This does not prove absence beyond the inspected locations and window.
+- During one earlier manual run, synchronous CPU inference delayed `q`/Escape handling and Ctrl+C produced `KeyboardInterrupt` inside PyTorch `conv2d`; later runs stopped normally. This is a runner responsiveness/usability observation, not a biometric model failure.
 
-## Blocking or Pending Evidence
+## Validation Closure and Freeze Status
 
-- Human camera/index selection and the full locked A-J physical validation matrix; every A-J item remains **PENDING HUMAN OBSERVATION**.
-- Human-approved fixture/participant observations, protected calibration evidence, and SFG demo calibration for the SFace threshold and target-camera PAD behaviour.
-- Core acceptance-gate evidence that depends on physical camera observations and human data handling.
+- A, B, C attempt 2, D, E, F, G, H, I, and J pass with the exact caveats above. C attempt 1 remains explicitly inconclusive.
+- The Shared Biometric Core v1 human A-J gate is accepted on this evidence. Acceptance is limited to the recorded prototype environment and does not erase the C/H/J or presentation-media limitations.
+- The Git closure commit containing this independently verified documentation becomes the accepted/frozen Shared Biometric Core v1 integration baseline when pushed to `origin/feature/biometric-core-v1`.
+- Registration and kiosk may vary UI/orchestration/capture guidance/API/session/retry behavior but must consume the same compatibility-critical core. They must not independently fine-tune, retrain, or fork YuNet, Silent Face PAD, or SFace.
+
+## Genuine Remaining Limitations and Unresolved Work
+
+- `SFACE_MATCH_THRESHOLD=0.363` remains sample-derived/provisional and is not separately SFG-calibrated.
+- No protected calibration evidence was produced. Test D is functional same-person evidence, not pose robustness or a biometric performance measurement.
+- Test C attempt 1 records a distance/framing limitation for reliable multiple-face detection.
+- Test F used a physical passport/document portrait because no printer was available; it was not an A4 printed-selfie test.
+- Test H was a mixed run and does not prove that all partial-face poses are rejected or establish a rejection rate.
+- Test J is bounded to the observed repository/filesystem/log/console checks and the inspected three-hour Windows TEMP window.
+- Manual-runner keyboard responsiveness can be delayed by synchronous CPU inference.
 - Existing governance unresolved items outside this core: human owners/backups, Supabase connection/schema/access controls, API shapes, audit-event values, PIN/session policy, OCR selection, URLs/CORS, and final deployment topology.
 - OpenClaw transcript compaction for the completed Luna turn timed out; the visible instruction/response and implementation evidence remain intact, but the session-maintenance failure is unresolved.
 
 ## Explicit Non-Claims
 
-- The automated implementation portion is verified, but the Shared Biometric Core is **not fully accepted**.
-- No physical camera test or A-J item has run.
-- No accuracy, FAR, FRR, PAD rejection, production-readiness, certification, or universal-security claim exists.
+- No FAR, FRR, general biometric accuracy percentage, universal PAD/security guarantee, certification, or production-readiness claim exists.
+- Human acceptance does not turn `MATCH_CONFIRMED` into authorization; the later correct PIN remains mandatory.
+- The physical observations do not generalize beyond the recorded host, camera, people, media, framing, lighting, and runs.
 
 ## Next Authorized Technical Action
 
-**Human camera validation beginning with Test A. Core v1 remains human-gated and is not claimed accepted.**
+**Push and report the accepted closure commit SHA. Do not merge main, package a ZIP, or begin the next workstream as part of this closure. The next separately authorized workstream may cover registration/OCR/PaddleOCR, enrolment orchestration, and an adapter consuming the frozen core; PaddleOCR remains outside `biometric-core/` and `biometric-core/.venv/`.**

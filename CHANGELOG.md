@@ -51,3 +51,17 @@ No product code, dependency installation, model download/load/inference, databas
 - Fresh independent verification after the corrections: `.venv` `49 passed`; `.venv-reproduction` `49 passed`; actual pinned-model integration `3 passed`; import/compile smoke passed; focused privacy/matching suite `10 passed`; no physical camera test ran.
 - Committed and pushed the reviewable neutral implementation as `8326100b46461f54f0f78abd7e379e695fe70a80` (`feat: implement neutral SFG biometric core v1`) on `feature/biometric-core-v1`. `main` remains unmerged at the technical-lock commit.
 - OpenClaw stored Luna's final visible response under the exact Luna Max run, but its later transcript-compaction step timed out. The session reports `failed` with `abortedLastRun=false`; this did not alter the verified repository files or automated results.
+
+## 23 August 2026 MYT — Shared Biometric Core v1 human-validation closure reconciliation
+
+- Reconciled the completed physical A-J human-observation cycle without changing executable/core code, tests, dependencies, model assets, contracts, architecture, PRD, RULES, AGENTS, or compatibility-critical behavior.
+- Added `biometric-core/HUMAN_VALIDATION_REPORT.md` as the durable evidence record for target Windows host validation using Python 3.10.6, camera index 0, observed 640x480 frames, and manifest fingerprint `a18bbbd47a57d14d`; protected calibration mode was not used.
+- Recorded A and B as passed; C attempt 1 as explicitly inconclusive due to participant distance/framing and C attempt 2 as passed; D, E, F, G, I, and J as passed; and H as passed with its mixed-run caveat.
+- Preserved exact attack-media descriptions: F used a physical passport/document portrait rather than an A4 printed selfie; G used a consented facial image displayed on a phone, including frames containing two displayed faces.
+- Recorded fail-closed observations, transient-reference clearing, safe template representation metadata, the bounded Test J filesystem/log/Git/console findings, and the no-row three-hour Windows TEMP suspicious-name scan without claiming proof beyond the inspected locations/time window.
+- Recorded one earlier manual-runner responsiveness observation in which synchronous CPU inference delayed `q`/Escape handling and Ctrl+C produced `KeyboardInterrupt` inside PyTorch `conv2d`; later runs stopped normally. This is classified as usability evidence, not a biometric model failure.
+- Accepted the human A-J gate on the supplied evidence while preserving no FAR, FRR, general accuracy, universal PAD/security, certification, or production-readiness claims. `SFACE_MATCH_THRESHOLD=0.363` remains sample-derived/provisional.
+- Documented that only the future independently verified and pushed Git closure commit becomes the accepted/frozen Shared Biometric Core v1 integration baseline. Registration and kiosk must consume the same compatibility-critical core and must not independently fine-tune, retrain, or fork YuNet, Silent Face PAD, or SFace.
+- Kept PaddleOCR and the next registration/enrolment adapter workstream outside this documentation-only closure and outside `biometric-core/` and its virtual environment.
+
+No commit, push, merge, ZIP packaging, PaddleOCR implementation, or next-workstream implementation was performed by this reconciliation.
