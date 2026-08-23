@@ -7,12 +7,29 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any
 
-from .repositories import KioskRecord, ProtectedTemplateRecord
+from .repositories import KioskRecord, MemoryRepository, ProtectedTemplateRecord
 from .session_state import KioskSession
 from .template_crypto import EncryptedTemplate
 
 
 Transport = Callable[[str, dict[str, object], dict[str, str]], Awaitable[dict[str, object]]]
+
+
+class EdgeSessionRepository:
+    """Use Edge for the kiosk registry and memory only for transient sessions."""
+
+    def __init__(self, registry: Any, transient: MemoryRepository | None = None) -> None:
+        self.registry = registry
+        self.transient = transient or MemoryRepository(kiosks=())
+
+    async def get_kiosk(self, kiosk_id: str) -> KioskRecord | None:
+        return await self.registry.get_kiosk(kiosk_id)
+
+    async def save_session(self, session: KioskSession) -> None:
+        await self.transient.save_session(session)
+
+    async def get_session(self, session_id: str) -> KioskSession | None:
+        return await self.transient.get_session(session_id)
 
 
 class SupabaseEdgeAdapter:
@@ -135,4 +152,4 @@ class SupabaseEdgeAdapter:
         return audit_id, datetime.fromisoformat(completed_at.replace("Z", "+00:00"))
 
 
-__all__ = ["SupabaseEdgeAdapter"]
+__all__ = ["EdgeSessionRepository", "SupabaseEdgeAdapter"]

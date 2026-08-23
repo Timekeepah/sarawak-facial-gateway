@@ -30,6 +30,7 @@ SFG_Registration_Core_v1/internal/biometric-core/models/silent_face/*.pth
 SFG_Registration_Core_v1.zip
 
 # Local secrets and ordinary runtime/editor artifacts
+.venv-final-demo/
 .env
 .env.*
 *.pyc

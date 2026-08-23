@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const expectedTokenHash = "1491a1e1024b624289a9017e7eb261c79f89c88f5c6286b1f4e1bf81b5985f35";
+const expectedTokenHash = "4bca59058e0cdb029e9ef76e93f68a6588bca8d160bdc8b166c5c2044db89cbb";
 
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));

@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "kiosk" / "service"))
 sys.path.insert(0, str(ROOT / "biometric-core" / "src"))
+sys.path.insert(0, str(ROOT / "SFG_Registration_Core_v1" / "src"))
 
 from app.biometric_adapter import CaptureMatchResult
 from app.contracts import CaptureStatus, LivenessStatus, MatchStatus
