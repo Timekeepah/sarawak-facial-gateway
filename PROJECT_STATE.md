@@ -1,14 +1,14 @@
 # SFG Project State
 
 **Verified:** 23 August 2026 MYT
-**Phase:** Shared Biometric Core v1 accepted/frozen integration baseline, effective when this closure commit is pushed
+**Phase:** Shared Biometric Core v1 accepted/frozen; registration core with isolated PaddleOCR implemented and verified on its feature branch
 
 ## Current Verified Truth
 
 - The official build window is active. Hard submission deadline: **10:00 AM MYT, 24 August 2026**. Final pitching: **11:00 AM MYT, 24 August 2026**.
 - Locked team integration contract version: **1.2**.
 - Workspace and Git root: `P:\Hackathon Projects\Sarawak Facial Gateway`.
-- Repository: `https://github.com/AlepDenel/sarawak-facial-gateway.git`, feature branch `feature/biometric-core-v1`.
+- Repository: `https://github.com/AlepDenel/sarawak-facial-gateway.git`. The accepted mother remains on `feature/biometric-core-v1`; current additive work is on `feature/registration-core-paddleocr` from frozen baseline `37bbbf64ecb79bb2d8598ea3c3a0243b33e7ef31`.
 - Starting technical-lock HEAD: `e8c8a356cf8705e7ccca6d4285e6f94784927cb5`. Verified implementation commit `8326100b46461f54f0f78abd7e379e695fe70a80` and documentation-verification commit `7115e1033d3da57eef6eb9c0a0a6e541eb2de594` are pushed to `origin/feature/biometric-core-v1`; `origin/main` remains at the technical lock and no merge, tag, or pull request was created.
 - OpenClaw session `agent:main:sfg-prep`, physical session `5935b3ee-8d81-4232-a219-b5ccf9535ccd`, used the exact requested provider/model `openai/gpt-5.6-luna` with Think `max`; the configured and actual workspace were the exact path above. Luna's final visible response was stored, but the CLI's later transcript-compaction step timed out and left the session status `failed` with `abortedLastRun=false`.
 - Luna Max implemented only the neutral reusable `biometric-core/` component under the locked `validated frame -> YuNet -> exactly-one-face -> Silent Face PAD -> SFace` pipeline. No backend, FastAPI, database, PIN, authorization, OCR, UI, deployment, or teammate-owned registration/app work was added.
@@ -50,6 +50,18 @@
 - The Git closure commit containing this independently verified documentation becomes the accepted/frozen Shared Biometric Core v1 integration baseline when pushed to `origin/feature/biometric-core-v1`.
 - Registration and kiosk may vary UI/orchestration/capture guidance/API/session/retry behavior but must consume the same compatibility-critical core. They must not independently fine-tune, retrain, or fork YuNet, Silent Face PAD, or SFace.
 
+## Registration Core and PaddleOCR Evidence
+
+- `SFG_Registration_Core_v1/` is newly implemented and verified as one teammate-facing registration base package. Its `internal/biometric-core/` contains the complete 21-file tracked mother from baseline `37bbbf64ecb79bb2d8598ea3c3a0243b33e7ef31`; all recorded SHA-256 values match, fingerprint `a18bbbd47a57d14d` is unchanged, and the root frozen core has zero tracked source diff from that baseline.
+- `SFGRegistrationCore` exposes `scan_ic`, safe `process_face`, and `registration.biometric` as the actual accepted mother interface. Registration source contains no second YuNet, Silent Face PAD, SFace, pipeline, or compatibility implementation.
+- The combined-runtime dry-run was rejected because PaddleOCR 3.7.0 requires `opencv-contrib-python==4.10.0.84`, while the mother lock requires `opencv-python==4.10.0.84`; both distributions own `cv2`. The one-package setup therefore creates a hidden isolated `.venv-ocr` worker while leaving the primary `.venv` on the exact mother lock.
+- Verified OCR runtime: Python 3.10.6, PaddlePaddle 3.3.1, PaddleOCR 3.7.0, PaddleX 3.7.2, OpenCV contrib 4.10.0.84, NumPy 2.2.6, and Pillow 12.3.0, CPU-first. `paddle.utils.run_check()` passed. Explicit `PP-OCRv5_mobile_det` and `en_PP-OCRv5_mobile_rec` initialization and in-memory synthetic CPU inference passed with oneDNN disabled after the initial Paddle 3.3.1 oneDNN path proved incompatible.
+- TDD evidence began with an expected `ModuleNotFoundError: sfg_registration_core`, then a focused `1 passed` GREEN. The final straight-through `verify.cmd` and `setup.cmd` gates each passed: 19-package mother lock parity, 73-package OCR lock parity, 21-file mother immutability, four biometric model hashes/loads, Paddle CPU/model checks, `49 passed` frozen mother tests, and `29 passed` registration/OCR tests including real synthetic OCR inference and privacy/facade/contract checks.
+- Contract v1.2 remains byte-for-byte unchanged with exactly 22 shared variables, 32 statuses, and 18 canonical configuration names. OCR adds no shared field, status, alias, audit type, authorization result, or PIN behavior.
+- OCR accepts validated in-memory JPEG/PNG only, returns only unconfirmed local `full_name`/normalized `ic` candidates with `requires_confirmation=true`, and does not persist or ordinarily log document images, full OCR text, names, IC values, templates, scores, PINs, or secrets. `ic` is not `citizen_id`; a candidate name is not authoritative `citizen_display_name` before trusted human-confirmed orchestration.
+- Biometric and OCR model payloads are intentionally absent from the distributable package while redistribution review remains pending. `setup.cmd` acquires the exact hash-pinned biometric assets and explicit OCR models into ignored local locations; the package preserves license/notices and exact dependency locks.
+- This is hackathon registration assistance, not document authenticity/ownership proof, portrait-to-live-person proof, authentication, authorization, biometric calibration, certification, or production-readiness evidence. The live camera remains the enrolment biometric source, and later correct backend PIN verification remains mandatory.
+
 ## Genuine Remaining Limitations and Unresolved Work
 
 - `SFACE_MATCH_THRESHOLD=0.363` remains sample-derived/provisional and is not separately SFG-calibrated.
@@ -70,4 +82,4 @@
 
 ## Next Authorized Technical Action
 
-**Push and report the accepted closure commit SHA. Do not merge main, package a ZIP, or begin the next workstream as part of this closure. The next separately authorized workstream may cover registration/OCR/PaddleOCR, enrolment orchestration, and an adapter consuming the frozen core; PaddleOCR remains outside `biometric-core/` and `biometric-core/.venv/`.**
+**Teammate integration may consume `SFG_Registration_Core_v1` as one unit after independent review. Keep PaddleOCR outside `biometric-core/` and its accepted environments; do not fork or tune the frozen mother. Platform API/UI, persistence, PIN, authorization, Supabase, and deployment work require their own authorization and coordination.**

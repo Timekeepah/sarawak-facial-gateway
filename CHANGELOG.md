@@ -65,3 +65,16 @@ No product code, dependency installation, model download/load/inference, databas
 - Kept PaddleOCR and the next registration/enrolment adapter workstream outside this documentation-only closure and outside `biometric-core/` and its virtual environment.
 
 No commit, push, merge, ZIP packaging, PaddleOCR implementation, or next-workstream implementation was performed by this reconciliation.
+
+## 23 August 2026 MYT - SFG Registration Core v1 with isolated PaddleOCR
+
+- Started `feature/registration-core-paddleocr` from the accepted/frozen Shared Biometric Core v1 baseline `37bbbf64ecb79bb2d8598ea3c3a0243b33e7ef31` and preserved the compatibility-critical root biometric source, contract v1.2, and human-validation report unchanged.
+- Safely recovered only the allowlisted OCR-related teammate reference files from `platform/sfg.zip` into locally excluded `platform/sfg-reference/`; the sensitive runtime key and environment files were neither read nor propagated, and teammate platform source was not modified or staged.
+- Added one teammate-facing `SFG_Registration_Core_v1/` base containing the complete tracked mother plus an additive `SFGRegistrationCore` facade, conservative in-memory IC/name OCR candidate extraction, exact locks, setup/verification commands, tests, provenance, notices, and concise integration documentation.
+- Kept Paddle outside the mother environments. Evidence rejected a combined environment because PaddleOCR's OpenCV contrib distribution overlaps the mother's exact OpenCV package identity; the package uses a hidden OCR-only Python 3.10 process behind the same facade and one setup path.
+- Verified CPU PaddlePaddle 3.3.1 `run_check`, PaddleOCR 3.7.0 import, explicit `PP-OCRv5_mobile_det` and `en_PP-OCRv5_mobile_rec` initialization, and synthetic non-sensitive in-memory inference. Disabled OCR-only oneDNN after its Paddle 3.3.1 conversion path failed; CPU inference then passed.
+- TDD began with the expected missing-package RED and a focused one-test GREEN. Final `verify.cmd` and `setup.cmd` each passed exact 19-package mother and 73-package OCR lock checks, the 21-file mother immutability/fingerprint gate, four biometric model checks/loads, exact 22-variable/32-status/18-config contract audit, `49 passed` frozen mother tests, and `29 passed` registration/OCR tests.
+- OCR remains local unconfirmed registration assistance. It does not promote `ic` to `citizen_id`, promote an unconfirmed name to authoritative `citizen_display_name`, persist or ordinarily log document/identity/biometric values, inspect PINs, authenticate, authorize, prove document authenticity/ownership, or use the document portrait as an enrolment reference.
+- Preserved third-party notices and exact installed license texts. Biometric and PaddleOCR model payloads remain ignored and are excluded from the distributable ZIP while redistribution review is pending; setup performs their automatic acquisition/initialization.
+
+No UI, teammate platform, backend route, database, schema, Supabase, PIN, authorization, audit-event, deployment, or frozen biometric behavior was changed.

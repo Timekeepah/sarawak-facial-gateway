@@ -18,6 +18,17 @@ biometric-core/models/*.onnx
 biometric-core/models/silent_face/*.pth
 biometric-core/*.zip
 
+# SFG Registration Core local runtimes, acquired models, and generated package
+SFG_Registration_Core_v1/.venv/
+SFG_Registration_Core_v1/.venv-ocr/
+SFG_Registration_Core_v1/.paddleocr-models/
+SFG_Registration_Core_v1/**/__pycache__/
+SFG_Registration_Core_v1/.pytest_cache/
+SFG_Registration_Core_v1/.tmp/
+SFG_Registration_Core_v1/internal/biometric-core/models/*.onnx
+SFG_Registration_Core_v1/internal/biometric-core/models/silent_face/*.pth
+SFG_Registration_Core_v1.zip
+
 # Local secrets and ordinary runtime/editor artifacts
 .env
 .env.*
