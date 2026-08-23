@@ -36,3 +36,15 @@ SFG_Registration_Core_v1.zip
 .vscode/
 .idea/
 Thumbs.db
+
+# Kiosk workstream local runtime and build state
+kiosk/service/.venv/
+kiosk/service/**/__pycache__/
+kiosk/service/.pytest_cache/
+kiosk/web/node_modules/
+kiosk/web/dist/
+kiosk/web/coverage/
+kiosk/web/*.tsbuildinfo
+kiosk/.env
+kiosk/.env.*
+.vercel/
