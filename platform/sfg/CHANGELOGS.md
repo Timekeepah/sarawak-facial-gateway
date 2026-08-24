@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 12:20:00 MYT — COMPLETED
+
+- Type: Update
+- Scope: Kiosk demo-workflow labels
+- Summary: Replaced visible `Presentation` wording with concise `Demo workflow` wording while preserving the explicit no-charge disclosure on the result screen.
+- Files: `../../kiosk/web/js/kiosk.js`
+- Validation: Kiosk production build passed and 12 kiosk tests passed. Hosted bundle verification pending.
+
 ### 2026-08-24 12:15:00 MYT — COMPLETED
 
 - Type: Feature

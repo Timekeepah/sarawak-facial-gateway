@@ -9,7 +9,7 @@ if (presentationRequested) sessionStorage.setItem("sfg_presentation_mode", "1");
 const PRESENTATION_MODE = presentationRequested || sessionStorage.getItem("sfg_presentation_mode") === "1";
 if (PRESENTATION_MODE) {
   const status = document.querySelector(".kiosk-status");
-  if (status) status.textContent = `${status.textContent} · Presentation`;
+  if (status) status.textContent = `${status.textContent} · Demo workflow`;
 }
 
 const showError = (message) => {
@@ -165,7 +165,7 @@ if (page === "confirm" && requireSetup()) {
     document.getElementById("identity-card").hidden = true;
     prompt.hidden = true;
     form.hidden = false;
-    document.getElementById("pin-note").textContent = "Enter a six-digit PIN to authorize this presentation payment.";
+    document.getElementById("pin-note").textContent = "Enter a six-digit PIN to authorize this demo payment.";
     document.getElementById("pin").focus();
   }
   const confirmProposedIdentity = async (confirmed) => {
@@ -231,8 +231,8 @@ if (page === "receipt" && requireSetup()) {
   const receipt = JSON.parse(sessionStorage.getItem("sfg_receipt") || "null");
   if (!receipt) window.location.replace("amount.html");
   if (receipt?.presentation) {
-    document.getElementById("receipt-description").textContent = "Presentation workflow complete. No account or wallet was charged.";
-    document.getElementById("receipt-footer").textContent = "Camera capture, PIN gate, and payment-result screens completed in presentation mode.";
+    document.getElementById("receipt-description").textContent = "Demo workflow complete. No account or wallet was charged.";
+    document.getElementById("receipt-footer").textContent = "Camera capture, PIN gate, and payment-result screens completed in demo mode.";
   }
   document.getElementById("reference").textContent = receipt?.reference || "—";
   document.getElementById("receipt-amount").textContent = `MYR ${receipt?.amount || "0.00"}`;
