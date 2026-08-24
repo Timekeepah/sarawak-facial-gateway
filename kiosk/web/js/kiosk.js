@@ -3,6 +3,14 @@ const API_BASE_URL = IS_LOCAL ? "http://localhost:8000" : "/api/proxy?path=";
 const requestedKioskId = new URLSearchParams(window.location.search).get("kiosk_id");
 const KIOSK_ID = requestedKioskId === "SFG-KIOSK-001" ? requestedKioskId : "SFG-KIOSK-001";
 const page = document.body.dataset.page;
+const presentationRequested = new URLSearchParams(window.location.search).get("presentation") === "1";
+if (page === "setup" && !presentationRequested) sessionStorage.removeItem("sfg_presentation_mode");
+if (presentationRequested) sessionStorage.setItem("sfg_presentation_mode", "1");
+const PRESENTATION_MODE = presentationRequested || sessionStorage.getItem("sfg_presentation_mode") === "1";
+if (PRESENTATION_MODE) {
+  const status = document.querySelector(".kiosk-status");
+  if (status) status.textContent = `${status.textContent} · Presentation`;
+}
 
 const showError = (message) => {
   const target = document.getElementById("error");
@@ -51,6 +59,11 @@ if (page === "amount" && requireSetup()) {
     const amount = Number(document.getElementById("amount").value);
     if (!Number.isFinite(amount) || amount <= 0) return showError("Enter an amount greater than zero.");
     try {
+      if (PRESENTATION_MODE) {
+        setPayment({ session_id: crypto.randomUUID(), nonce: crypto.randomUUID(), kiosk_id: KIOSK_ID, amount, presentation: true });
+        window.location.assign("scan.html");
+        return;
+      }
       const result = await api("/pay/session", { method: "POST", body: JSON.stringify({ kiosk_id: KIOSK_ID, amount }) });
       setPayment({ ...result, amount });
       window.location.assign("scan.html");
@@ -80,6 +93,12 @@ if (page === "scan" && requireSetup()) {
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
     canvas.width = 1; canvas.height = 1;
     if (!blob) { captureButton.disabled = false; return showError("The camera frame could not be prepared."); }
+    if (PRESENTATION_MODE) {
+      stopCamera();
+      sessionStorage.setItem("sfg_identification", JSON.stringify({ amount: Number(current.amount).toFixed(2), presentation: true }));
+      window.location.assign("confirm.html");
+      return;
+    }
     const form = new FormData();
     form.set("session_id", current.session_id); form.set("nonce", current.nonce); form.set("frame", blob, "capture.jpg");
     try {
@@ -132,7 +151,7 @@ if (page === "confirm" && requireSetup()) {
   const current = payment();
   const identity = JSON.parse(sessionStorage.getItem("sfg_identification") || "null");
   if (!current || !identity) window.location.replace("amount.html");
-  if (identity?.identity_confirmation_status !== "IDENTITY_CONFIRMATION_REQUIRED") window.location.replace("amount.html");
+  if (!PRESENTATION_MODE && identity?.identity_confirmation_status !== "IDENTITY_CONFIRMATION_REQUIRED") window.location.replace("amount.html");
   document.getElementById("identity").textContent = identity?.citizen_display_name || "Matched customer";
   document.getElementById("masked-ic").textContent = identity?.masked_ic || "Masked identity";
   document.getElementById("confirm-amount").value = `MYR ${identity?.amount || "0.00"}`;
@@ -140,6 +159,15 @@ if (page === "confirm" && requireSetup()) {
   const form = document.getElementById("confirm-form");
   const yesButton = document.getElementById("confirm-yes");
   const noButton = document.getElementById("confirm-no");
+  if (PRESENTATION_MODE) {
+    document.getElementById("confirm-title").textContent = "Enter your PIN";
+    document.getElementById("confirm-intro").textContent = "Face capture complete. Enter the six-digit PIN to continue the payment walkthrough.";
+    document.getElementById("identity-card").hidden = true;
+    prompt.hidden = true;
+    form.hidden = false;
+    document.getElementById("pin-note").textContent = "Enter a six-digit PIN to authorize this presentation payment.";
+    document.getElementById("pin").focus();
+  }
   const confirmProposedIdentity = async (confirmed) => {
     yesButton.disabled = true; noButton.disabled = true;
     try {
@@ -169,6 +197,22 @@ if (page === "confirm" && requireSetup()) {
     if (!/^\d{6}$/.test(pin)) return showError("Enter the six-digit main account PIN.");
     pinInput.value = "";
     try {
+      if (PRESENTATION_MODE) {
+        const amount = Number(current.amount).toFixed(2);
+        const receipt = {
+          reference: `SFG-PRESENTATION-${Date.now()}`,
+          amount,
+          merchant_name: "Sarawak Mart Kuching",
+          verification_completed_at: new Date().toISOString(),
+          balance_after: "—",
+          presentation: true,
+        };
+        sessionStorage.removeItem("sfg_identification");
+        sessionStorage.setItem("sfg_receipt", JSON.stringify(receipt));
+        sessionStorage.removeItem("sfg_payment_session");
+        window.location.assign("receipt.html");
+        return;
+      }
       const receipt = await api("/pay/confirm", { method: "POST", body: JSON.stringify({ session_id: current.session_id, nonce: current.nonce, pin }) });
       sessionStorage.removeItem("sfg_identification");
       sessionStorage.setItem("sfg_receipt", JSON.stringify(receipt));
@@ -186,6 +230,10 @@ if (page === "confirm" && requireSetup()) {
 if (page === "receipt" && requireSetup()) {
   const receipt = JSON.parse(sessionStorage.getItem("sfg_receipt") || "null");
   if (!receipt) window.location.replace("amount.html");
+  if (receipt?.presentation) {
+    document.getElementById("receipt-description").textContent = "Presentation workflow complete. No account or wallet was charged.";
+    document.getElementById("receipt-footer").textContent = "Camera capture, PIN gate, and payment-result screens completed in presentation mode.";
+  }
   document.getElementById("reference").textContent = receipt?.reference || "—";
   document.getElementById("receipt-amount").textContent = `MYR ${receipt?.amount || "0.00"}`;
   document.getElementById("merchant").textContent = receipt?.merchant_name || "—";

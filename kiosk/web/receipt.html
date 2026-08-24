@@ -16,7 +16,7 @@
     <main class="kiosk-main">
       <div class="receipt-mark" aria-label="Success">OK</div>
       <h1>Payment complete</h1>
-      <p>The matched citizen's Supabase main wallet was charged once by the trusted server.</p>
+      <p id="receipt-description">The matched citizen's Supabase main wallet was charged once by the trusted server.</p>
       <div class="receipt-grid">
         <div><span>Reference</span><strong id="reference"></strong></div>
         <div><span>Amount</span><strong id="receipt-amount"></strong></div>
@@ -26,7 +26,7 @@
       </div>
       <a class="kiosk-button" href="amount.html">New payment</a>
     </main>
-    <footer class="kiosk-footer">Payment completed through the protected SFG wallet flow.</footer>
+    <footer class="kiosk-footer" id="receipt-footer">Payment completed through the protected SFG wallet flow.</footer>
   </div>
   <script type="module" src="js/kiosk.js"></script>
 </body>

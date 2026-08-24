@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 12:15:00 MYT — COMPLETED
+
+- Type: Feature
+- Scope: Isolated kiosk presentation walkthrough
+- Summary: Added an explicit `presentation=1` kiosk path that performs a real transient camera capture, then demonstrates the PIN and payment-result screens without identifying a citizen, exposing a name, contacting Supabase, or charging a wallet. The normal submitted kiosk path remains unchanged and fail-closed.
+- Files: `../../kiosk/web/js/kiosk.js`, `../../kiosk/web/confirm.html`, `../../kiosk/web/receipt.html`
+- Validation: Kiosk production build passed and 12 kiosk tests passed. Hosted walkthrough verification pending.
+
 ### 2026-08-24 12:00:00 MYT — COMPLETED
 
 - Type: Fix
