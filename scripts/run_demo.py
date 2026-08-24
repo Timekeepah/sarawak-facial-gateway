@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env.local"
 PLATFORM_ROOT = ROOT / "platform" / "sfg"
 PLATFORM_WEB = PLATFORM_ROOT / "web"
+PLATFORM_WEB_ENV = PLATFORM_WEB / ".env.local"
 PLATFORM_PYTHON = PLATFORM_ROOT / ".venv-main" / "Scripts" / "python.exe"
 KIOSK_WEB = ROOT / "kiosk" / "web"
 KIOSK_PYTHON = ROOT / "kiosk" / "service" / ".venv" / "Scripts" / "python.exe"
@@ -81,10 +82,31 @@ def load_kiosk_environment() -> dict[str, str]:
     return environment
 
 
+def load_platform_environment() -> dict[str, str]:
+    """Give the API the browser-safe Supabase identity configuration."""
+
+    environment = os.environ.copy()
+    if PLATFORM_WEB_ENV.is_file():
+        browser_config: dict[str, str] = {}
+        for raw in PLATFORM_WEB_ENV.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            browser_config[key.strip()] = value.strip()
+        if browser_config.get("VITE_SUPABASE_URL"):
+            environment["SUPABASE_URL"] = browser_config["VITE_SUPABASE_URL"]
+        if browser_config.get("VITE_SUPABASE_PUBLISHABLE_KEY"):
+            environment["SUPABASE_PUBLISHABLE_KEY"] = browser_config[
+                "VITE_SUPABASE_PUBLISHABLE_KEY"
+            ]
+    environment["PYTHONDONTWRITEBYTECODE"] = "1"
+    environment["PYTHONUNBUFFERED"] = "1"
+    return environment
+
+
 def service_specs(kiosk_environment: dict[str, str]) -> tuple[ServiceSpec, ...]:
-    platform_environment = os.environ.copy()
-    platform_environment["PYTHONDONTWRITEBYTECODE"] = "1"
-    platform_environment["PYTHONUNBUFFERED"] = "1"
+    platform_environment = load_platform_environment()
     platform_web_environment = {
         **platform_environment,
         "VITE_DATA_MODE": "supabase",
