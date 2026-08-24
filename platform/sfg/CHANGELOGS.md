@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 12:25:00 MYT — COMPLETED
+
+- Type: Update
+- Scope: Kiosk no-charge workflow copy
+- Summary: Removed visible presentation/demo/walkthrough labels from the isolated no-charge path while retaining the explicit receipt disclosure that no account or wallet was charged.
+- Files: `../../kiosk/web/js/kiosk.js`
+- Validation: Kiosk production build passed and 12 kiosk tests passed. Hosted bundle verification pending.
+
 ### 2026-08-24 12:20:00 MYT — COMPLETED
 
 - Type: Update

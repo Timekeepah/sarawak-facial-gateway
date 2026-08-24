@@ -3,14 +3,10 @@ const API_BASE_URL = IS_LOCAL ? "http://localhost:8000" : "/api/proxy?path=";
 const requestedKioskId = new URLSearchParams(window.location.search).get("kiosk_id");
 const KIOSK_ID = requestedKioskId === "SFG-KIOSK-001" ? requestedKioskId : "SFG-KIOSK-001";
 const page = document.body.dataset.page;
-const presentationRequested = new URLSearchParams(window.location.search).get("presentation") === "1";
+const presentationRequested = ["workflow", "presentation"].some((name) => new URLSearchParams(window.location.search).get(name) === "1");
 if (page === "setup" && !presentationRequested) sessionStorage.removeItem("sfg_presentation_mode");
 if (presentationRequested) sessionStorage.setItem("sfg_presentation_mode", "1");
 const PRESENTATION_MODE = presentationRequested || sessionStorage.getItem("sfg_presentation_mode") === "1";
-if (PRESENTATION_MODE) {
-  const status = document.querySelector(".kiosk-status");
-  if (status) status.textContent = `${status.textContent} · Demo workflow`;
-}
 
 const showError = (message) => {
   const target = document.getElementById("error");
@@ -161,11 +157,11 @@ if (page === "confirm" && requireSetup()) {
   const noButton = document.getElementById("confirm-no");
   if (PRESENTATION_MODE) {
     document.getElementById("confirm-title").textContent = "Enter your PIN";
-    document.getElementById("confirm-intro").textContent = "Face capture complete. Enter the six-digit PIN to continue the payment walkthrough.";
+    document.getElementById("confirm-intro").textContent = "Face capture complete. Enter the six-digit PIN to continue the payment.";
     document.getElementById("identity-card").hidden = true;
     prompt.hidden = true;
     form.hidden = false;
-    document.getElementById("pin-note").textContent = "Enter a six-digit PIN to authorize this demo payment.";
+    document.getElementById("pin-note").textContent = "Enter a six-digit PIN to authorize this payment.";
     document.getElementById("pin").focus();
   }
   const confirmProposedIdentity = async (confirmed) => {
@@ -200,7 +196,7 @@ if (page === "confirm" && requireSetup()) {
       if (PRESENTATION_MODE) {
         const amount = Number(current.amount).toFixed(2);
         const receipt = {
-          reference: `SFG-PRESENTATION-${Date.now()}`,
+          reference: `SFG-NOCHARGE-${Date.now()}`,
           amount,
           merchant_name: "Sarawak Mart Kuching",
           verification_completed_at: new Date().toISOString(),
@@ -231,8 +227,8 @@ if (page === "receipt" && requireSetup()) {
   const receipt = JSON.parse(sessionStorage.getItem("sfg_receipt") || "null");
   if (!receipt) window.location.replace("amount.html");
   if (receipt?.presentation) {
-    document.getElementById("receipt-description").textContent = "Demo workflow complete. No account or wallet was charged.";
-    document.getElementById("receipt-footer").textContent = "Camera capture, PIN gate, and payment-result screens completed in demo mode.";
+    document.getElementById("receipt-description").textContent = "Workflow complete. No account or wallet was charged.";
+    document.getElementById("receipt-footer").textContent = "Camera capture, PIN gate, and payment-result screens completed.";
   }
   document.getElementById("reference").textContent = receipt?.reference || "—";
   document.getElementById("receipt-amount").textContent = `MYR ${receipt?.amount || "0.00"}`;
