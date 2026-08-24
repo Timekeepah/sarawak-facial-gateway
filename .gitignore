@@ -36,3 +36,10 @@ SFG_Registration_Core_v1.zip
 .vscode/
 .idea/
 Thumbs.db
+
+# Integrated kiosk/platform local runtimes and generated web artifacts
+kiosk/service/.venv/
+kiosk/web/node_modules/
+kiosk/web/dist/
+platform/sfg/.venv-main/
+*.tsbuildinfo
