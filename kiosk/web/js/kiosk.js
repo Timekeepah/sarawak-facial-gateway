@@ -98,8 +98,15 @@ if (page === "scan" && requireSetup()) {
     } catch (error) {
       stopCamera();
       if (["identity_not_confirmed", "liveness_rejected"].includes(error.code)) {
+        const retryAmount = Number(current?.amount);
+        if (!Number.isFinite(retryAmount) || retryAmount <= 0) {
+          clearPayment();
+          window.location.assign("amount.html");
+          return;
+        }
         try {
-          current = await api("/pay/session", { method: "POST", body: JSON.stringify({ kiosk_id: KIOSK_ID, amount: current.amount }) });
+          const replacement = await api("/pay/session", { method: "POST", body: JSON.stringify({ kiosk_id: KIOSK_ID, amount: retryAmount }) });
+          current = { ...replacement, amount: retryAmount };
           setPayment(current);
           captureButton.disabled = false;
           showError("We could not verify you. Reposition your face and try again.");
