@@ -59,14 +59,15 @@ if (page === "amount" && requireSetup()) {
 }
 
 if (page === "scan" && requireSetup()) {
-  const current = payment();
+  let current = payment();
   if (!current) window.location.replace("amount.html");
   const video = document.getElementById("camera");
   let stream = null;
   const stopCamera = () => { if (stream) stream.getTracks().forEach((track) => track.stop()); stream = null; video.srcObject = null; };
-  navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((active) => {
+  const startCamera = () => navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((active) => {
     stream = active; video.srcObject = active;
   }).catch(() => showError("Camera permission is required. Check browser settings and try again."));
+  void startCamera();
   const captureButton = document.getElementById("capture");
   captureButton.addEventListener("click", async () => {
     if (!stream || !video.videoWidth) return showError("Wait for the camera preview before capturing.");
@@ -94,7 +95,22 @@ if (page === "scan" && requireSetup()) {
       stopCamera();
       sessionStorage.setItem("sfg_identification", JSON.stringify(result));
       window.location.assign("confirm.html");
-    } catch (error) { stopCamera(); showError(error.message); }
+    } catch (error) {
+      stopCamera();
+      if (["identity_not_confirmed", "liveness_rejected"].includes(error.code)) {
+        try {
+          current = await api("/pay/session", { method: "POST", body: JSON.stringify({ kiosk_id: KIOSK_ID, amount: current.amount }) });
+          setPayment(current);
+          captureButton.disabled = false;
+          showError("We could not verify you. Reposition your face and try again.");
+          void startCamera();
+          return;
+        } catch (restartError) {
+          return showError(restartError.message);
+        }
+      }
+      showError(error.message);
+    }
   });
   const cancel = async () => {
     stopCamera();

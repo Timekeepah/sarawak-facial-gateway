@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 12:00:00 MYT — COMPLETED
+
+- Type: Fix
+- Scope: Incomplete-account enrolment resume and hosted kiosk retry recovery
+- Summary: Routed authenticated incomplete profiles back into their persisted registration step, required a trusted CoreCV enrolment session, and replaced the kiosk's stale failed payment session before a retry so NO_MATCH no longer produces a follow-up 409 or a stopped preview.
+- Files: `web/src/routes/Login.tsx`, `web/src/routes/Register.tsx`, `web/src/routes/Dashboard.tsx`, `web/src/routes/Welcome.tsx`, `../../kiosk/web/js/kiosk.js`, `../../kiosk/web/src/App.tsx`
+- Validation: Platform production build passed; 4 platform tests passed. Kiosk production build passed; 12 kiosk tests passed. Hosted redeployment verification pending.
+
 ### 2026-08-24 11:20:00 MYT — COMPLETED
 
 - Type: Fix

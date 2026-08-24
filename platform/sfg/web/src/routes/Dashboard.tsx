@@ -35,12 +35,6 @@ export function Dashboard() {
     && topUpAmount >= MIN_TOP_UP
     && topUpAmount <= MAX_TOP_UP
     && (!customAmount || CUSTOM_AMOUNT_PATTERN.test(customAmount));
-  const fundingNotice = services.mode === "supabase"
-    ? "This creates a Supabase wallet transaction but does not charge a bank account or card."
-    : services.mode === "api"
-      ? "This creates a local development wallet transaction but does not charge a bank account or card."
-      : "This updates demonstration data only and does not charge a bank account or card.";
-
   const load = async () => {
     try {
       const [walletDto, transactionDtos, familyDtos, profile] = await Promise.all([
@@ -183,7 +177,6 @@ export function Dashboard() {
           <div><span>Top-up amount</span><strong>{hasValidTopUpAmount && topUpAmount !== null ? formatMoney(topUpAmount) : "MYR —"}</strong></div>
           <div><span>Balance after top-up</span><strong>{hasValidTopUpAmount && topUpAmount !== null && wallet ? formatMoney(wallet.availableBalance + topUpAmount) : "MYR —"}</strong></div>
         </div>
-        <p className="topup-disclaimer">Simulation only. {fundingNotice}</p>
         <button className="button primary full" type="submit" disabled={busy || !hasValidTopUpAmount}>{busy ? "Processing…" : "Confirm top up"}</button>
       </form>
     </div>}

@@ -13,7 +13,18 @@ export function Login() {
   const auth = useAuth();
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setError("");
-    try { await services.auth.login(ic, password); setPassword(""); auth.setAuthenticated(true); navigate("/dashboard"); }
+    try {
+      const result = await services.auth.login(ic, password);
+      setPassword("");
+      auth.setAuthenticated(true);
+      if (result.next_step && result.next_step !== "dashboard") {
+        navigate(`/register/resume?state=${encodeURIComponent(result.next_step)}`, { state: { ic } });
+      } else if (result.enrolment_status !== "ENROLMENT_COMPLETED") {
+        navigate("/register/resume?state=pending_face", { state: { ic } });
+      } else {
+        navigate("/dashboard");
+      }
+    }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to log in."); }
     finally { setBusy(false); }
   };
@@ -27,7 +38,6 @@ export function Login() {
       <form className="auth-form" onSubmit={submit}>
         <Link className="back-link" to="/platform">Back to platform</Link>
         <p className="eyebrow">Welcome back</p><h1>Log in</h1><p className="form-intro">Enter your registered IC number and password.</p>
-        {services.mode === "supabase" && <div className="simulation-banner" role="status">Secure login is connected to Supabase. IC numbers are unverified prototype identifiers.</div>}
         <label>IC number<input inputMode="numeric" autoComplete="username" placeholder="000000-00-0000" value={ic} onChange={(e) => setIc(e.target.value)} required /></label>
         <label>Password<div className="password-field"><input type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /><button type="button" onClick={() => setShow((value) => !value)}>{show ? "Hide" : "Show"}</button></div></label>
         {error && <div className="form-error" role="alert">{error}</div>}

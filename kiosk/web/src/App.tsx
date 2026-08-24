@@ -175,7 +175,7 @@ export default function App() {
         </>}
         {state.screen === "success" && <>
           <div className="success-icon" aria-hidden="true">✓</div><h1 ref={headingRef} tabIndex={-1}>Access granted</h1>
-          <p>Your simulated public-service access is ready.</p><p>{state.kioskName}</p>
+          <p>Your public-service access is ready.</p><p>{state.kioskName}</p>
           {state.completedAt && <time dateTime={state.completedAt}>{new Date(state.completedAt).toLocaleString("en-MY")}</time>}
           <button className="primary" onClick={reset}>Finish</button>
         </>}

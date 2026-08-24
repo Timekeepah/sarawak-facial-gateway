@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { EnrollmentSessionDto } from "../contracts/dto";
 import { useAuth } from "../app/AuthContext";
 import { FaceCaptureGuide } from "../components/FaceCaptureGuide";
@@ -18,8 +18,14 @@ function pinIsSafe(pin: string, ic: string): boolean {
 }
 
 export function Register() {
-  const [step, setStep] = useState(1);
-  const [details, setDetails] = useState({ full_name: "", email: "", ic: "", password: "", password_confirm: "" });
+  const location = useLocation();
+  const resumeState = new URLSearchParams(location.search).get("state");
+  const resumeStep = location.pathname.endsWith("/resume")
+    ? ({ pending_face: 2, pending_pin: 4, pending_review: 5 }[resumeState || ""] || 2)
+    : 1;
+  const resumeIc = (location.state as { ic?: string } | null)?.ic || "";
+  const [step, setStep] = useState(resumeStep);
+  const [details, setDetails] = useState({ full_name: "", email: "", ic: resumeIc, password: "", password_confirm: "" });
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [capturePrepared, setCapturePrepared] = useState(false);
   const [session, setSession] = useState<EnrollmentSessionDto | null>(null);
@@ -35,6 +41,15 @@ export function Register() {
   const auth = useAuth();
   const navigate = useNavigate();
   const camera = useCameraPreview();
+
+  useEffect(() => {
+    if (!location.pathname.endsWith("/resume")) return;
+    let active = true;
+    services.profile.getProfile().then((profile) => {
+      if (active) setDetails((current) => ({ ...current, full_name: profile.citizen_display_name }));
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [location.pathname]);
 
   const execute = async (action: () => Promise<void>) => {
     setBusy(true); setError("");
@@ -59,11 +74,7 @@ export function Register() {
     setPositions([]);
     setGuidance("");
     const token = await services.auth.getAccessToken();
-    if (!token) {
-      // No trusted-tier identity in this mode; the flow stays an explicit simulation.
-      setCoreSession(null);
-      return;
-    }
+    if (!token) throw new Error("Your session expired. Sign in again to continue enrolment.");
     setCoreSession(await biometricCore.startSession(token, "enrol"));
   };
 
@@ -186,7 +197,7 @@ export function Register() {
       </form>}
 
       {step === 5 && !activated && <section className="registration-section"><h1>Review and activate</h1><p className="form-intro">Check the details below. You can update your PIN and face enrolment later from Profile.</p><div className="review-list"><div><span>Name</span><strong>{details.full_name}</strong></div><div><span>IC number</span><strong>******-**-{details.ic.replace(/\D/g, "").slice(-4)}</strong></div><div><span>Face enrolment</span><strong>3 positions accepted</strong></div><div><span>Payment PIN</span><strong>Created and hidden</strong></div><div><span>Account protection</span><strong>Face + PIN</strong></div></div>
-        <label className="check-row consent-check"><input type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span>I confirm these details and acknowledge the prototype privacy notice and account terms.</span></label>
+        <label className="check-row consent-check"><input type="checkbox" checked={reviewAccepted} onChange={(event) => setReviewAccepted(event.target.checked)} /><span>I confirm these details and acknowledge the privacy notice and account terms.</span></label>
         <button className="button primary full" type="button" onClick={activate} disabled={!reviewAccepted || busy}>{busy ? "Activating account…" : "Activate my SFG account"}</button>
       </section>}
       {step === 5 && activated && <section className="registration-success" role="status"><span aria-hidden="true">✓</span><p className="eyebrow">Registration complete</p><h1>Your account is ready</h1><p>Your face enrolment and PIN setup are complete. Future kiosk payments still require both a successful live-face match and your PIN.</p><button className="button primary" type="button" onClick={() => navigate("/dashboard")}>Go to dashboard</button><Link className="button secondary" to="/profile">Review security settings</Link></section>}
