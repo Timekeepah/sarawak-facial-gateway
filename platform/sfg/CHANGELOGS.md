@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 11:28:00 MYT — COMPLETED
+
+- Type: Fix
+- Scope: Public Vercel platform and kiosk to trusted FastAPI integration
+- Summary: Replaced the browser-entered development kiosk credential with a same-origin Vercel server proxy. The proxy reads the trusted backend URL and registered kiosk credential only from server-side environment variables, preserves transient camera frames, and keeps all face, identity, PIN, and wallet decisions in FastAPI. Removed judge-facing mock, simulation, development-key, and POC notices while leaving the real Supabase and fail-closed CoreCV execution paths unchanged.
+- Files: `kiosk/web/js/kiosk.js`, `kiosk/web/index.html`, `kiosk/web/amount.html`, `kiosk/web/receipt.html`, `kiosk/web/api/[...path].js`, `platform/sfg/web/src/routes/Dashboard.tsx`, `platform/sfg/web/src/routes/Login.tsx`, `platform/sfg/web/src/routes/Register.tsx`
+- Validation: Platform tests 4/4 and production build passed; kiosk tests 12/12, production build, and proxy syntax check passed; 43 focused trusted-tier CoreCV/Supabase/payment tests passed; frozen CoreCV verification passed separately with fingerprint `a18bbbd47a57d14d`; local health reported YuNet, Silent Face PAD, and SFace loaded; explicit Vercel-origin CORS preflight passed; registered kiosk session creation returned HTTP 200. Public deployment smoke checks remain the final gate.
+
 ### 2026-08-24 10:36:19 MYT — COMPLETED
 
 - Type: Update

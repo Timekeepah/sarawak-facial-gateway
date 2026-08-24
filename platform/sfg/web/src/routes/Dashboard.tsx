@@ -117,8 +117,6 @@ export function Dashboard() {
         {displayName.split(" ").map((part) => part[0]).slice(0, 2).join("")}
       </Link>
     </header>
-    {services.mode === "mock" && <div className="simulation-banner wide" role="status">Simulation mode is active. Balances and activity below are demonstration data.</div>}
-    {services.mode === "supabase" && <div className="simulation-banner wide" role="status">Your account and wallet records below are loaded from Supabase. Top-ups remain simulated funding.</div>}
     {error && <div className="form-error" role="alert">{error}</div>}
     <section className="dashboard-grid">
       <article className="wallet-card">
@@ -131,7 +129,6 @@ export function Dashboard() {
         </div>
         <strong>{hidden ? "MYR ••••••" : wallet ? formatMoney(wallet.availableBalance) : "MYR —"}</strong>
         <button className="button white full" onClick={openTopUp}>Top up</button>
-        <p>Simulated funding only. No bank or card is connected.</p>
       </article>
       <article className="card overview-card">
         <div className="section-heading"><div><p className="eyebrow">Managed profiles</p><h2>Family Members</h2></div><Link to="/family">Manage</Link></div>

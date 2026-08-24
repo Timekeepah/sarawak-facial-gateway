@@ -1,7 +1,8 @@
 const API_BASE_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
   ? "http://localhost:8000"
-  : "";
-const KIOSK_ID = "SFG-KIOSK-001";
+  : "/api";
+const requestedKioskId = new URLSearchParams(window.location.search).get("kiosk_id");
+const KIOSK_ID = requestedKioskId === "SFG-KIOSK-001" ? requestedKioskId : "SFG-KIOSK-001";
 const page = document.body.dataset.page;
 
 const showError = (message) => {
@@ -11,7 +12,6 @@ const showError = (message) => {
   target.hidden = false;
 };
 
-const kioskKey = () => sessionStorage.getItem("sfg_kiosk_key") || "";
 const payment = () => JSON.parse(sessionStorage.getItem("sfg_payment_session") || "null");
 const setPayment = (value) => sessionStorage.setItem("sfg_payment_session", JSON.stringify(value));
 const clearPayment = () => {
@@ -22,7 +22,6 @@ const clearPayment = () => {
 
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  headers.set("X-Kiosk-Key", kioskKey());
   if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   if (!response.ok) {
@@ -35,10 +34,6 @@ async function api(path, options = {}) {
 }
 
 function requireSetup() {
-  if (!kioskKey()) {
-    window.location.replace("index.html");
-    return false;
-  }
   return true;
 }
 
@@ -46,10 +41,6 @@ if (page === "setup") {
   clearPayment();
   document.getElementById("setup-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const value = document.getElementById("kiosk-key").value;
-    if (!value) return showError("Load the local development kiosk key first.");
-    sessionStorage.setItem("sfg_kiosk_key", value);
-    document.getElementById("kiosk-key").value = "";
     window.location.assign("amount.html");
   });
 }

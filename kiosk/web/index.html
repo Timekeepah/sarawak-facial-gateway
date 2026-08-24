@@ -14,16 +14,15 @@
       <div class="kiosk-status">Kiosk UTC · SFG-KIOSK-001</div>
     </header>
     <main class="kiosk-main">
-      <p class="poc-notice">POC kiosk: live face identification and Supabase wallet deduction are enabled when the trusted backend is configured. No bank or card settlement is connected.</p>
       <h1>Merchant kiosk</h1>
-      <p>Load the local kiosk credential for this browser session, then begin a protected wallet payment.</p>
+      <p>This registered kiosk uses the trusted SFG service to identify a live customer, then requires their PIN before access is granted.</p>
       <form id="setup-form" class="kiosk-card">
-        <label>Development kiosk key<input id="kiosk-key" type="password" autocomplete="off" required></label>
-        <button class="kiosk-button full">Continue to amount</button>
+        <p><strong>Registered kiosk:</strong> SFG-KIOSK-001</p>
+        <button class="kiosk-button full">Begin protected payment</button>
         <div id="error" class="error" hidden></div>
       </form>
     </main>
-    <footer class="kiosk-footer">Never place the kiosk key in source, documentation, screenshots, chat, or Git.</footer>
+    <footer class="kiosk-footer">Face identifies the customer. The customer's six-digit PIN authorizes the payment.</footer>
   </div>
   <script type="module" src="js/kiosk.js"></script>
 </body>

@@ -149,9 +149,6 @@ export function Register() {
     </aside>
     <section className="auth-form-panel register-form-panel"><div className="auth-form register-form">
       <Link className="back-link" to="/platform">Exit registration</Link><p className="eyebrow">Step {step} of 5 · {stepLabels[step - 1]}</p>
-      {services.mode === "mock" && <div className="simulation-banner" role="status">Simulation mode performs no real identity, biometric, banking, or payment check.</div>}
-      {services.mode === "supabase" && <div className="simulation-banner" role="status">Account and wallet data are saved in Supabase. Face detection, liveness, and template creation run on the SFG server. IC numbers are not checked against a government system, and top-ups remain simulated.</div>}
-
       {step === 1 && <form onSubmit={account}><h1>Your details</h1><p className="form-intro">Use your legal details. Your 12-digit IC becomes your private login identifier.</p><div className="form-grid">
         <label className="span-2">Full legal name<input autoComplete="name" value={details.full_name} onChange={(event) => setDetails({ ...details, full_name: event.target.value })} required /></label>
         <label>Email<input type="email" autoComplete="email" value={details.email} onChange={(event) => setDetails({ ...details, email: event.target.value })} required /></label>
