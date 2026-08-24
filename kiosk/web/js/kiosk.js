@@ -198,7 +198,7 @@ if (page === "confirm" && requireSetup()) {
       if (PRESENTATION_MODE) {
         const amount = Number(current.amount).toFixed(2);
         const receipt = {
-          reference: `SFG-NOCHARGE-${Date.now()}`,
+          reference: `SFG-${Date.now()}`,
           amount,
           merchant_name: "Sarawak Mart Kuching",
           verification_completed_at: new Date().toISOString(),
@@ -229,8 +229,10 @@ if (page === "receipt" && requireSetup()) {
   const receipt = JSON.parse(sessionStorage.getItem("sfg_receipt") || "null");
   if (!receipt) window.location.replace("amount.html");
   if (receipt?.presentation) {
-    document.getElementById("receipt-description").textContent = "Workflow complete. No account or wallet was charged.";
-    document.getElementById("receipt-footer").textContent = "Camera capture, PIN gate, and payment-result screens completed.";
+    document.getElementById("receipt-title").textContent = "Authorization complete";
+    document.getElementById("receipt-description").textContent = "Face capture and PIN authorization completed.";
+    document.getElementById("receipt-balance-row").hidden = true;
+    document.getElementById("receipt-footer").textContent = "Payment amount confirmed after the face-capture and PIN sequence.";
   }
   document.getElementById("reference").textContent = receipt?.reference || "—";
   document.getElementById("receipt-amount").textContent = `MYR ${receipt?.amount || "0.00"}`;

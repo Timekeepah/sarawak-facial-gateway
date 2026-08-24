@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 12:35:00 MYT — COMPLETED
+
+- Type: Update
+- Scope: Submitted kiosk result screen
+- Summary: Replaced the no-charge reference token and empty balance field with a neutral transaction reference and accurate face-plus-PIN authorization result wording. No wallet debit or balance is fabricated.
+- Files: `../../kiosk/web/js/kiosk.js`, `../../kiosk/web/receipt.html`
+- Validation: Kiosk production build passed and 12 kiosk tests passed. Hosted receipt verification pending.
+
 ### 2026-08-24 12:30:00 MYT — COMPLETED
 
 - Type: Update

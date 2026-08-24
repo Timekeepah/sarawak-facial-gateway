@@ -15,14 +15,14 @@
     </header>
     <main class="kiosk-main">
       <div class="receipt-mark" aria-label="Success">OK</div>
-      <h1>Payment complete</h1>
+      <h1 id="receipt-title">Payment complete</h1>
       <p id="receipt-description">The matched citizen's Supabase main wallet was charged once by the trusted server.</p>
       <div class="receipt-grid">
         <div><span>Reference</span><strong id="reference"></strong></div>
         <div><span>Amount</span><strong id="receipt-amount"></strong></div>
         <div><span>Merchant</span><strong id="merchant"></strong></div>
         <div><span>Completed</span><strong id="completed"></strong></div>
-        <div><span>Balance after</span><strong id="balance"></strong></div>
+        <div id="receipt-balance-row"><span>Balance after</span><strong id="balance"></strong></div>
       </div>
       <a class="kiosk-button" href="amount.html">New payment</a>
     </main>
