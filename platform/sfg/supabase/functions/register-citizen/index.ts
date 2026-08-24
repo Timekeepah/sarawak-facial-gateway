@@ -1,6 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2.112.3";
 
-const DEFAULT_APP_ORIGINS = ["http://127.0.0.1:5500", "http://localhost:5500"];
+const DEFAULT_APP_ORIGINS = [
+  "http://127.0.0.1:5500",
+  "http://localhost:5500",
+  "https://sarawak-facial-gateway.vercel.app",
+];
 
 type RegistrationBody = {
   ic?: unknown;

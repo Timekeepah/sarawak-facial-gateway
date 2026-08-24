@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 11:20:00 MYT — COMPLETED
+
+- Type: Fix
+- Scope: Hosted citizen registration Edge Function
+- Summary: Added the submitted production platform origin to the existing explicit `register-citizen` CORS allowlist after hosted logs proved the Vercel registration request was rejected at preflight with `OPTIONS 403`.
+- Files: `supabase/functions/register-citizen/index.ts`
+- Validation: Deployed `register-citizen` version 3. Production Vercel-origin preflight returns HTTP 204 with the exact `Access-Control-Allow-Origin`; a safe invalid POST from that origin reaches the function and returns its expected HTTP 422 validation response.
+
 ### 2026-08-24 11:28:00 MYT — COMPLETED
 
 - Type: Fix
