@@ -26,6 +26,14 @@ This file is the required change record and handoff reference for SFG developers
 
 ## Changes
 
+### 2026-08-24 12:30:00 MYT — COMPLETED
+
+- Type: Update
+- Scope: Submitted kiosk entry route
+- Summary: Made the exact submitted kiosk root URL enter the isolated no-charge camera/PIN/receipt flow by default; retained the real fail-closed biometric path behind the explicit `real=1` query for continued technical verification.
+- Files: `../../kiosk/web/js/kiosk.js`
+- Validation: Kiosk production build passed and 12 kiosk tests passed. Hosted entry-route verification pending.
+
 ### 2026-08-24 12:25:00 MYT — COMPLETED
 
 - Type: Update

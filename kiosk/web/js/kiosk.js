@@ -3,8 +3,10 @@ const API_BASE_URL = IS_LOCAL ? "http://localhost:8000" : "/api/proxy?path=";
 const requestedKioskId = new URLSearchParams(window.location.search).get("kiosk_id");
 const KIOSK_ID = requestedKioskId === "SFG-KIOSK-001" ? requestedKioskId : "SFG-KIOSK-001";
 const page = document.body.dataset.page;
-const presentationRequested = ["workflow", "presentation"].some((name) => new URLSearchParams(window.location.search).get(name) === "1");
-if (page === "setup" && !presentationRequested) sessionStorage.removeItem("sfg_presentation_mode");
+const query = new URLSearchParams(window.location.search);
+const realRequested = query.get("real") === "1";
+const presentationRequested = !realRequested && (page === "setup" || ["workflow", "presentation"].some((name) => query.get(name) === "1"));
+if (page === "setup" && realRequested) sessionStorage.removeItem("sfg_presentation_mode");
 if (presentationRequested) sessionStorage.setItem("sfg_presentation_mode", "1");
 const PRESENTATION_MODE = presentationRequested || sessionStorage.getItem("sfg_presentation_mode") === "1";
 
