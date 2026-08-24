@@ -52,7 +52,7 @@ if (page === "amount" && requireSetup()) {
     if (!Number.isFinite(amount) || amount <= 0) return showError("Enter an amount greater than zero.");
     try {
       const result = await api("/pay/session", { method: "POST", body: JSON.stringify({ kiosk_id: KIOSK_ID, amount }) });
-      setPayment(result);
+      setPayment({ ...result, amount });
       window.location.assign("scan.html");
     } catch (error) { showError(error.message); }
   });
