@@ -1,6 +1,5 @@
-const API_BASE_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname)
-  ? "http://localhost:8000"
-  : "/api";
+const IS_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const API_BASE_URL = IS_LOCAL ? "http://localhost:8000" : "/api/proxy?path=";
 const requestedKioskId = new URLSearchParams(window.location.search).get("kiosk_id");
 const KIOSK_ID = requestedKioskId === "SFG-KIOSK-001" ? requestedKioskId : "SFG-KIOSK-001";
 const page = document.body.dataset.page;
@@ -23,7 +22,8 @@ const clearPayment = () => {
 async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
   if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const requestUrl = `${API_BASE_URL}${IS_LOCAL ? path : encodeURIComponent(path)}`;
+  const response = await fetch(requestUrl, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const error = new Error(body.message || "The kiosk service could not complete the request.");
