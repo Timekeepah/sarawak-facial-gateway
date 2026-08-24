@@ -72,6 +72,31 @@ def test_success_posts_rpc_with_service_headers_and_returns_template_id():
     assert payload["p_encryption_version"] == "sfg-aesgcm-v1"
 
 
+def test_persist_generation_sends_all_required_poses_in_one_rpc():
+    hosted_ids = [
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeee1",
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeee2",
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeee3",
+    ]
+    transport = FakeTransport(
+        FakeResponse(200, [{"template_id": template_id} for template_id in hosted_ids])
+    )
+    result = _persister(transport).persist_generation(
+        citizen_id="11111111-2222-3333-4444-555555555555",
+        generation_id="66666666-7777-8888-9999-000000000000",
+        bundles={"front": BUNDLE, "right": BUNDLE, "left": BUNDLE},
+    )
+
+    assert result == tuple(hosted_ids)
+    assert len(transport.calls) == 1
+    call = transport.calls[0]
+    assert call["url"].endswith("/rest/v1/rpc/sfg_backend_replace_template_generation")
+    payload = call["json"]
+    assert payload["p_generation_id"] == "66666666-7777-8888-9999-000000000000"
+    assert {row["capture_pose"] for row in payload["p_bundles"]} == {"front", "right", "left"}
+    assert all(row["encrypted_payload"] == BUNDLE.encrypted_payload for row in payload["p_bundles"])
+
+
 @pytest.mark.parametrize("status", [401, 403])
 def test_auth_failures_map_to_forbidden(status: int):
     persister = _persister(FakeTransport(FakeResponse(status, {"message": "no"})))

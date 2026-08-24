@@ -87,10 +87,13 @@ class ScriptedPersister:
 
     def __init__(self) -> None:
         self.bundles: list[tuple[str, str]] = []
+        self.generations: list[tuple[str, str, set[str]]] = []
+        self.legacy_calls = 0
         self.fail_poses: set[str] = set()
         self.key_resolver: Any = None  # set by env fixture: () -> bytes
 
     def persist(self, *, citizen_id: str, pose: str, bundle: Any) -> str:
+        self.legacy_calls += 1
         if pose in self.fail_poses:
             raise TemplatePersistError("PERSIST_REFUSED")
         opened = open_template_bundle(
@@ -102,6 +105,26 @@ class ScriptedPersister:
         assert isinstance(opened, str) and len(opened) > 0
         self.bundles.append((citizen_id, pose))
         return f"hosted-{pose}-{len(self.bundles)}"
+
+    def persist_generation(
+        self,
+        *,
+        citizen_id: str,
+        generation_id: str,
+        bundles: dict[str, Any],
+    ) -> tuple[str, ...]:
+        for pose, bundle in bundles.items():
+            if pose in self.fail_poses:
+                raise TemplatePersistError("PERSIST_REFUSED")
+            opened = open_template_bundle(
+                citizen_id=citizen_id,
+                pose=pose,
+                bundle=bundle,
+                key=self.key_resolver(),
+            )
+            assert isinstance(opened, str) and len(opened) > 0
+        self.generations.append((citizen_id, generation_id, set(bundles)))
+        return tuple(f"hosted-{pose}" for pose in bundles)
 
 
 @pytest.fixture()
@@ -144,7 +167,7 @@ def run_full_enrolment(env: dict[str, Any]) -> dict[str, Any]:
     return session
 
 
-def test_complete_uploads_one_bundle_per_pose_then_commits_locally(env: dict[str, Any]) -> None:
+def test_complete_uploads_one_atomic_generation_then_commits_locally(env: dict[str, Any]) -> None:
     session = run_full_enrolment(env)
     response = env["client"].post(
         "/biometric/complete", json={"session_id": session["session_id"]}, headers=auth()
@@ -154,9 +177,12 @@ def test_complete_uploads_one_bundle_per_pose_then_commits_locally(env: dict[str
     assert body["enrolment_status"] == "ENROLMENT_COMPLETED"
     assert body["template_status"] == "TEMPLATE_ACTIVE"
     assert body["templates_stored"] == 3
-    recorded = env["persister"].bundles  # list of (citizen_id, pose)
-    assert sorted(pose for _, pose in recorded) == sorted(POSES)
-    assert all(citizen == CITIZEN for citizen, _ in recorded)
+    assert env["persister"].legacy_calls == 0
+    assert len(env["persister"].generations) == 1
+    citizen_id, generation_id, poses = env["persister"].generations[0]
+    assert citizen_id == CITIZEN
+    assert len(generation_id) == 36
+    assert poses == set(POSES)
 
 
 def test_upload_failure_blocks_the_local_commit(env: dict[str, Any]) -> None:

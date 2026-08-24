@@ -160,7 +160,7 @@ def test_negative_biometric_states_never_authorize(api_client, scenario: str, ex
     client.post("/wallet/topup", json={"amount": 100, "mock_source": "test", "idempotency_key": f"topup-{scenario}-0001"}, headers=bearer(account["token"]))
     session = open_payment(client, key)
     response = identify(client, key, session, scenario)
-    assert response.status_code in {403, 404, 409}
+    assert response.status_code in {403, 404, 409, 503}
     body = response.json()
     assert expected in body.values()
     assert body.get("authorization_status") != "AUTHORIZATION_GRANTED"

@@ -15,6 +15,12 @@ from .template_crypto import EncryptedTemplate
 Transport = Callable[[str, dict[str, object], dict[str, str]], Awaitable[dict[str, object]]]
 
 
+def _compact(value: object) -> str:
+    """Drop the line wrapping Postgres adds to base64-encoded bytea."""
+
+    return "".join(str(value).split())
+
+
 class EdgeSessionRepository:
     """Use Edge for the kiosk registry and memory only for transient sessions."""
 
@@ -97,8 +103,10 @@ class SupabaseEdgeAdapter:
             records.append(ProtectedTemplateRecord(
                 template_id=str(item["template_id"]),
                 citizen_id=str(item["citizen_id"]),
-                ciphertext=base64.b64decode(str(item["encrypted_payload"]), validate=True),
-                nonce=base64.b64decode(str(item["nonce"]), validate=True),
+                # Postgres encode(bytea,'base64') wraps at 76 chars, so strip whitespace
+                # before strict decoding.
+                ciphertext=base64.b64decode(_compact(item["encrypted_payload"]), validate=True),
+                nonce=base64.b64decode(_compact(item["nonce"]), validate=True),
                 fingerprint=item["compatibility_fingerprint"],
             ))
         return tuple(records)

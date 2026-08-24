@@ -17,8 +17,10 @@ from .routers import auth, biometric, enrol, family, ocr, pay, profile, wallet
 from .services.biometric import DevelopmentBiometricEngine
 from .services.biometric_core import CoreCVBiometricEngine, CoreCVUnavailable
 from .services.biometric_sessions import BiometricSessionRegistry
+from .services.face_identification import FaceIdentificationService
 from .services.identity import SupabaseTokenVerifier, supabase_user_endpoint
 from .services.rate_limit import SlidingWindowLimiter
+from .services.supabase_kiosk import SupabaseKioskClient
 from .services.template_persister import SupabaseTemplatePersister
 from .services.template_store import EncryptedTemplateStore, load_or_create_key
 
@@ -67,6 +69,8 @@ def create_app(
     token_verifier: object | None = None,
     template_store: object | None = None,
     template_persister: object | None = None,
+    face_identification: object | None = None,
+    supabase_kiosk: object | None = None,
 ) -> FastAPI:
     resolved = settings or Settings.from_env()
 
@@ -126,6 +130,46 @@ def create_app(
                 app.state.template_persister = None
         else:
             app.state.template_persister = None
+
+        # Real kiosk path: the trusted tier alone may load/decrypt the hosted
+        # gallery, resolve a matched profile, verify its PIN, and charge its
+        # wallet. Missing configuration fails closed and never selects the
+        # development simulator.
+        if supabase_kiosk is not None:
+            app.state.supabase_kiosk = supabase_kiosk
+        elif resolved.supabase_url and resolved.supabase_backend_secret:
+            try:
+                fingerprint = getattr(app.state.corecv_engine, "fingerprint_id", None)
+                app.state.supabase_kiosk = SupabaseKioskClient(
+                    supabase_url=resolved.supabase_url,
+                    backend_secret=resolved.supabase_backend_secret,
+                    compatibility_fingerprint=fingerprint or "",
+                )
+            except Exception:
+                logging.getLogger(__name__).warning("real_kiosk backend=not_built")
+                app.state.supabase_kiosk = None
+        else:
+            app.state.supabase_kiosk = None
+
+        if face_identification is not None:
+            app.state.face_identification = face_identification
+        elif (
+            app.state.corecv_available
+            and app.state.corecv_engine is not None
+            and app.state.supabase_kiosk is not None
+        ):
+            try:
+                app.state.face_identification = FaceIdentificationService(
+                    engine=app.state.corecv_engine,
+                    trusted_client=app.state.supabase_kiosk,
+                    template_key=load_or_create_key(resolved.biometric_key_file),
+                    threshold=float(resolved.sface_match_threshold),
+                )
+            except Exception:
+                logging.getLogger(__name__).warning("real_kiosk matcher=not_built")
+                app.state.face_identification = None
+        else:
+            app.state.face_identification = None
         yield
 
     app = FastAPI(
@@ -177,12 +221,19 @@ def create_app(
             "template_persistence": (
                 "configured" if getattr(state, "template_persister", None) else "unconfigured"
             ),
+            "real_kiosk_payment": (
+                "configured"
+                if getattr(state, "face_identification", None)
+                and getattr(state, "supabase_kiosk", None)
+                else "unconfigured"
+            ),
             "database": "configured" if resolved.database_url else "development_in_memory",
             "limitations": [
-                "Kiosk 1:N identification and payment remain a development simulation.",
+                "Kiosk main-citizen 1:N identification and Supabase wallet payment require the trusted backend configuration.",
                 "Registration and re-enrolment use the pinned core; reusable templates are encrypted"
                 " at rest in the trusted tier and are never returned to a client.",
-                "Thresholds are provisional and uncalibrated; no FAR, FRR, or PAD guarantee is claimed.",
+                "The 0.40 SFace threshold and PAD are POC policies; no FAR, FRR, or PAD guarantee is claimed.",
+                "Family Member kiosk identification and external bank settlement are not implemented.",
             ],
         }
 

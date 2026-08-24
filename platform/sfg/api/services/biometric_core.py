@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from ..contracts import CaptureStatus, LivenessStatus
+from ..contracts import CaptureStatus, LivenessStatus, MatchStatus
 from ..errors import ApiError
 
 
@@ -206,6 +206,74 @@ class CoreCVBiometricEngine:
         if capture_status is not CaptureStatus.READY or liveness_status is not LivenessStatus.LIVE:
             template = None
         return CoreCaptureVerdict(capture_status, liveness_status, diagnostic_code, template)
+
+    def deserialize_protected_template(self, payload_base64: str, fingerprint_id: str) -> Any:
+        """Restore a protected template through the frozen mother's serializer."""
+
+        sface = getattr(self._pipeline, "sface", None)
+        expected = getattr(sface, "fingerprint", None)
+        if expected is None or expected.fingerprint_id() != fingerprint_id:
+            raise CoreCVUnavailable("CORECV_COMPATIBILITY_MISMATCH")
+        try:
+            from sfg_biometric_core.sface import (
+                ProtectedTemplateEnvelope,
+                deserialize_protected_template,
+            )
+
+            envelope = ProtectedTemplateEnvelope(
+                payload_base64=payload_base64,
+                fingerprint=expected,
+            )
+            return deserialize_protected_template(envelope, expected_fingerprint=expected)
+        except CoreCVUnavailable:
+            raise
+        except Exception:
+            raise CoreCVUnavailable("CORECV_TEMPLATE_INVALID") from None
+
+    def match_1_to_n(
+        self,
+        probe: Any,
+        candidates: tuple[tuple[str, Any], ...],
+        *,
+        threshold: float,
+    ) -> tuple[MatchStatus, str | None]:
+        """Run the frozen mother's protected linear 1:N policy."""
+
+        sface = getattr(self._pipeline, "sface", None)
+        expected = getattr(sface, "fingerprint", None)
+        compare = getattr(sface, "compare", None)
+        if expected is None or not callable(compare):
+            return MatchStatus.ERROR, None
+        try:
+            from sfg_biometric_core.sface import TemplateCandidate, match_1_to_n
+
+            protected_candidates = tuple(
+                TemplateCandidate(
+                    candidate_token=token,
+                    template=template,
+                    fingerprint=template.fingerprint,
+                )
+                for token, template in candidates
+            )
+            outcome = match_1_to_n(
+                probe,
+                protected_candidates,
+                threshold=threshold,
+                compare=compare,
+                expected_fingerprint=expected,
+            )
+        except Exception:
+            return MatchStatus.ERROR, None
+        mapped = {
+            MatchStatus.CONFIRMED.value: MatchStatus.CONFIRMED,
+            MatchStatus.NO_MATCH.value: MatchStatus.NO_MATCH,
+            MatchStatus.AMBIGUOUS.value: MatchStatus.AMBIGUOUS,
+            MatchStatus.ERROR.value: MatchStatus.ERROR,
+        }.get(outcome.status, MatchStatus.ERROR)
+        token = outcome.matched_candidate_token_for_trusted_backend()
+        if mapped is not MatchStatus.CONFIRMED or not isinstance(token, str) or not token:
+            return mapped, None
+        return mapped, token
 
 
 def seal_template(template: Any, *, corecv_root: str | Path | None = None) -> tuple[str, str]:

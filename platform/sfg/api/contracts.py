@@ -141,6 +141,11 @@ class PayConfirmRequest(SessionRequest, PinRequest):
     nonce: str
 
 
+class PayIdentityConfirmRequest(SessionRequest):
+    nonce: str
+    confirmed: bool
+
+
 class TopUpRequest(StrictDto):
     amount: Decimal
     mock_source: str = Field(min_length=1, max_length=60)

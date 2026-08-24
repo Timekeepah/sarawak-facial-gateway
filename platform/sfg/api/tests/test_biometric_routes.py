@@ -88,9 +88,16 @@ class StubPersister:
     def __init__(self) -> None:
         self.bundles: list[tuple[str, str]] = []
 
-    def persist(self, *, citizen_id: str, pose: str, bundle: Any) -> str:
-        self.bundles.append((citizen_id, pose))
-        return f"hosted-{len(self.bundles)}"
+    def persist_generation(
+        self,
+        *,
+        citizen_id: str,
+        generation_id: str,
+        bundles: dict[str, Any],
+    ) -> tuple[str, ...]:
+        assert len(generation_id) == 36
+        self.bundles.extend((citizen_id, pose) for pose in bundles)
+        return tuple(f"hosted-{pose}" for pose in bundles)
 
 
 @pytest.fixture()

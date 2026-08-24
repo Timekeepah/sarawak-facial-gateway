@@ -14,6 +14,7 @@ Contract boundaries enforced here:
 from __future__ import annotations
 
 import logging
+import uuid
 
 from fastapi import APIRouter, Depends, File, Form, Header, Request, Response, UploadFile, status
 from pydantic import Field
@@ -141,17 +142,22 @@ def _persist_hosted_bundles(
     if not records:
         raise ApiError(422, "insufficient_templates", "Complete every required capture position.")
     persister = _persister(request)
-    hosted_ids: list[str] = []
     try:
+        bundles = {}
         for record in records:
-            bundle = seal_template_bundle(
+            bundles[record.pose] = seal_template_bundle(
                 citizen_id=subject,
                 pose=record.pose,
                 payload_base64=record.payload_base64,
                 fingerprint_id=record.fingerprint_id,
                 key=key,
             )
-            hosted_ids.append(persister.persist(citizen_id=subject, pose=record.pose, bundle=bundle))
+        generation_id = str(uuid.uuid4())
+        hosted_ids = persister.persist_generation(
+            citizen_id=subject,
+            generation_id=generation_id,
+            bundles=bundles,
+        )
     except TemplatePersistError as exc:
         LOGGER.warning("biometric persist=failed code=%s", exc.code)
         raise ApiError(
@@ -164,7 +170,7 @@ def _persist_hosted_bundles(
         raise ApiError(
             500, "capture_not_secured", "The capture could not be secured. Try again."
         ) from None
-    return hosted_ids
+    return list(hosted_ids)
 
 
 def _progress(request: Request, session: BiometricSession) -> dict[str, object]:

@@ -4,15 +4,15 @@
 
 This is the primary onboarding and operating guide for any developer or coding AI agent continuing SFG. Read this file completely, then read `CHANGELOGS.md` newest-first, before analysing or changing code.
 
-This snapshot reflects the project through the `2026-08-24 03:37:21 MYT` completed CoreCV integration entry in `CHANGELOGS.md`. `CHANGELOGS.md` is the chronological source of truth after this snapshot; newer changelog entries supersede statements here when the implementation has moved on.
+This snapshot reflects the project through the `2026-08-24 09:08:51 MYT` real kiosk/Supabase implementation entry in `CHANGELOGS.md`. `CHANGELOGS.md` is the chronological source of truth after this snapshot; newer changelog entries supersede statements here when the implementation has moved on.
 
 ## Scope and source-of-truth order
 
 The only workspace for this project is:
 
 ```text
-C:\Users\zakyasshii\Downloads\AI Code Challenge
-└── sfg                         The whole project: web platform, API, database, kiosk scaffold,
+C:\Users\Kal Victus\Documents\SFG2
+└── sfg                         The whole project: web platform, API, database, kiosk client,
                                 the vendored frozen biometric core, and documentation
 ```
 
@@ -45,8 +45,8 @@ Face recognition alone must never approve a payment, transfer, access request, o
 
 The eventual product has two specialised children derived from one shared CV mother package:
 
-- Platform/server child: registration and face re-enrolment only. This is the responsibility of this repository's current development effort.
-- Kiosk child: live scanning, liveness/recognition, 1:N identification against enrolled templates, an “Are you …?” yes/no confirmation, then PIN-based 2FA before the pending checkout/payment request is approved. A separate developer owns this child; keep its contracts compatible, but do not take over the kiosk CV implementation unless explicitly asked.
+- Platform/server child: registration, face re-enrolment, encrypted template persistence, and the trusted matching/payment boundary.
+- Kiosk child: live scanning, liveness/recognition, 1:N identification against enrolled main-citizen templates, an “Are you …?” yes/no confirmation, then PIN-based 2FA before checkout is approved. The user explicitly requested this repository take over the main-citizen kiosk integration on 2026-08-24; Family Member kiosk recognition remains outside this integration until its ownership/template model is approved.
 
 The shared mother exists so both children use aligned detection, PAD/liveness, alignment, embeddings, statuses, input/output formats, and matching technique instead of independently assembled GitHub code that would drift into incompatible pipelines.
 
@@ -78,14 +78,17 @@ The shared mother exists so both children use aligned detection, PAD/liveness, a
 
 `web/src/components/CameraPreview.tsx` calls `navigator.mediaDevices.getUserMedia()` with a user-facing camera preference, displays a mirrored live preview, handles permission denial/unavailable/busy-camera states, supports retry and manual camera-off, and stops all media tracks on completion, cancellation, close, or unmount. Its `captureFrame()` draws the current video frame to a scratch canvas, encodes JPEG at a 960px longest edge, then clears and collapses the canvas. The CSS mirror is presentation only, so captured pixels keep the camera's true orientation.
 
-- Real CoreCV processing is connected for two flows:
+- Real CoreCV processing is connected for three flows:
 
 - first-time citizen registration; and
-- personal face re-enrolment.
+- personal face re-enrolment; and
+- main-citizen kiosk identification/payment.
 
 Both post frames to the trusted tier at `POST /biometric/capture`, which runs genuine YuNet detection, Silent Face PAD liveness, and SFace embedding, and returns only canonical statuses. A frame is decoded, processed, and released inside one request; nothing writes an image to disk, browser storage, or a log.
 
-On `POST /biometric/complete`, each staged pose template is sealed with AES-256-GCM (`sfg-aesgcm-v1`, subject+pose+fingerprint bound as additional authenticated data) and uploaded to the hosted private store `private.sfg_biometric_templates` through the service-role-only RPC `sfg_backend_complete_reenrolment`. Upload happens before the local commit: a refused upload aborts with `503 template_upload_failed` and leaves the previous active generation intact. Without `SUPABASE_BACKEND_SECRET` configured the route reports `503 template_persistence_unavailable`. The raw frame is discarded at capture time either way.
+On `POST /biometric/complete`, every staged pose is sealed with AES-256-GCM (`sfg-aesgcm-v1`, subject+pose+fingerprint bound as additional authenticated data) and the complete front/right/left set is uploaded in one call to `sfg_backend_replace_template_generation`. Migration `014_real_kiosk_face_payment.sql` makes that call one database transaction: it validates all poses before revoking the previous generation, so refusal or rollback leaves the previous active generation intact. Upload still happens before the local commit. Without `SUPABASE_BACKEND_SECRET` the route reports `503 template_persistence_unavailable`; without the new hosted RPC it reports `503 template_upload_failed`. The raw frame is discarded either way.
+
+The kiosk no longer sends the simulation header. `/pay/identify` runs the pinned detector/PAD/SFace pipeline, loads eligible active front templates through `sfg_backend_load_identification_gallery`, opens AES-GCM bundles only inside FastAPI, and delegates comparison/ambiguity to the frozen mother's linear 1:N policy. A unique match returns only a masked proposed identity. `/pay/identity/confirm` must record Yes before `/pay/confirm` accepts that profile's PIN; `sfg_backend_charge_profile_wallet` then deducts the citizen's main Supabase wallet atomically and idempotently. Templates, embeddings, scores, unmasked identity fields, service credentials, and PINs never reach kiosk JavaScript.
 
 Family Member enrolment still uses the server-gated development capture flow. Wiring it to the real core needs a cross-tier ownership proof that does not exist yet, because the FastAPI tier holds no Supabase credential and therefore cannot verify that a Family Member belongs to the calling citizen. Do not shortcut that ownership check.
 
@@ -96,7 +99,7 @@ Camera access requires HTTPS in deployment or a trusted localhost origin during 
 ### Backend and database
 
 - FastAPI implements auth, enrolment, Family Member, profile, wallet, transaction, OCR-degradation, kiosk payment, and health routes.
-- Two biometric adapters coexist and never substitute for each other. `app.state.corecv_engine` is the real pinned core behind `/biometric/*` for registration and re-enrolment. `app.state.biometric_engine` remains the explicit in-memory simulator behind the kiosk `/pay/*` path and the legacy `/enrol/*` demo routes; it validates JPEG/PNG input, discards bytes, and never computes a template. If the real core fails to load, `/biometric/*` returns `503 models_unavailable` and never degrades into the simulator.
+- Two biometric adapters coexist and never substitute for each other. `app.state.corecv_engine` is the real pinned core behind `/biometric/*` and the default kiosk `/pay/identify` path. `app.state.biometric_engine` remains the explicit in-memory simulator for legacy `/enrol/*` development routes and explicit `APP_ENV=test` payment scenarios only; the kiosk UI never requests it. If the real core or trusted Supabase boundary is unavailable, the real kiosk path returns `503` and never degrades into the simulator.
 - Replaceable frontend service adapters exist for `mock`, `api`, and `supabase` modes through `VITE_DATA_MODE`.
 - Canonical DTO/status mappings use explicit snake_case wire fields and uppercase status families; preserve these contracts.
 - Supabase stores persistent citizen profiles, wallets, transactions, and Family Members with RLS and trusted RPCs.
@@ -117,8 +120,8 @@ sfg/
 │   └── src/styles/global.css    Main platform design and responsive rules
 ├── api/                         FastAPI trusted tier and automated tests
 │   ├── routers/                 API route modules, including the real /biometric capture routes
-│   ├── services/                Real CoreCV adapter, encrypted template store, identity
-│   │                            verification, enrolment sessions, kiosk simulator, rate limit
+│   ├── services/                Real CoreCV adapter/matcher, encrypted template store, Supabase
+│   │                            kiosk client, identity verification, sessions, test simulator
 │   └── repositories/            In-memory state and the legacy template-repository boundary
 ├── biometric/                   Vendored frozen mother; do not edit its internals
 │   ├── src/                     sfg_registration_core facade (OCR + process_face)
@@ -126,9 +129,9 @@ sfg/
 │   │   └── models/              Commit-pinned payloads; git-ignored, acquired on first run
 │   ├── config/                  v1.2 contract baseline and mother SHA-256 baseline
 │   └── tools/                   Model acquisition and verification tooling
-├── db/migrations/               PostgreSQL/Supabase migrations 001 through 011
+├── db/migrations/               PostgreSQL/Supabase migrations 001 through 014
 ├── supabase/functions/          Registration Edge Function
-├── kiosk/                       Static development kiosk client; kiosk CV is not integrated
+├── kiosk/                       Static real-flow POC client; CoreCV runs in trusted FastAPI
 ├── scripts/run_dev.py           Cross-platform one-command launcher
 ├── scripts/verify_biometric.py  Frozen-core verification (replaces setup.cmd/verify.cmd)
 ├── run-sfg.cmd                  Windows launcher
@@ -155,6 +158,8 @@ Key trusted-tier files:
 
 - `api/services/biometric_core.py` — the only importer of the mother; frame decode, status mapping, template sealing.
 - `api/services/template_store.py` — AES-GCM template storage, staging, atomic generation swap, revocation.
+- `api/services/face_identification.py` — hosted-bundle opening and protected 1:N orchestration.
+- `api/services/supabase_kiosk.py` — service-role gallery/profile/PIN/atomic-wallet RPC boundary.
 - `api/services/identity.py` — Supabase token verification with a short cache; fails closed.
 - `api/services/biometric_sessions.py` — nonce-checked, expiring, single-use capture sessions.
 - `api/routers/biometric.py` — `/biometric/session|capture|complete|cancel|status`.
@@ -180,7 +185,7 @@ Mother pipeline and frozen expectations:
 - `float32 (1, 128)` template, 512-byte serialization, cosine similarity/metric.
 - Exact v1.2 contract: 22 variables, 32 statuses, 18 configuration items.
 - The mother biometric implementation, manifest, fingerprint, alignment/crop/preprocessing, template shape/serialization, metric, and 1:N policy must not be independently edited.
-- The documented SFace threshold `0.363` is provisional. `api/config.py` still separately defaults `SFACE_MATCH_THRESHOLD` to `0.40`. **This mismatch is still unresolved and still matters.** It is currently inert because the platform child only enrols and never matches: 1:N comparison belongs to the kiosk child. Resolve it deliberately before any matching path goes live; do not silently normalise one to the other.
+- The mother documentation's SFace threshold `0.363` remains provisional. The kiosk integration deliberately uses `api/config.py`'s `SFACE_MATCH_THRESHOLD=0.40` as the explicit POC application policy and keeps the mother's fail-closed rule that more than one threshold crossing is ambiguous. This is a recorded choice, not a calibration result: target-hardware calibration is still mandatory before production and must not rewrite the frozen mother silently.
 
 Environment and setup:
 
@@ -200,7 +205,7 @@ OCR boundary:
 - Do not persist or log the document, IC, name, full OCR text, or upload bytes.
 - The live camera—not the IC portrait—provides the enrolment biometric.
 
-The mother was relocated, not forked. Its files still hash-match frozen baseline `37bbbf64` and `scripts/verify_biometric.py` enforces that on demand. Do not edit anything under `biometric/internal/biometric-core/`; extend the platform child in `api/services/` instead, so this child and the separately owned kiosk child stay contract-compatible.
+The mother was relocated, not forked. Its files still hash-match frozen baseline `37bbbf64` and `scripts/verify_biometric.py` enforces that on demand. Do not edit anything under `biometric/internal/biometric-core/`; extend both enrolment and kiosk orchestration in `api/services/` so they continue to share one verified mother.
 
 ## Biometric privacy and security invariants
 
@@ -215,18 +220,19 @@ These are non-negotiable unless the user explicitly revises the product architec
 7. Do not claim FAR/FRR, production accuracy, universal PAD effectiveness, government verification, compliance, or certification without approved evidence.
 8. Do not weaken RLS, ownership checks, rate limits, idempotency, session expiry, attempt limits, or fail-closed decisions merely to simplify integration.
 
-### Template storage: resolved for enrolment, still open for kiosk search
+### Template storage and POC kiosk search
 
 Real templates are now persisted, encrypted, by `api/services/template_store.py`:
 
 - The protected 512-byte serialization from the mother's own `serialize_protected_template` is sealed with **AES-GCM**, with the subject, pose, and fingerprint bound as associated data so a record cannot be moved between subjects or poses.
-- Records live in a private local SQLite database under the git-ignored `api/.runtime/biometric/`. The key is generated on first use into the git-ignored `api/.runtime/biometric-template.key`.
-- Captures **stage** during a session and are promoted in one transaction at completion, which revokes the previous generation in the same step. An abandoned or failed re-enrolment therefore leaves the prior enrolment fully intact, and no citizen ever holds a mixed generation.
-- Decryption is available only through `read_active_templates_for_trusted_backend`, which is never called from a path that serializes to a client.
+- The local trusted-tier development copy lives in git-ignored SQLite under `api/.runtime/biometric/`; the AES key is generated into git-ignored `api/.runtime/biometric-template.key`.
+- The hosted private copy lives in `private.sfg_biometric_templates`. Migration `014` adds pose/generation metadata and makes front/right/left replacement one atomic RPC call. Legacy active rows without that metadata are revoked because their AAD cannot be reconstructed safely.
+- Kiosk search calls the uniquely named `sfg_backend_load_identification_gallery`, which returns only active front-pose sealed rows for active, consented, completed citizens. FastAPI validates row shape/fingerprint/nonce, decrypts with AAD, deserializes through the mother, and performs linear 1:N in memory. Only the matched citizen UUID stays server-side; the kiosk sees a masked proposal and canonical statuses.
+- The plaintext pgvector table `public.face_templates` remains unused. Browsers and kiosk hardware have no direct template/table credential and never receive an embedding or score.
 
-This satisfies invariants 1–6 for the platform child, which only ever writes.
+This is the approved POC boundary for main-citizen identification and wallet deduction. It deliberately favors encrypted storage and a small linear gallery over searchable plaintext embeddings.
 
-**Still unresolved:** `public.face_templates` in migration `002_tables.sql` remains defined with a plaintext pgvector embedding and an HNSW index. It is **not written to** by this integration. The kiosk child's 1:N search still needs a design that reconciles encryption with searchability, plus key management, rotation, audit, retention, and deletion. Do not populate `public.face_templates` until that is approved. Do not treat the local SQLite store as a production deployment target either; it is the trusted tier's development boundary.
+**Still unresolved for production:** gallery scale/latency, durable key management and rotation, multi-instance key distribution, audit/retention/deletion, consent withdrawal, calibrated thresholds, and disaster recovery. Do not populate `public.face_templates` or treat local SQLite/key files as production infrastructure without an approved architecture.
 
 ## Database status
 
@@ -244,12 +250,17 @@ Apply migrations strictly in filename order:
 009_family_member_face_enrolment.sql
 010_enforce_family_capture_positions.sql
 011_profile_security_actions.sql
+012_sfg_backend_complete_reenrolment.sql
+013_fix_first_time_pin_chain.sql
+014_real_kiosk_face_payment.sql
 ```
 
 Known deployment state at this handoff:
 
 - Migrations through `010` were applied and exercised on the active Supabase project. Two additional applied-but-untracked migrations were recovered from the live database into `supabase/migrations/` on 2026-08-24: `20260823174047_sfg_protected_biometric_templates.sql` (private encrypted-template table, deny-all RLS) and `20260823180030_sfg_trusted_backend_adapter.sql` (eight postgres/service_role-only `sfg_backend_*` SECURITY DEFINER functions for a future trusted-tier connection).
 - Migration `011_profile_security_actions.sql` was applied to the hosted project on 2026-08-24 via the Supabase CLI as `supabase/migrations/20260824120000_profile_security_actions.sql`; `sfg_change_pin` and `sfg_start_face_reenrolment` are confirmed live by catalog probe, and `supabase migration list` shows full local/remote parity (13 entries).
+- Migrations `012` and `013` were subsequently applied as `20260824121500_sfg_backend_complete_reenrolment.sql` and `20260824122000_sfg_fix_first_time_pin_chain.sql`.
+- Migration `014_real_kiosk_face_payment.sql` was applied to the hosted project on 2026-08-24 as `supabase/migrations/20260824013625_real_kiosk_face_payment.sql` through the authenticated Supabase management boundary. Catalog probes confirm all five new RPCs exist, `anon`/`authenticated` cannot execute them, `service_role` can, and both legacy one-row template writers are disabled for `service_role`. The hosted gallery contains one eligible front row, and the trusted FastAPI client successfully loads, decrypts, deserializes, and links it to its Supabase profile. A transaction-wrapped MYR 0.01 charge against that gallery citizen verified the exact wallet/receipt path and was rolled back; wallet invariants remain at zero violations. The physical live-camera/PIN purchase gate still requires the consenting person and target kiosk hardware.
 - The Supabase CLI is linked inside `sfg/supabase` (`config.toml`, project ref `oxpvsblgjrvfbrbaluxp`). Apply new hosted migrations with `supabase db push` only after an approved dry run, and keep `db/migrations/` and `supabase/migrations/` in sync when adding migrations.
 - Do not assume a migration is live merely because the file exists. Check hosted migration state before relying on it (`supabase migration list`).
 - After any wallet SQL change, run `db/invariant_check.sql`; it must return zero rows.
@@ -302,7 +313,7 @@ Also verify the frozen core after any change that touches it or its pins:
 
 Latest verified baseline before this handoff:
 
-- Backend: `91/91` tests passed. There is one non-failing Starlette TestClient/httpx deprecation warning.
+- Backend: `146/146` tests passed. There is one non-failing Starlette TestClient/httpx deprecation warning.
 - Frontend: `4/4` tests passed across two files.
 - `scripts/verify_biometric.py` passed all six gates, including mother immutability against frozen SHA `37bbbf64` and runtime fingerprint `a18bbbd47a57d14d`.
 - Live server checks confirmed `/health` reporting `biometric_core.state=loaded`; over real HTTP, blank and noise frames returned `NO_FACE` and a drawn non-person face returned `CAPTURE_READY` with `PAD_UNCERTAIN`, staging nothing.
@@ -328,14 +339,14 @@ For any camera change, verify at minimum: permission request, allow, deny/retry 
 
 ## Known non-production areas
 
-- 1:N recognition, matching, and threshold calibration are not active. The platform child only enrols; identification belongs to the separately owned kiosk child, which still runs the simulator.
-- The unresolved `SFACE_MATCH_THRESHOLD` mismatch (`0.363` documented vs `0.40` in `api/config.py`) is inert only because nothing matches yet.
+- Main-citizen 1:N recognition and Supabase wallet deduction are implemented in code but remain fail-closed in the hosted environment until migration `014` is applied and a citizen is re-enrolled into an atomic three-pose generation.
+- The real matcher deliberately uses `0.40` as its POC application threshold. It is uncalibrated; the mother's documented provisional `0.363` has not been silently adopted or overwritten.
 - Family Member enrolment still uses the development capture flow, not the real core, because cross-tier ownership verification does not exist yet.
-- Templates persist in a local encrypted SQLite store in the trusted tier, and completed enrolments additionally upload AES-GCM-sealed bundles to the hosted `private.sfg_biometric_templates` table through the service-role-only RPC `sfg_backend_complete_reenrolment` (requires `SUPABASE_BACKEND_SECRET`; the route reports `template_persistence_unavailable` without it). The plaintext pgvector table `public.face_templates` remains defined but unused.
+- Templates persist in local encrypted SQLite and, after migration `014`, as atomic sealed generations in hosted `private.sfg_biometric_templates`. The plaintext pgvector table remains defined but unused.
 - Silent Face PAD is prototype passive anti-spoofing. It is camera- and scene-sensitive, uncalibrated for SFG, and carries no certification or guarantee.
 - IC input is a login/registration identifier and is not checked against a government system.
 - PaddleOCR/CoreCV document assistance is not integrated into the web registration flow.
-- Top-ups and kiosk payments are simulations; no bank/card/payment-gateway reconciliation exists.
+- Top-ups and external payment settlement remain simulations. The kiosk deduction is a real Supabase POC wallet ledger mutation, not a bank/card/payment-gateway transaction.
 - Canonical audit event types still require team approval.
 - Production privacy, consent retention, deletion, security, accessibility, rate-limit, concurrency, regulatory, hardware-camera, FAR/FRR, and PAD acceptance work remains.
 - Supabase leaked-password protection was previously identified as a production follow-up.
@@ -344,13 +355,13 @@ For any camera change, verify at minimum: permission request, allow, deny/retry 
 
 1. Read `AGENTS.md` and `CHANGELOGS.md`, inspect `git status`, and run the current baseline before editing.
 2. Run `scripts/verify_biometric.py` and confirm the fingerprint before trusting any stored template.
-3. ~~Confirm whether migration `011` is live; apply it only with approved credentials and record the result.~~ Done 2026-08-24: applied and verified; see Database status.
-4. Complete the human camera gate: a consenting person should walk registration and re-enrolment end to end on target hardware, confirming `PAD_LIVE`, all three positions, and an atomic re-enrolment swap. Do not retain any live-camera image as an artifact.
-5. Decide where templates live for production. The local encrypted store is a trusted-tier development boundary, not a deployment target; reconcile it with the kiosk's 1:N search needs, key management, rotation, audit, retention, and deletion.
-6. Resolve the `0.363` vs `0.40` threshold mismatch before any matching path goes live, and calibrate on consented data and target hardware.
+3. Keep hosted/local migration parity and re-run the service-role grant and wallet-invariant probes after any biometric or wallet SQL change.
+4. Complete the remaining physical camera gate with the consenting citizen whose current generation is eligible: identification -> masked Yes -> matched-profile PIN -> one exact wallet deduction. Re-enrol first only if that citizen's gallery generation becomes unavailable. Retain no live-camera image.
+5. Design production key management, rotation, multi-instance gallery handling, audit, retention, consent withdrawal, deletion, and disaster recovery; local files and linear search are POC boundaries.
+6. Calibrate the explicit `0.40` application threshold and PAD on consented target-hardware data before production.
 7. Give Family Member enrolment a real ownership proof across tiers, then move it onto the real core too.
 8. Add a consent-withdrawal and biometric-deletion path that revokes stored templates and records the outcome.
-9. Keep the kiosk child contract-aligned but separately owned.
+9. Keep Family Member kiosk recognition excluded until its ownership and biometric storage contract are approved.
 10. Complete security/privacy/accessibility/concurrency/hardware acceptance and only then consider a real payment provider.
 
 ## Agent operating rules
@@ -365,7 +376,7 @@ Before making changes:
 
 While working:
 
-- Stay inside `AI Code Challenge/sfg`. Everything now lives there, including the frozen core at `sfg/biometric`, whose internals stay unedited.
+- Stay inside `C:\Users\Kal Victus\Documents\SFG2\sfg`. Everything now lives there, including the frozen core at `sfg/biometric`, whose internals stay unedited.
 - Preserve unrelated changes. Never use `git reset --hard`, destructive checkout, broad deletion, or cleanup of untracked files.
 - Do not delete or replace working flows merely because a reference document proposes another design.
 - Make focused changes and test them in proportion to risk.
@@ -390,4 +401,4 @@ When handing off:
 
 ## Final mental model
 
-SFG has a complete, navigable citizen-facing prototype with persistent Supabase account/wallet data, simulated financial actions, and **real computer vision for enrolment**. The frozen mother now lives at `sfg/biometric` and powers the platform child: citizen registration and personal face re-enrolment run genuine detection, passive liveness, and embedding in the trusted tier, and store encrypted templates that no client can read. What remains simulated is the other half of the product — kiosk 1:N identification and payment — which is a separately owned child. Keep the mother frozen and verifiable, keep raw frames transient, keep templates encrypted and private, keep the enrolment and identification children contract-compatible, and always require the PIN after face identification. A face still only identifies; it never authorizes.
+SFG has a complete citizen-facing POC with persistent Supabase profiles/wallets and real CoreCV for registration, personal re-enrolment, and main-citizen kiosk identification. The trusted kiosk path decrypts only eligible front templates in FastAPI, uses the frozen mother's protected 1:N policy, requires a masked identity Yes and the matched profile's PIN, then calls an atomic idempotent Supabase wallet charge. Migration `014` is hosted and one eligible generation passes gallery/profile/decryption checks; the remaining acceptance gate is a consenting person's live camera + PIN purchase on target hardware. Top-up and external bank/card settlement remain simulated, as do Family Member CV and OCR. Keep the mother frozen, raw frames transient, templates encrypted/private, and the PIN mandatory. A face still only identifies; it never authorizes.
