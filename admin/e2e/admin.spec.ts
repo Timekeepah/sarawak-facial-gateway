@@ -116,6 +116,7 @@ for (const width of [1440, 390]) {
     await expect(page.locator(".tooltip")).toHaveCount(0);
     if (width === 390) await activate(button(page, "Open menu"), true);
     await activate(page.getByRole("link", { name: "Kiosks", exact: true }), width > 390);
+    await expect(page.getByText(/Only SFG-KIOSK-001 can take demo payments/)).toBeVisible();
     await activate(button(page, "Add kiosk"));
     const dialog = page.getByRole("dialog");
     const fill = async (name: string, value: string) => {
@@ -123,6 +124,7 @@ for (const width of [1440, 390]) {
       await press("Control+a");
       await page.keyboard.type(value);
     };
+    await expect(dialog).toContainText("cannot take payments");
     await fill("Kiosk name", "Test kiosk");
     await fill("Merchant", "Demo market");
     await fill("Location", "Sibu");

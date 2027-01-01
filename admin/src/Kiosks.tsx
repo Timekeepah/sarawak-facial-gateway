@@ -54,7 +54,7 @@ function KioskList({ kiosks }: { kiosks: Kiosk[] }) {
     const problem = validate(input);
     if (problem) return setError(problem);
     const id = action?.type === "edit" ? action.kiosk.id : undefined;
-    void commit(() => admin.saveKiosk(input, id), id ? "updated." : "added. Switch it on when ready.");
+    void commit(() => admin.saveKiosk(input, id), id ? "updated." : "added to the map. It cannot take payments.");
   }
 
   const editing = action?.type === "edit" ? action.kiosk : undefined;
@@ -211,7 +211,7 @@ function KioskList({ kiosks }: { kiosks: Kiosk[] }) {
                   />
                 </label>
               </div>
-              {!editing && <p>New kiosks start inactive.</p>}
+              {!editing && <p>Kiosks added here start inactive and cannot take payments, even when switched on.</p>}
               {error && <p role="alert">{error}</p>}
               <div className="buttons">
                 <button type="button" onClick={() => open()} disabled={busy}>
@@ -231,7 +231,7 @@ function KioskList({ kiosks }: { kiosks: Kiosk[] }) {
 
 export function Kiosks() {
   return (
-    <Page title="Kiosks" description="Locations and availability" read={admin.kiosks}>
+    <Page title="Kiosks" description="Only SFG-KIOSK-001 can take demo payments when active. Kiosks added here are for the map only." read={admin.kiosks}>
       {(rows) => <KioskList kiosks={rows} />}
     </Page>
   );
