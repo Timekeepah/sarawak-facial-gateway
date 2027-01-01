@@ -63,6 +63,7 @@ function mock() {
       case "sfg_admin_list_profiles":
         return success([profile, { ...profile, id: "absent", avatar_path: null }]);
       case "sfg_admin_list_transactions":
+        if (args?.p_limit === 4) return success(Array(4).fill(purchase));
         return success(args?.p_offset === 0 ? Array(500).fill(purchase) : [purchase]);
       case "sfg_admin_list_kiosks":
         return success([site]);
@@ -151,6 +152,21 @@ describe("Supabase adapter with SDK responses only", () => {
       kiosks: 1,
       active: 1,
     });
+  });
+  it("A2 still shows the latest payments after a quiet fortnight", async () => {
+    const { api, login, rpc } = mock();
+    await login();
+    const history = [{ ...purchase, created_at: "2020-01-01T00:00:00Z" }];
+    rpc.mockImplementation(async (name, args) => {
+      if (name === "sfg_admin_dashboard_counts") return success([counts]);
+      if (name === "sfg_admin_list_kiosks") return success([site]);
+      return success(args?.p_from ? [] : history);
+    });
+    const data = await api.overview();
+    expect(data.daily).toHaveLength(14);
+    expect(data.daily.every((day) => day.sen === 0)).toBe(true);
+    expect(data.recent.map((row) => row.reference)).toEqual(["TEST"]);
+    expect(rpc).toHaveBeenCalledWith("sfg_admin_list_transactions", { p_limit: 4, p_offset: 0 });
   });
   it("A3 maps display fields only, handles absent pictures, signs private paths and changes state", async () => {
     const { api, login, rpc, from, storage } = mock();

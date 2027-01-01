@@ -175,14 +175,17 @@ export function createSupabase(
       },
       500,
     );
-    return rows.map((p) => ({
+    return rows.map(payment);
+  }
+  function payment(p: TransactionRow): Payment {
+    return {
       reference: display(p.reference),
       timestamp: p.created_at,
       type: p.type,
       status: status[p.status],
       sen: sen(p.amount),
       kiosk: p.kiosk_id ?? "—",
-    }));
+    };
   }
   return {
     async session() {
@@ -263,10 +266,12 @@ export function createSupabase(
     async overview() {
       const today = dateKey(new Date());
       const from = dailyPurchases(today, [])[0].date;
-      const [[counts], sites, transactions] = await Promise.all([
+      const [[counts], sites, transactions, recent] = await Promise.all([
         rpc<Counts[]>("dashboard_counts"),
         kiosks(),
         payments({ from, to: today }),
+        // The chart has a date range. The latest four rows can fall outside it.
+        rpc<TransactionRow[]>("list_transactions", { p_limit: 4, p_offset: 0 }),
       ]);
       return {
         today,
@@ -281,7 +286,7 @@ export function createSupabase(
         kiosks: sites.length,
         active: sites.filter((k) => k.active).length,
         daily: dailyPurchases(today, transactions),
-        recent: transactions.slice(0, 4),
+        recent: recent.map(payment),
       };
     },
   };
