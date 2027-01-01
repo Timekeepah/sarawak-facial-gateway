@@ -137,9 +137,12 @@ class DashboardScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Recent activity',
-                              style: Theme.of(context).textTheme.titleMedium,
+                            Expanded(
+                              child: Text(
+                                'Recent activity',
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
                             ),
                             TextButton(
                               onPressed: () => context.go('/receipts'),
@@ -199,35 +202,32 @@ class _WalletCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Text(
-                    'Available balance',
-                    style: TextStyle(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
+              const Flexible(
+                child: Text(
+                  'Available balance',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.white,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      minimumSize: Size.zero,
-                    ),
-                    onPressed: onToggleVisibility,
-                    child: Text(
-                      balanceHidden ? 'Show' : 'Hide',
-                      style: const TextStyle(
-                        decoration: TextDecoration.underline,
-                        decorationColor: AppColors.white,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+                onPressed: onToggleVisibility,
+                child: Text(
+                  balanceHidden ? 'Show' : 'Hide',
+                  style: const TextStyle(
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppColors.white,
+                  ),
+                ),
+              ),
+              const Spacer(),
               const Icon(
                 Icons.account_balance_wallet_outlined,
                 color: AppColors.white,

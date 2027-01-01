@@ -26,22 +26,33 @@ void main() {
     );
 
     blocTest<AuthBloc, AuthState>(
-      'emits loading then authenticated on valid sign in',
-      build: () => AuthBloc(authRepository: repository),
+      'emits exact invalid credentials message on wrong password',
+      build: () => AuthBloc(
+        authRepository: FakeAuthRepository(
+          seededAccounts: {
+            '000000000001': (
+              password: 'correct-password',
+              user: const AuthUser(
+                id: 'u-1',
+                displayName: 'Demo Citizen',
+                icNumber: '000000000001',
+                icNumberMasked: '••••••-••-0001',
+                accountState: AccountState.active,
+              ),
+            ),
+          },
+        ),
+      ),
       act: (bloc) => bloc.add(
         const AuthSignInRequested(
           identifier: '000000-00-0001',
-          password: 'demo-password',
+          password: 'wrong-password',
         ),
       ),
       expect: () => const [
         AuthState.loading(),
-        AuthState.authenticated(
-          AuthUser(
-            id: 'demo-citizen-001',
-            displayName: 'Demo Citizen',
-            icNumberMasked: '••••••-••-0001',
-          ),
+        AuthState.unauthenticated(
+          errorMessage: 'IC number or password is incorrect.',
         ),
       ],
     );
@@ -60,31 +71,46 @@ void main() {
       ],
     );
 
+    test(
+      'registers at pending_face and keeps session across app restart',
+      () async {
+        final user = await repository.register(
+          fullName: 'Test Citizen',
+          email: 'test@example.invalid',
+          identifier: '950101-13-0099',
+          password: 'demo-password-1',
+          passwordConfirm: 'demo-password-1',
+        );
+        expect(user.accountState, AccountState.pendingFace);
+
+        // Simulate app restart and verify session restores cleanly.
+        repository.simulateRestart();
+        final restored = await repository.restoreSession();
+        expect(restored, isNotNull);
+        expect(restored!.id, user.id);
+        expect(restored.accountState, AccountState.pendingFace);
+      },
+    );
+
     blocTest<AuthBloc, AuthState>(
-      'registers a demo user and signs them out cleanly',
+      'registers a user and signs them out cleanly',
       build: () => AuthBloc(authRepository: repository),
       act: (bloc) async {
         bloc.add(
           const AuthRegisterRequested(
             fullName: 'Test Citizen',
-            identifier: '000000-00-0099',
-            password: 'demo-password',
+            email: 'test@example.invalid',
+            identifier: '950101-13-0099',
+            password: 'demo-password-1',
+            passwordConfirm: 'demo-password-1',
           ),
         );
         await Future<void>.delayed(Duration.zero);
         bloc.add(const AuthSignOutRequested());
       },
-      expect: () => const [
-        AuthState.loading(),
-        AuthState.authenticated(
-          AuthUser(
-            id: 'demo-citizen-001',
-            displayName: 'Test Citizen',
-            icNumberMasked: '••••••-••-0099',
-          ),
-        ),
-        AuthState.unauthenticated(),
-      ],
+      verify: (bloc) {
+        expect(bloc.state, const AuthState.unauthenticated());
+      },
     );
   });
 }

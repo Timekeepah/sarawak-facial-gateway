@@ -4,9 +4,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/router/app_shell.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
+import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
+import 'package:sfg_mobile/features/auth/bloc/auth_state.dart';
+import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/presentation/login_screen.dart';
 import 'package:sfg_mobile/features/auth/presentation/register_screen.dart';
+import 'package:sfg_mobile/features/auth/presentation/review_activate_screen.dart';
+import 'package:sfg_mobile/features/auth/presentation/set_pin_screen.dart';
+import 'package:sfg_mobile/features/auth/presentation/splash_screen.dart';
+import 'package:sfg_mobile/features/auth/presentation/suspended_screen.dart';
+import 'package:sfg_mobile/features/auth/presentation/welcome_screen.dart';
 import 'package:sfg_mobile/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
+import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_controller.dart';
+import 'package:sfg_mobile/features/face_scan/presentation/face_scan_screen.dart';
 import 'package:sfg_mobile/features/kiosks/presentation/kiosks_screen.dart';
 import 'package:sfg_mobile/features/notifications/presentation/notifications_screen.dart';
 import 'package:sfg_mobile/features/profile/presentation/profile_screen.dart';
@@ -27,27 +38,71 @@ class _GoRouterRefreshStream extends ChangeNotifier {
   }
 }
 
-/// Manages [GoRouter] and its auth-stream refresh listener lifecycle.
+/// Manages [GoRouter] and account-state routing per `CONTRACT.md` section 4.
 class AppRouter {
-  AppRouter({required AuthBloc authBloc})
-    : _refreshListenable = _GoRouterRefreshStream(authBloc.stream) {
+  AppRouter({
+    required AuthBloc authBloc,
+    CameraCaptureController Function()? cameraControllerFactory,
+  }) : _refreshListenable = _GoRouterRefreshStream(authBloc.stream) {
     router = GoRouter(
-      initialLocation: '/login',
+      initialLocation: '/splash',
       refreshListenable: _refreshListenable,
       redirect: (context, state) {
-        final isAuthenticated = authBloc.state.isAuthenticated;
+        final authState = authBloc.state;
         final location = state.matchedLocation;
-        final isAuthRoute = location == '/login' || location == '/register';
 
-        if (!isAuthenticated && !isAuthRoute) {
-          return '/login';
+        if (authState.status == AuthStatus.unknown) {
+          return location == '/splash' ? null : '/splash';
         }
-        if (isAuthenticated && isAuthRoute) {
-          return '/dashboard';
+
+        final isPublicRoute =
+            location == '/welcome' ||
+            location == '/login' ||
+            location == '/register';
+
+        if (!authState.isAuthenticated) {
+          if (location == '/splash') {
+            return '/welcome';
+          }
+          if (!isPublicRoute) {
+            return '/login';
+          }
+          return null;
         }
-        return null;
+
+        final accountState = authState.user!.accountState;
+        switch (accountState) {
+          case AccountState.pendingFace:
+            return location == '/onboarding/face' ? null : '/onboarding/face';
+          case AccountState.pendingPin:
+            return location == '/onboarding/pin' ? null : '/onboarding/pin';
+          case AccountState.pendingReview:
+            return location == '/onboarding/review'
+                ? null
+                : '/onboarding/review';
+          case AccountState.suspended:
+            return location == '/suspended' ? null : '/suspended';
+          case AccountState.active:
+            final isOnboardingOrAuth =
+                location == '/splash' ||
+                isPublicRoute ||
+                location.startsWith('/onboarding') ||
+                location == '/suspended';
+            if (isOnboardingOrAuth) {
+              return '/dashboard';
+            }
+            return null;
+        }
       },
       routes: [
+        GoRoute(
+          path: '/splash',
+          builder: (context, state) => const SplashScreen(),
+        ),
+        GoRoute(
+          path: '/welcome',
+          builder: (context, state) => const WelcomeScreen(),
+        ),
         GoRoute(
           path: '/login',
           builder: (context, state) => const LoginScreen(),
@@ -55,6 +110,28 @@ class AppRouter {
         GoRoute(
           path: '/register',
           builder: (context, state) => const RegisterScreen(),
+        ),
+        GoRoute(
+          path: '/onboarding/face',
+          builder: (context, state) => FaceScanScreen(
+            purpose: BiometricPurpose.enrol,
+            cameraControllerFactory: cameraControllerFactory,
+            onCompleted: () => authBloc.add(const AuthFaceEnrolmentCompleted()),
+            onCancel: () => authBloc.add(const AuthSignOutRequested()),
+            onSessionExpired: () => authBloc.add(const AuthSignOutRequested()),
+          ),
+        ),
+        GoRoute(
+          path: '/onboarding/pin',
+          builder: (context, state) => const SetPinScreen(),
+        ),
+        GoRoute(
+          path: '/onboarding/review',
+          builder: (context, state) => const ReviewActivateScreen(),
+        ),
+        GoRoute(
+          path: '/suspended',
+          builder: (context, state) => const SuspendedScreen(),
         ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) {

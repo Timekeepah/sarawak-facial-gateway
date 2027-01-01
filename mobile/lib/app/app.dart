@@ -12,6 +12,7 @@ import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
 import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
 import 'package:sfg_mobile/features/face_scan/data/face_enrolment_repository.dart';
+import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_controller.dart';
 import 'package:sfg_mobile/features/kiosks/bloc/kiosk_cubit.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 import 'package:sfg_mobile/features/notifications/bloc/notifications_cubit.dart';
@@ -22,9 +23,14 @@ import 'package:sfg_mobile/features/receipts/bloc/receipts_cubit.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
 
 class SfgApp extends StatefulWidget {
-  const SfgApp({super.key, required this.dependencies});
+  const SfgApp({
+    super.key,
+    required this.dependencies,
+    this.cameraControllerFactory,
+  });
 
   final AppDependencies dependencies;
+  final CameraCaptureController Function()? cameraControllerFactory;
 
   @override
   State<SfgApp> createState() => _SfgAppState();
@@ -39,7 +45,10 @@ class _SfgAppState extends State<SfgApp> {
     super.initState();
     _authBloc = AuthBloc(authRepository: widget.dependencies.authRepository)
       ..add(const AuthSessionRequested());
-    _appRouter = AppRouter(authBloc: _authBloc);
+    _appRouter = AppRouter(
+      authBloc: _authBloc,
+      cameraControllerFactory: widget.cameraControllerFactory,
+    );
   }
 
   @override

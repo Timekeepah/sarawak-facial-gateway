@@ -21,8 +21,10 @@ void main() {
       await tester.pumpWidget(SfgApp(dependencies: dependencies));
       await tester.pumpAndSettle();
 
-      // Unauthenticated users start at Login.
-      expect(find.text('Log in'), findsWidgets);
+      // Unauthenticated users start at Welcome -> Login.
+      expect(find.byKey(const Key('welcome_login_button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('welcome_login_button')));
+      await tester.pumpAndSettle();
 
       // Sign in with synthetic demo credentials.
       await tester.enterText(

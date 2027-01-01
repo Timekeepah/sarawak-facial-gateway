@@ -25,16 +25,44 @@ final class AuthSignInRequested extends AuthEvent {
 final class AuthRegisterRequested extends AuthEvent {
   const AuthRegisterRequested({
     required this.fullName,
+    required this.email,
     required this.identifier,
     required this.password,
+    required this.passwordConfirm,
   });
 
   final String fullName;
+  final String email;
   final String identifier;
   final String password;
+  final String passwordConfirm;
 
   @override
-  List<Object?> get props => [fullName, identifier, password];
+  List<Object?> get props => [
+    fullName,
+    email,
+    identifier,
+    password,
+    passwordConfirm,
+  ];
+}
+
+final class AuthFaceEnrolmentCompleted extends AuthEvent {
+  const AuthFaceEnrolmentCompleted();
+}
+
+final class AuthPinSubmitted extends AuthEvent {
+  const AuthPinSubmitted({required this.pin, required this.pinConfirm});
+
+  final String pin;
+  final String pinConfirm;
+
+  @override
+  List<Object?> get props => [pin, pinConfirm];
+}
+
+final class AuthActivateRequested extends AuthEvent {
+  const AuthActivateRequested();
 }
 
 final class AuthSignOutRequested extends AuthEvent {

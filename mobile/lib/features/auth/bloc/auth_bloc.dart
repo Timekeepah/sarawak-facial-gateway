@@ -11,6 +11,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSessionRequested>(_onSessionRequested);
     on<AuthSignInRequested>(_onSignInRequested);
     on<AuthRegisterRequested>(_onRegisterRequested);
+    on<AuthFaceEnrolmentCompleted>(_onFaceEnrolmentCompleted);
+    on<AuthPinSubmitted>(_onPinSubmitted);
+    on<AuthActivateRequested>(_onActivateRequested);
     on<AuthSignOutRequested>(_onSignOutRequested);
     on<AuthSessionChanged>(_onSessionChanged);
 
@@ -26,7 +29,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSessionRequested event,
     Emitter<AuthState> emit,
   ) async {
-    final user = await _authRepository.currentUser();
+    final user = await _authRepository.restoreSession();
     if (user == null) {
       emit(const AuthState.unauthenticated());
     } else {
@@ -64,8 +67,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final user = await _authRepository.register(
         fullName: event.fullName,
+        email: event.email,
         identifier: event.identifier,
         password: event.password,
+        passwordConfirm: event.passwordConfirm,
       );
       emit(AuthState.authenticated(user));
     } on AppFailure catch (failure) {
@@ -75,6 +80,72 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         const AuthState.unauthenticated(
           errorMessage: 'Unable to create account right now. Please try again.',
         ),
+      );
+    }
+  }
+
+  Future<void> _onFaceEnrolmentCompleted(
+    AuthFaceEnrolmentCompleted event,
+    Emitter<AuthState> emit,
+  ) async {
+    try {
+      final user = await _authRepository.markFaceEnrolmentCompleted();
+      emit(AuthState.authenticated(user));
+    } on AppFailure catch (failure) {
+      final existing = state.user;
+      emit(
+        existing == null
+            ? AuthState.unauthenticated(errorMessage: failure.message)
+            : AuthState(
+                status: AuthStatus.authenticated,
+                user: existing,
+                errorMessage: failure.message,
+              ),
+      );
+    }
+  }
+
+  Future<void> _onPinSubmitted(
+    AuthPinSubmitted event,
+    Emitter<AuthState> emit,
+  ) async {
+    final existing = state.user;
+    try {
+      final user = await _authRepository.setRegistrationPin(
+        pin: event.pin,
+        pinConfirm: event.pinConfirm,
+      );
+      emit(AuthState.authenticated(user));
+    } on AppFailure catch (failure) {
+      emit(
+        existing == null
+            ? AuthState.unauthenticated(errorMessage: failure.message)
+            : AuthState(
+                status: AuthStatus.authenticated,
+                user: existing,
+                errorMessage: failure.message,
+              ),
+      );
+    }
+  }
+
+  Future<void> _onActivateRequested(
+    AuthActivateRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final existing = state.user;
+    try {
+      final user = await _authRepository.activateProfile();
+      emit(AuthState.authenticated(user));
+    } on AppFailure catch (failure) {
+      emit(
+        existing == null
+            ? AuthState.unauthenticated(errorMessage: failure.message)
+            : AuthState(
+                status: AuthStatus.authenticated,
+                user: existing,
+                errorMessage: failure.message,
+              ),
       );
     }
   }
