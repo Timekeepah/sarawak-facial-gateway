@@ -30,7 +30,7 @@
 **Files:**
 - Modify: `api/services/template_persister.py`
 - Modify: `api/routers/biometric.py`
-- Create: `db/migrations/014_real_kiosk_face_payment.sql`
+- Create: `supabase/migrations/20260824013625_real_kiosk_face_payment.sql`
 - Create: `supabase/migrations/20260824013625_real_kiosk_face_payment.sql`
 - Modify: `api/tests/test_template_persister.py`
 - Modify: `api/tests/test_biometric_completion.py`
@@ -106,7 +106,7 @@ Expected: PASS with one hosted call containing all three poses and no local comm
 
 - [x] **Step 6: Verification checkpoint**
 
-Run: `git diff --check -- api/services/template_persister.py api/routers/biometric.py db/migrations/014_real_kiosk_face_payment.sql supabase/migrations/20260824013625_real_kiosk_face_payment.sql api/tests/test_template_persister.py api/tests/test_biometric_completion.py`
+Run: `git diff --check -- api/services/template_persister.py api/routers/biometric.py supabase/migrations/20260824013625_real_kiosk_face_payment.sql supabase/migrations/20260824013625_real_kiosk_face_payment.sql api/tests/test_template_persister.py api/tests/test_biometric_completion.py`
 
 Expected: no whitespace errors; leave changes uncommitted for final user review.
 
@@ -115,7 +115,7 @@ Expected: no whitespace errors; leave changes uncommitted for final user review.
 **Files:**
 - Create: `api/services/supabase_kiosk.py`
 - Create: `api/tests/test_supabase_kiosk.py`
-- Modify: `db/migrations/014_real_kiosk_face_payment.sql`
+- Modify: `supabase/migrations/20260824013625_real_kiosk_face_payment.sql`
 - Modify: `supabase/migrations/20260824013625_real_kiosk_face_payment.sql`
 
 **Interfaces:**
@@ -180,7 +180,7 @@ Expected: PASS for success, malformed, authorization, inactive-profile, PIN, fun
 
 - [x] **Step 6: Verification checkpoint**
 
-Run: `git diff --check -- api/services/supabase_kiosk.py api/tests/test_supabase_kiosk.py db/migrations/014_real_kiosk_face_payment.sql supabase/migrations/20260824013625_real_kiosk_face_payment.sql`
+Run: `git diff --check -- api/services/supabase_kiosk.py api/tests/test_supabase_kiosk.py supabase/migrations/20260824013625_real_kiosk_face_payment.sql supabase/migrations/20260824013625_real_kiosk_face_payment.sql`
 
 Expected: no whitespace errors; leave changes uncommitted for final user review.
 

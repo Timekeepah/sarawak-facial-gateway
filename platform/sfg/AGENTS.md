@@ -128,7 +128,6 @@ sfg/
 │   │   └── models/              Commit-pinned payloads; git-ignored, acquired on first run
 │   ├── config/                  v1.2 contract baseline and mother SHA-256 baseline
 │   └── tools/                   Model acquisition and verification tooling
-├── db/migrations/               PostgreSQL/Supabase migrations 001 through 014
 ├── supabase/functions/          Registration Edge Function
 ├── kiosk/                       Static real-flow POC client; CoreCV runs in trusted FastAPI
 ├── scripts/run_dev.py           Cross-platform one-command launcher
@@ -259,9 +258,9 @@ Known deployment state at this handoff:
 - Migration `011_profile_security_actions.sql` was applied to the hosted project on 2026-08-24 via the Supabase CLI as `supabase/migrations/20260824120000_profile_security_actions.sql`; `sfg_change_pin` and `sfg_start_face_reenrolment` are confirmed live by catalog probe, and `supabase migration list` shows full local/remote parity (13 entries).
 - Migrations `012` and `013` were subsequently applied as `20260824121500_sfg_backend_complete_reenrolment.sql` and `20260824122000_sfg_fix_first_time_pin_chain.sql`.
 - Migration `014_real_kiosk_face_payment.sql` was applied to the hosted project on 2026-08-24 as `supabase/migrations/20260824013625_real_kiosk_face_payment.sql` through the authenticated Supabase management boundary. Catalog probes confirm all five new RPCs exist, `anon`/`authenticated` cannot execute them, `service_role` can, and both legacy one-row template writers are disabled for `service_role`. The hosted gallery contains one eligible front row, and the trusted FastAPI client successfully loads, decrypts, deserializes, and links it to its Supabase profile. A transaction-wrapped MYR 0.01 charge against that gallery citizen verified the exact wallet/receipt path and was rolled back; wallet invariants remain at zero violations. The physical live-camera/PIN purchase gate still requires the consenting person and target kiosk hardware.
-- The Supabase CLI is linked inside `sfg/supabase` (`config.toml`, project ref `oxpvsblgjrvfbrbaluxp`). Apply new hosted migrations with `supabase db push` only after an approved dry run, and keep `db/migrations/` and `supabase/migrations/` in sync when adding migrations.
+- Keep timestamped migrations in `supabase/migrations/`. Hosted changes need separate approval.
 - Do not assume a migration is live merely because the file exists. Check hosted migration state before relying on it (`supabase migration list`).
-- After any wallet SQL change, run `db/invariant_check.sql`; it must return zero rows.
+- After any wallet SQL change, run `../../docs/mad/checks/wallet_balances.sql`; it must return zero rows.
 
 The active Supabase project is named `Sarawak Facial Gateway (SFG)` with project ref `oxpvsblgjrvfbrbaluxp`. The ref is not a credential. Never put service-role keys, database passwords, kiosk keys, access tokens, raw biometric material, or private user data in prompts, Git, screenshots, tests, or documentation.
 

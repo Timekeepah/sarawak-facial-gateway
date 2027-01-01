@@ -56,6 +56,7 @@ createdb -T baseline populated
 sql populated -f before_upgrade.sql >/dev/null
 for f in "${mad[@]}"; do apply populated "$f"; done
 sql populated -f regression.sql | sed '/^$/d'
+[[ -z $(sql populated -f ../checks/wallet_balances.sql) ]] || { echo "Wallet balance mismatch" >&2; exit 1; }
 echo 'Populated upgrade passed'
 
 # Run the documented SQL in reverse. Only the stand-in bucket can be removed
