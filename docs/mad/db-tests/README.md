@@ -1,0 +1,3 @@
+# Scratch database tests for the MAD migrations
+
+Not a real Supabase. `stub.sql` creates stand-in roles, `auth`, and `storage` tables so the existing 16 migrations and the four MAD ones can be applied to a plain Postgres 16 and exercised. `build.sh` rebuilds the scratch database (edit the socket, port and user at the top). `t_behaviour.sql`, `t4.sql`, `t5.sql` check permissions, admin rules, avatar rules and the face-checked enrolment. They prove the SQL logic and grants. They do not prove Supabase Storage behaviour, PostgREST exposure or the live data. All test identities are made-up UUIDs and example.test addresses.
