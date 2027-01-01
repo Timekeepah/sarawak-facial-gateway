@@ -14,6 +14,7 @@ import 'package:sfg_mobile/features/face_scan/data/face_enrolment_repository.dar
 import 'package:sfg_mobile/features/face_scan/data/face_scan_messages.dart';
 import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
 import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_controller.dart';
+import 'package:sfg_mobile/features/face_scan/presentation/widgets/face_scan_camera_frame.dart';
 
 /// Screens 5 (Consent), 6 (Face scan), and 17 (Face scan error).
 class FaceScanScreen extends StatefulWidget {
@@ -409,43 +410,38 @@ class _CaptureView extends StatelessWidget {
           const SfgOnboardingStepper(currentStep: 3),
           const SizedBox(height: 16),
         ],
-        // Camera frame: dark #171717, radius 22, camera-guide.svg overlay,
-        // red 4 dp outline on error (screen 17).
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: Container(
-              height: 210,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.ink,
-                borderRadius: BorderRadius.circular(22),
-                border: hasError
-                    ? Border.all(color: AppColors.red, width: 4)
-                    : null,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (initializingCamera)
-                    const Center(
-                      child: CircularProgressIndicator(color: AppColors.paper),
-                    )
-                  else if (cameraInitialized)
-                    camera.buildPreview()
-                  else
-                    Padding(
-                      padding: const EdgeInsets.all(16),
+        // Camera frame surrounded by 3 concentric pose arches, with bounded
+        // checking scan line and completion tick in separate RepaintBoundaries.
+        FaceScanCameraFrame(
+          acceptedPoses: state.acceptedPoses,
+          isChecking: isUploading,
+          allAccepted: isReadyToComplete,
+          hasError: hasError,
+          cameraContent: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (initializingCamera)
+                const Center(
+                  child: CircularProgressIndicator(color: AppColors.paper),
+                )
+              else if (cameraInitialized)
+                camera.buildPreview()
+              else
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: 214,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const SfgIcon(
                             'camera',
-                            size: 32,
+                            size: 28,
                             color: AppColors.paper,
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Text(
                             cameraError ??
                                 FaceScanMessages.byCode['CAMERA_ERROR']!,
@@ -453,7 +449,7 @@ class _CaptureView extends StatelessWidget {
                             style: const TextStyle(
                               fontFamily: 'Inter',
                               color: AppColors.paper,
-                              fontSize: 13,
+                              fontSize: 12,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -464,7 +460,7 @@ class _CaptureView extends StatelessWidget {
                             children: [
                               OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(96, 48),
+                                  minimumSize: const Size(88, 48),
                                   foregroundColor: AppColors.paper,
                                   side: const BorderSide(
                                     color: AppColors.paper,
@@ -477,7 +473,7 @@ class _CaptureView extends StatelessWidget {
                                   CameraInitStatus.permissionDenied)
                                 FilledButton(
                                   style: FilledButton.styleFrom(
-                                    minimumSize: const Size(120, 48),
+                                    minimumSize: const Size(112, 48),
                                   ),
                                   onPressed: () {
                                     unawaited(onOpenSettings());
@@ -489,14 +485,14 @@ class _CaptureView extends StatelessWidget {
                         ],
                       ),
                     ),
-                  const ExcludeSemantics(
-                    child: IgnorePointer(
-                      child: Center(child: SfgArt('camera-guide', height: 186)),
-                    ),
                   ),
-                ],
+                ),
+              const ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Center(child: SfgArt('camera-guide', height: 164)),
+                ),
               ),
-            ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
