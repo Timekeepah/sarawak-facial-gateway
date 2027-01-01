@@ -12,6 +12,8 @@ import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_state.dart';
 import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
+import 'package:sfg_mobile/features/dashboard/presentation/widgets/animated_activity_tile.dart';
+import 'package:sfg_mobile/features/dashboard/presentation/widgets/rolling_balance_text.dart';
 import 'package:sfg_mobile/features/notifications/data/notification_permission_service.dart';
 
 /// Screen 8 (Home) and Screen 15 (Top-up bottom sheet).
@@ -24,6 +26,19 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   bool _permissionCheckScheduled = false;
+  bool _hasSeededActivity = false;
+  final Set<String> _knownActivityIds = <String>{};
+  final Set<String> _freshActivityIds = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = context.read<DashboardBloc>().state.snapshot;
+    if (initial != null) {
+      _hasSeededActivity = true;
+      _knownActivityIds.addAll(initial.recentActivity.map((e) => e.id));
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -116,7 +131,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
 
-    return BlocBuilder<DashboardBloc, DashboardState>(
+    return BlocConsumer<DashboardBloc, DashboardState>(
+      listener: (context, state) {
+        final snapshot = state.snapshot;
+        if (snapshot == null) {
+          _hasSeededActivity = false;
+          _knownActivityIds.clear();
+          _freshActivityIds.clear();
+          return;
+        }
+        final incomingIds = snapshot.recentActivity.map((e) => e.id).toSet();
+        if (!_hasSeededActivity) {
+          _hasSeededActivity = true;
+          _knownActivityIds
+            ..clear()
+            ..addAll(incomingIds);
+          return;
+        }
+        for (final id in incomingIds) {
+          if (!_knownActivityIds.contains(id)) {
+            _freshActivityIds.add(id);
+            _knownActivityIds.add(id);
+          }
+        }
+      },
       builder: (context, state) {
         final snapshot = state.snapshot;
         final greeting = snapshot == null
@@ -225,15 +263,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
-                                child: Text(
-                                  snapshot == null
-                                      ? 'MYR —'
-                                      : state.balanceHidden
-                                      ? '${snapshot.wallet.currency} ••••••'
-                                      : _formatMyr(
-                                          snapshot.wallet.availableBalance,
-                                        ),
-                                  key: const Key('dashboard_balance_text'),
+                                child: RollingBalanceText(
+                                  amount: snapshot?.wallet.availableBalance,
+                                  currency: snapshot?.wallet.currency ?? 'MYR',
+                                  hidden: state.balanceHidden,
                                   style: const TextStyle(
                                     fontFamily: 'Inter',
                                     color: AppColors.paper,
@@ -367,10 +400,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       i < snapshot.recentActivity.length;
                       i++
                     ) ...[
-                      _ActivityTile(
-                        item: snapshot.recentActivity[i],
-                        formatMyr: _formatMyr,
-                        onTap: () => context.go('/receipts'),
+                      AnimatedActivityTile(
+                        key: ValueKey(
+                          'activity_${snapshot.recentActivity[i].id}',
+                        ),
+                        animateIn: _freshActivityIds.contains(
+                          snapshot.recentActivity[i].id,
+                        ),
+                        onAnimationComplete: () {
+                          _freshActivityIds.remove(
+                            snapshot.recentActivity[i].id,
+                          );
+                        },
+                        child: _ActivityTile(
+                          item: snapshot.recentActivity[i],
+                          formatMyr: _formatMyr,
+                          onTap: () => context.go('/receipts'),
+                        ),
                       ),
                       if (i < snapshot.recentActivity.length - 1)
                         const Divider(color: AppColors.grey200),
