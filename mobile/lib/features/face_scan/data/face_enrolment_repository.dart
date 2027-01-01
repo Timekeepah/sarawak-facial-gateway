@@ -4,7 +4,12 @@ import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
 
 /// Repository contract orchestrating consent, `/biometric/*`, and DB completion.
 abstract interface class FaceEnrolmentRepository {
-  /// Records consent in the backend (when live) and opens a `/biometric/session`.
+  /// Calls `sfg_start_enrolment` (new account) or `sfg_start_face_reenrolment`
+  /// (existing account) strictly once per attempt before the first
+  /// `/biometric/session`.
+  Future<void> prepareEnrolmentAttempt(BiometricPurpose purpose);
+
+  /// Opens a `/biometric/session` on the face service.
   Future<BiometricSession> startSession(BiometricPurpose purpose);
 
   /// Submits one upright JPEG frame (`<= 400 KB`) for [pose].
@@ -15,6 +20,9 @@ abstract interface class FaceEnrolmentRepository {
   });
 
   /// Calls `/biometric/complete` and then `sfg_complete_face_enrolment()`.
+  ///
+  /// On completion error or timeout, implementations re-read `profile_state`
+  /// before failing because the transition may already have committed.
   Future<BiometricCompleteResult> completeSession(BiometricSession session);
 
   /// Best-effort cancel (`POST /biometric/cancel`) when backing out.
@@ -22,4 +30,8 @@ abstract interface class FaceEnrolmentRepository {
 
   /// Queries `/biometric/status` to inspect saved poses on resume.
   Future<BiometricStatusResult> getStatus();
+
+  /// Reads the caller's current `profiles.profile_state` (`pending_face`,
+  /// `pending_pin`, `pending_review`, `active`, `suspended`, or `null`).
+  Future<String?> readProfileState();
 }

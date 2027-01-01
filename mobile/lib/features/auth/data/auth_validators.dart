@@ -178,4 +178,35 @@ abstract final class AuthValidators {
       );
     }
   }
+
+  /// Validates a Change PIN request strictly on-device before calling any RPC.
+  static void validateChangePin({
+    required String currentPin,
+    required String newPin,
+    required String newPinConfirm,
+    String ic = '',
+  }) {
+    final current = currentPin.trim();
+    final next = newPin.trim();
+    final confirm = newPinConfirm.trim();
+    if (current.isEmpty || !RegExp(r'^\d{6}$').hasMatch(current)) {
+      throw const AppFailure(
+        'Enter your current six-digit PIN.',
+        code: 'invalid_current_pin',
+      );
+    }
+    if (confirm.isEmpty) {
+      throw const AppFailure(
+        'Confirm your new six-digit PIN.',
+        code: 'pin_mismatch',
+      );
+    }
+    validatePin(pin: next, pinConfirm: confirm, ic: ic);
+    if (current == next) {
+      throw const AppFailure(
+        'Your new PIN must be different from the current PIN.',
+        code: 'pin_unchanged',
+      );
+    }
+  }
 }

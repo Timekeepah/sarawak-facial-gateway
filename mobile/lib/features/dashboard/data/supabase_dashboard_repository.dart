@@ -34,6 +34,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
       _client
           .from('transactions')
           .select('id,type,amount,merchant_name,created_at')
+          .isFilter('family_member_id', null)
           .order('created_at', ascending: false)
           .limit(5),
     ]);

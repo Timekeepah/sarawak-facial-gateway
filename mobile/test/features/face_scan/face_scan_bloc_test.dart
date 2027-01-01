@@ -94,7 +94,128 @@ void main() {
       bloc.add(const FaceScanStarted());
       await Future<void>.delayed(Duration.zero);
       expect(bloc.state.stage, FaceScanStage.consent);
+      expect(repo.preparedPurposes, isEmpty);
       expect(FaceScanMessages.consentText, contains('encrypted numeric'));
+    });
+
+    test('422 pose_mismatch stays on the same pose with exact copy', () async {
+      final repo = FakeFaceEnrolmentRepository(
+        nextCaptureResult: const BiometricCaptureResult(
+          captureStatus: 'POSE_MISMATCH',
+          positionsComplete: [],
+          templatesAccepted: 0,
+          requiredPositions: ['front', 'right', 'left'],
+        ),
+      );
+      final bloc = FaceScanBloc(repository: repo);
+      addTearDown(bloc.close);
+
+      bloc.add(const FaceScanConsentToggled(accepted: true));
+      bloc.add(const FaceScanStarted());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(FaceScanFrameCaptured(rawImageBytes: sampleBytes));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.stage, FaceScanStage.capturing);
+      expect(bloc.state.currentPose, FacePose.front);
+      expect(bloc.state.acceptedPoses, isEmpty);
+      expect(
+        bloc.state.feedbackMessage,
+        'Turn your head the way the picture shows and try again.',
+      );
+    });
+
+    test('calls sfg_start_enrolment once per attempt before first /biometric/session', () async {
+      final repo = FakeFaceEnrolmentRepository();
+      final bloc = FaceScanBloc(repository: repo);
+      addTearDown(bloc.close);
+
+      bloc.add(const FaceScanConsentToggled(accepted: true));
+      bloc.add(const FaceScanStarted(purpose: BiometricPurpose.enrol));
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const FaceScanRestartRequested());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.preparedPurposes, [BiometricPurpose.enrol]);
+      expect(repo.callOrder, [
+        'sfg_start_enrolment',
+        '/biometric/session',
+        '/biometric/session',
+      ]);
+    });
+
+    test('calls sfg_start_face_reenrolment first for existing account re-enrolment', () async {
+      final repo = FakeFaceEnrolmentRepository();
+      final bloc = FaceScanBloc(
+        repository: repo,
+        purpose: BiometricPurpose.reenrol,
+      );
+      addTearDown(bloc.close);
+
+      bloc.add(const FaceScanConsentToggled(accepted: true));
+      bloc.add(const FaceScanStarted(purpose: BiometricPurpose.reenrol));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.callOrder, [
+        'sfg_start_face_reenrolment',
+        '/biometric/session',
+      ]);
+    });
+
+    test('completion error/timeout re-reads profile_state and succeeds when already pending_pin', () async {
+      final repo = FakeFaceEnrolmentRepository(
+        nextCompleteError: FaceScanException(
+          FaceScanMessages.unreachable(isTimeout: true),
+        ),
+        simulatedProfileStateOnRead: 'pending_pin',
+      );
+      final bloc = FaceScanBloc(repository: repo);
+      addTearDown(bloc.close);
+
+      bloc.add(const FaceScanConsentToggled(accepted: true));
+      bloc.add(const FaceScanStarted());
+      await Future<void>.delayed(Duration.zero);
+      for (var i = 0; i < 3; i++) {
+        bloc.add(FaceScanFrameCaptured(rawImageBytes: sampleBytes));
+        await Future<void>.delayed(Duration.zero);
+      }
+      bloc.add(const FaceScanCompleted());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.callOrder, contains('readProfileState'));
+      expect(bloc.state.stage, FaceScanStage.completed);
+      expect(bloc.state.nextStep, 'pending_pin');
+    });
+
+    test('422 identity_not_confirmed on completion asks to retake all three when still pending_face', () async {
+      final repo = FakeFaceEnrolmentRepository(
+        nextCompleteError: FaceScanException(
+          FaceScanMessages.fromHttpError(
+            statusCode: 422,
+            errorCode: 'identity_not_confirmed',
+          ),
+        ),
+        simulatedProfileStateOnRead: 'pending_face',
+      );
+      final bloc = FaceScanBloc(repository: repo);
+      addTearDown(bloc.close);
+
+      bloc.add(const FaceScanConsentToggled(accepted: true));
+      bloc.add(const FaceScanStarted());
+      await Future<void>.delayed(Duration.zero);
+      for (var i = 0; i < 3; i++) {
+        bloc.add(FaceScanFrameCaptured(rawImageBytes: sampleBytes));
+        await Future<void>.delayed(Duration.zero);
+      }
+      bloc.add(const FaceScanCompleted());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.stage, FaceScanStage.error);
+      expect(bloc.state.requiresNewSession, isTrue);
+      expect(
+        bloc.state.feedbackMessage,
+        'Retake all three pictures with the same person.',
+      );
     });
   });
 }

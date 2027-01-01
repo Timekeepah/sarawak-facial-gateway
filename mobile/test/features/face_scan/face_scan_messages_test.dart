@@ -75,13 +75,39 @@ void main() {
         ).message,
         'Your capture could not be secured. Try again.',
       );
-      expect(
-        FaceScanMessages.fromHttpError(
-          statusCode: 503,
-          errorCode: 'template_upload_failed',
-        ).message,
-        'Face service is unavailable. Nothing was saved. Try again later.',
+      final unavailable = FaceScanMessages.fromHttpError(
+        statusCode: 503,
+        errorCode: 'template_upload_failed',
       );
+      expect(
+        unavailable.message,
+        'Face service is unavailable. Please try again later.',
+      );
+      expect(
+        unavailable.message.toLowerCase(),
+        isNot(contains('nothing was saved')),
+      );
+
+      final poseMismatch = FaceScanMessages.fromHttpError(
+        statusCode: 422,
+        errorCode: 'pose_mismatch',
+      );
+      expect(
+        poseMismatch.message,
+        'Turn your head the way the picture shows and try again.',
+      );
+      expect(poseMismatch.requiresNewSession, isFalse);
+
+      final identityNotConfirmed = FaceScanMessages.fromHttpError(
+        statusCode: 422,
+        errorCode: 'identity_not_confirmed',
+      );
+      expect(
+        identityNotConfirmed.message,
+        'Retake all three pictures with the same person.',
+      );
+      expect(identityNotConfirmed.requiresNewSession, isTrue);
+
       expect(
         FaceScanMessages.unreachable(isTimeout: true).message,
         'Face service could not be reached. Check the connection and the '

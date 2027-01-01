@@ -62,7 +62,7 @@ abstract final class FaceScanMessages {
       'That picture could not be used. Try again.';
 
   static const String serviceUnavailableMessage =
-      'Face service is unavailable. Nothing was saved. Try again later.';
+      'Face service is unavailable. Please try again later.';
 
   static const String captureNotSecuredMessage =
       'Your capture could not be secured. Try again.';
@@ -75,6 +75,12 @@ abstract final class FaceScanMessages {
   static const String incompleteTemplatesMessage =
       'Record all three positions first.';
 
+  static const String poseMismatchMessage =
+      'Turn your head the way the picture shows and try again.';
+
+  static const String identityNotConfirmedMessage =
+      'Retake all three pictures with the same person.';
+
   /// Canonical mapping of capture, liveness, and HTTP error codes to user copy.
   static const Map<String, String> byCode = {
     // Capture statuses (HTTP 200 refusals)
@@ -83,6 +89,7 @@ abstract final class FaceScanMessages {
         'More than one face found. Only you should be in the picture.',
     'INVALID_CAPTURE':
         'That picture could not be used. Improve the light and try again.',
+    'POSE_MISMATCH': poseMismatchMessage,
     'CAMERA_ERROR': 'Camera problem. Check camera permission and try again.',
 
     // Liveness statuses (HTTP 200 refusals)
@@ -98,6 +105,8 @@ abstract final class FaceScanMessages {
     'session_not_found': sessionEndedMessage,
     'invalid_capture': invalidPictureMessage,
     'invalid_media_type': invalidPictureMessage,
+    'pose_mismatch': poseMismatchMessage,
+    'identity_not_confirmed': identityNotConfirmedMessage,
     'insufficient_templates': incompleteTemplatesMessage,
     'capture_not_stored': captureNotSecuredMessage,
     'capture_not_secured': captureNotSecuredMessage,
@@ -153,14 +162,18 @@ abstract final class FaceScanMessages {
     String? serverMessage,
   }) {
     final normalizedCode = errorCode?.trim() ?? '';
-    if (normalizedCode.isNotEmpty && byCode.containsKey(normalizedCode)) {
+    final lowerCode = normalizedCode.toLowerCase();
+    final mapped = byCode[normalizedCode] ?? byCode[lowerCode];
+    if (normalizedCode.isNotEmpty && mapped != null) {
       return FaceScanFeedback(
         code: normalizedCode,
-        message: byCode[normalizedCode]!,
+        message: mapped,
         requiresNewSession:
-            statusCode == 404 || normalizedCode == 'session_not_found',
+            statusCode == 404 ||
+            lowerCode == 'session_not_found' ||
+            lowerCode == 'identity_not_confirmed',
         requiresSignIn:
-            statusCode == 401 || normalizedCode == 'authentication_required',
+            statusCode == 401 || lowerCode == 'authentication_required',
       );
     }
 

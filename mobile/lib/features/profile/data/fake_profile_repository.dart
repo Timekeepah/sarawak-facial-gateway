@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:sfg_mobile/core/models/app_failure.dart';
 import 'package:sfg_mobile/features/auth/data/auth_validators.dart';
 import 'package:sfg_mobile/features/profile/data/avatar_image_processor.dart';
 import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
@@ -73,15 +72,10 @@ class FakeProfileRepository implements ProfileRepository {
     required String newPin,
     required String newPinConfirm,
   }) async {
-    if (!RegExp(r'^\d{6}$').hasMatch(currentPin)) {
-      throw const AppFailure('Current PIN is invalid.', code: 'wrong_pin');
-    }
-    AuthValidators.validatePin(pin: newPin, pinConfirm: newPinConfirm);
-    if (currentPin == newPin) {
-      throw const AppFailure(
-        'Your new PIN must be different from the current PIN.',
-        code: 'pin_unchanged',
-      );
-    }
+    AuthValidators.validateChangePin(
+      currentPin: currentPin,
+      newPin: newPin,
+      newPinConfirm: newPinConfirm,
+    );
   }
 }

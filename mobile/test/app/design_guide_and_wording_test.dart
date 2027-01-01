@@ -29,6 +29,9 @@ class _DelayedCaptureRepo implements FaceEnrolmentRepository {
   final Completer<BiometricCaptureResult> gate = Completer();
 
   @override
+  Future<void> prepareEnrolmentAttempt(BiometricPurpose purpose) async {}
+
+  @override
   Future<BiometricSession> startSession(BiometricPurpose purpose) async {
     return BiometricSession(
       sessionId: 'sess-1',
@@ -68,6 +71,9 @@ class _DelayedCaptureRepo implements FaceEnrolmentRepository {
         positionsComplete: [],
         requiredPositions: ['front', 'right', 'left'],
       );
+
+  @override
+  Future<String?> readProfileState() async => null;
 }
 
 void main() {

@@ -155,7 +155,26 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       return refreshed;
     } on PostgrestException catch (error) {
+      final recovered = await _tryRecoverProfile({
+        AccountState.pendingReview,
+        AccountState.active,
+      });
+      if (recovered != null) {
+        return recovered;
+      }
       throw _mapRpcError(error, fallback: 'Unable to save the PIN.');
+    } catch (_) {
+      final recovered = await _tryRecoverProfile({
+        AccountState.pendingReview,
+        AccountState.active,
+      });
+      if (recovered != null) {
+        return recovered;
+      }
+      throw const AppFailure(
+        'Unable to confirm PIN setup. Please check your connection and try again.',
+        code: 'network_error',
+      );
     }
   }
 
@@ -172,8 +191,34 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       return refreshed;
     } on PostgrestException catch (error) {
+      final recovered = await _tryRecoverProfile({AccountState.active});
+      if (recovered != null) {
+        return recovered;
+      }
       throw _mapRpcError(error, fallback: 'Unable to activate your account.');
+    } catch (_) {
+      final recovered = await _tryRecoverProfile({AccountState.active});
+      if (recovered != null) {
+        return recovered;
+      }
+      throw const AppFailure(
+        'Unable to confirm activation. Please check your connection and try again.',
+        code: 'network_error',
+      );
     }
+  }
+
+  Future<AuthUser?> _tryRecoverProfile(Set<AccountState> acceptedStates) async {
+    try {
+      final refreshed = await refreshUser();
+      if (refreshed != null &&
+          acceptedStates.contains(refreshed.accountState)) {
+        return refreshed;
+      }
+    } catch (_) {
+      // Best-effort re-read only.
+    }
+    return null;
   }
 
   @override

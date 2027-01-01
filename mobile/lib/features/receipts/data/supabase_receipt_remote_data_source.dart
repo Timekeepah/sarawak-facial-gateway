@@ -21,6 +21,7 @@ class SupabaseReceiptRemoteDataSource implements ReceiptRemoteDataSource {
           'id,type,status,amount,balance_after,merchant_name,kiosk_id,'
           'auth_method,reference,created_at',
         )
+        .isFilter('family_member_id', null)
         .order('created_at', ascending: false);
 
     Map<String, KioskLocation> kiosksById = const {};

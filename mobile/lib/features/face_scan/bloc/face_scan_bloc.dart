@@ -22,6 +22,7 @@ class FaceScanBloc extends Bloc<FaceScanEvent, FaceScanState> {
 
   final FaceEnrolmentRepository _repository;
   final FaceImageProcessor _imageProcessor;
+  bool _attemptPrepared = false;
 
   void _onConsentToggled(
     FaceScanConsentToggled event,
@@ -55,6 +56,12 @@ class FaceScanBloc extends Bloc<FaceScanEvent, FaceScanState> {
     );
 
     try {
+      // Call sfg_start_enrolment / sfg_start_face_reenrolment strictly once
+      // per attempt before the first /biometric/session.
+      if (!_attemptPrepared) {
+        await _repository.prepareEnrolmentAttempt(event.purpose);
+        _attemptPrepared = true;
+      }
       final session = await _repository.startSession(event.purpose);
       emit(
         state.copyWith(
@@ -223,6 +230,19 @@ class FaceScanBloc extends Bloc<FaceScanEvent, FaceScanState> {
         ),
       );
     } on FaceScanException catch (error) {
+      // Re-read profile state before showing a failure: the step may have worked.
+      final recoveredNextStep = await _checkCompletedProfileState();
+      if (recoveredNextStep != null) {
+        emit(
+          state.copyWith(
+            stage: FaceScanStage.completed,
+            clearSession: true,
+            nextStep: recoveredNextStep,
+            clearFeedback: true,
+          ),
+        );
+        return;
+      }
       emit(
         state.copyWith(
           stage:
@@ -235,6 +255,18 @@ class FaceScanBloc extends Bloc<FaceScanEvent, FaceScanState> {
         ),
       );
     } catch (_) {
+      final recoveredNextStep = await _checkCompletedProfileState();
+      if (recoveredNextStep != null) {
+        emit(
+          state.copyWith(
+            stage: FaceScanStage.completed,
+            clearSession: true,
+            nextStep: recoveredNextStep,
+            clearFeedback: true,
+          ),
+        );
+        return;
+      }
       emit(
         state.copyWith(
           stage: FaceScanStage.readyToComplete,
@@ -242,6 +274,21 @@ class FaceScanBloc extends Bloc<FaceScanEvent, FaceScanState> {
         ),
       );
     }
+  }
+
+  Future<String?> _checkCompletedProfileState() async {
+    try {
+      final profileState = await _repository.readProfileState();
+      if (profileState == 'pending_pin') {
+        return 'pending_pin';
+      }
+      if (profileState == 'active') {
+        return 'dashboard';
+      }
+    } catch (_) {
+      // Best-effort check only; fall through to the original error if unreadable.
+    }
+    return null;
   }
 
   Future<void> _onCancelled(

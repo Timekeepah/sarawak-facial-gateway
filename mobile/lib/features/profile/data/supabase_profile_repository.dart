@@ -125,7 +125,11 @@ class SupabaseProfileRepository implements ProfileRepository {
     required String newPin,
     required String newPinConfirm,
   }) async {
-    AuthValidators.validatePin(pin: newPin, pinConfirm: newPinConfirm);
+    AuthValidators.validateChangePin(
+      currentPin: currentPin,
+      newPin: newPin,
+      newPinConfirm: newPinConfirm,
+    );
     try {
       await _client.rpc<void>(
         'sfg_change_pin',
