@@ -1,19 +1,34 @@
+import 'dart:async';
+
 import 'package:sfg_mobile/app/config/app_config.dart';
+import 'package:sfg_mobile/app/config/server_address_store.dart';
+import 'package:sfg_mobile/core/storage/sfg_local_db.dart';
 import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/fake_auth_repository.dart';
+import 'package:sfg_mobile/features/auth/data/supabase_auth_repository.dart';
 import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
 import 'package:sfg_mobile/features/dashboard/data/fake_dashboard_repository.dart';
+import 'package:sfg_mobile/features/dashboard/data/supabase_dashboard_repository.dart';
+import 'package:sfg_mobile/features/face_scan/data/biometric_api_client.dart';
 import 'package:sfg_mobile/features/face_scan/data/face_enrolment_repository.dart';
 import 'package:sfg_mobile/features/face_scan/data/fake_face_enrolment_repository.dart';
+import 'package:sfg_mobile/features/face_scan/data/live_face_enrolment_repository.dart';
+import 'package:sfg_mobile/features/kiosks/data/caching_kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/fake_kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/location_service.dart';
 import 'package:sfg_mobile/features/notifications/data/fake_notification_repository.dart';
+import 'package:sfg_mobile/features/notifications/data/local_notification_service.dart';
 import 'package:sfg_mobile/features/notifications/data/notification_repository.dart';
 import 'package:sfg_mobile/features/profile/data/fake_profile_repository.dart';
+import 'package:sfg_mobile/features/profile/data/media_picker_service.dart';
 import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
+import 'package:sfg_mobile/features/profile/data/supabase_profile_repository.dart';
+import 'package:sfg_mobile/features/receipts/data/caching_receipt_repository.dart';
 import 'package:sfg_mobile/features/receipts/data/fake_receipt_repository.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
+import 'package:sfg_mobile/features/receipts/data/supabase_receipt_remote_data_source.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Composition root holding one abstract repository interface per data source.
 class AppDependencies {
@@ -25,13 +40,21 @@ class AppDependencies {
     required this.kioskRepository,
     required this.locationService,
     required this.profileRepository,
+    required this.mediaPickerService,
     required this.receiptRepository,
     required this.notificationRepository,
+    required this.localNotificationService,
+    required this.serverAddressStore,
+    this.localDb,
   });
 
   factory AppDependencies.fake(
     AppConfig config, {
     LocationService? locationService,
+    MediaPickerService? mediaPickerService,
+    LocalNotificationService? localNotificationService,
+    ServerAddressStore? serverAddressStore,
+    SfgLocalDb? localDb,
   }) {
     return AppDependencies(
       config: config,
@@ -41,8 +64,64 @@ class AppDependencies {
       kioskRepository: FakeKioskRepository(),
       locationService: locationService ?? FakeLocationService(),
       profileRepository: FakeProfileRepository(),
+      mediaPickerService: mediaPickerService ?? FakeMediaPickerService(),
       receiptRepository: FakeReceiptRepository(),
       notificationRepository: FakeNotificationRepository(),
+      localNotificationService:
+          localNotificationService ?? FakeLocalNotificationService(),
+      serverAddressStore: serverAddressStore ?? InMemoryServerAddressStore(),
+      localDb: localDb,
+    );
+  }
+
+  /// Live Supabase + `/biometric/*` + SQLite composition root.
+  factory AppDependencies.live(
+    AppConfig config, {
+    SupabaseClient? supabaseClient,
+    ServerAddressStore? serverAddressStore,
+    SfgLocalDb? localDb,
+  }) {
+    final client = supabaseClient ?? Supabase.instance.client;
+    final store = serverAddressStore ?? SecureServerAddressStore();
+    final resolver = FaceApiEndpointResolver(
+      store: store,
+      defaultBaseUrl: config.faceApiBaseUrl,
+    );
+    final db = localDb ?? SfgLocalDb();
+    final apiClient = BiometricApiClient(
+      baseUrlResolver: resolver.resolve,
+      accessTokenResolver: () async => client.auth.currentSession?.accessToken,
+    );
+    final kioskRepo = CachingKioskRepository(
+      remoteDataSource: SupabaseKioskRemoteDataSource(client: client),
+      localDb: db,
+    );
+    final receiptRepo = CachingReceiptRepository(
+      remoteDataSource: SupabaseReceiptRemoteDataSource(
+        client: client,
+        kioskRepository: kioskRepo,
+      ),
+      localDb: db,
+      currentUserIdProvider: () => client.auth.currentUser?.id,
+    );
+
+    return AppDependencies(
+      config: config,
+      authRepository: SupabaseAuthRepository(client: client),
+      faceEnrolmentRepository: LiveFaceEnrolmentRepository(
+        supabaseClient: client,
+        apiClient: apiClient,
+      ),
+      dashboardRepository: SupabaseDashboardRepository(client: client),
+      kioskRepository: kioskRepo,
+      locationService: GeolocatorLocationService(),
+      profileRepository: SupabaseProfileRepository(client: client),
+      mediaPickerService: ImagePickerMediaService(),
+      receiptRepository: receiptRepo,
+      notificationRepository: FakeNotificationRepository(),
+      localNotificationService: FlutterLocalNotificationService(),
+      serverAddressStore: store,
+      localDb: db,
     );
   }
 
@@ -53,11 +132,19 @@ class AppDependencies {
   final KioskRepository kioskRepository;
   final LocationService locationService;
   final ProfileRepository profileRepository;
+  final MediaPickerService mediaPickerService;
   final ReceiptRepository receiptRepository;
   final NotificationRepository notificationRepository;
+  final LocalNotificationService localNotificationService;
+  final ServerAddressStore serverAddressStore;
+  final SfgLocalDb? localDb;
 
   void dispose() {
     authRepository.dispose();
     dashboardRepository.dispose();
+    final db = localDb;
+    if (db != null) {
+      unawaited(db.close());
+    }
   }
 }

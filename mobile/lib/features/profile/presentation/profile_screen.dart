@@ -1,17 +1,43 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sfg_mobile/app/config/app_config.dart';
+import 'package:sfg_mobile/app/config/server_address_store.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/profile/bloc/profile_cubit.dart';
 import 'package:sfg_mobile/features/profile/data/media_picker_service.dart';
+import 'package:sfg_mobile/features/profile/presentation/server_address_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, this.onVersionLongPress});
 
   final VoidCallback? onVersionLongPress;
+
+  void _handleVersionLongPress(BuildContext context) {
+    final overrideCallback = onVersionLongPress;
+    if (overrideCallback != null) {
+      overrideCallback();
+      return;
+    }
+    try {
+      final store = context.read<ServerAddressStore>();
+      final config = context.read<AppConfig>();
+      unawaited(
+        showServerAddressDialog(
+          context,
+          store: store,
+          defaultBaseUrl: config.faceApiBaseUrl,
+        ),
+      );
+    } catch (_) {
+      // No ServerAddressStore/AppConfig registered in this widget subtree.
+    }
+  }
 
   Future<void> _showAvatarSheet(BuildContext context) async {
     final source = await showModalBottomSheet<AvatarMediaSource>(
@@ -268,7 +294,7 @@ class ProfileScreen extends StatelessWidget {
                   SizedBox(height: tokens.spaceXl),
                   GestureDetector(
                     key: const Key('profile_version_label'),
-                    onLongPress: onVersionLongPress,
+                    onLongPress: () => _handleVersionLongPress(context),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(

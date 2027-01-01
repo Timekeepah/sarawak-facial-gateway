@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/app.dart';
 import 'package:sfg_mobile/app/app_dependencies.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
+import 'package:sfg_mobile/app/config/server_address_store.dart';
 import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/fake_auth_repository.dart';
 import 'package:sfg_mobile/features/dashboard/data/fake_dashboard_repository.dart';
@@ -14,7 +15,9 @@ import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_contro
 import 'package:sfg_mobile/features/kiosks/data/fake_kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/location_service.dart';
 import 'package:sfg_mobile/features/notifications/data/fake_notification_repository.dart';
+import 'package:sfg_mobile/features/notifications/data/local_notification_service.dart';
 import 'package:sfg_mobile/features/profile/data/fake_profile_repository.dart';
+import 'package:sfg_mobile/features/profile/data/media_picker_service.dart';
 import 'package:sfg_mobile/features/receipts/data/fake_receipt_repository.dart';
 
 Uint8List _sampleJpeg() {
@@ -49,8 +52,11 @@ AppDependencies _buildDeps(AuthRepository authRepo) {
     kioskRepository: FakeKioskRepository(),
     locationService: FakeLocationService(),
     profileRepository: FakeProfileRepository(),
+    mediaPickerService: FakeMediaPickerService(),
     receiptRepository: FakeReceiptRepository(),
     notificationRepository: FakeNotificationRepository(),
+    localNotificationService: FakeLocalNotificationService(),
+    serverAddressStore: InMemoryServerAddressStore(),
   );
 }
 
