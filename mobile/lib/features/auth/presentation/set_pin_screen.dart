@@ -8,6 +8,7 @@ import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_state.dart';
+import 'package:sfg_mobile/features/auth/presentation/widgets/sfg_pin_dots.dart';
 
 /// Screen 7 (Set PIN): step 4 of 5, 6 dots, 62dp `#F3F4F6` keypad keys,
 /// two-step entry (enter PIN -> confirm PIN).
@@ -22,6 +23,7 @@ class _SetPinScreenState extends State<SetPinScreen> {
   String _firstPin = '';
   String _confirmPin = '';
   bool _confirming = false;
+  int _mismatchShakeToken = 0;
   String? _localError;
 
   String get _activePin => _confirming ? _confirmPin : _firstPin;
@@ -73,6 +75,7 @@ class _SetPinScreenState extends State<SetPinScreen> {
       setState(() {
         _localError = 'The PIN confirmation does not match.';
         _confirmPin = '';
+        _mismatchShakeToken++;
       });
       return;
     }
@@ -128,28 +131,10 @@ class _SetPinScreenState extends State<SetPinScreen> {
           ),
           const SizedBox(height: 24),
           // 6 PIN dots: filled = #C2410C, empty = 2.5 dp #6B7280 ring.
-          Row(
-            key: const Key('set_pin_dots'),
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < 6; i++) ...[
-                if (i > 0) const SizedBox(width: 14),
-                Container(
-                  width: 18,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i < activeLen ? AppColors.lintel : AppColors.paper,
-                    border: Border.all(
-                      color: i < activeLen
-                          ? AppColors.lintel
-                          : AppColors.grey500,
-                      width: 2.5,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+          SfgPinDots(
+            rowKey: const Key('set_pin_dots'),
+            length: activeLen,
+            shakeToken: _mismatchShakeToken,
           ),
           const SizedBox(height: 16),
           BlocBuilder<AuthBloc, AuthState>(
