@@ -1,0 +1,43 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sfg_mobile/features/notifications/data/notification_repository.dart';
+
+class NotificationsState extends Equatable {
+  const NotificationsState({
+    this.isLoading = false,
+    this.items = const [],
+    this.errorMessage,
+  });
+
+  final bool isLoading;
+  final List<AppNotification> items;
+  final String? errorMessage;
+
+  @override
+  List<Object?> get props => [isLoading, items, errorMessage];
+}
+
+class NotificationsCubit extends Cubit<NotificationsState> {
+  NotificationsCubit({required this._notificationRepository})
+    : super(const NotificationsState());
+
+  final NotificationRepository _notificationRepository;
+
+  Future<void> loadNotifications() async {
+    emit(const NotificationsState(isLoading: true));
+    try {
+      final items = await _notificationRepository.listNotifications();
+      emit(NotificationsState(items: items));
+    } catch (_) {
+      emit(
+        const NotificationsState(errorMessage: 'Unable to load notifications.'),
+      );
+    }
+  }
+
+  Future<void> markAsRead(String id) async {
+    await _notificationRepository.markAsRead(id);
+    final items = await _notificationRepository.listNotifications();
+    emit(NotificationsState(items: items));
+  }
+}
