@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -87,6 +88,25 @@ def decode_frame(image_bytes: bytes, content_type: str | None, *, max_upload_byt
     return frame
 
 
+def classify_pose(landmarks: Any) -> str:
+    """Provisional pose bands, measured along the eye line of an unmirrored frame."""
+    points = np.asarray(landmarks, dtype=float)
+    if points.shape != (5, 2) or not np.isfinite(points).all():
+        return "unknown"
+    right_eye, left_eye, nose, right_mouth, left_mouth = points
+    axis = left_eye - right_eye
+    span_squared = axis @ axis
+    if axis[0] <= 0 or (left_mouth - right_mouth) @ axis <= 0:
+        return "unknown"
+    centre = (right_eye + left_eye + right_mouth + left_mouth) / 4
+    offset = (nose - centre) @ axis / span_squared
+    if abs(offset) <= 0.06:
+        return "front"
+    if abs(offset) >= 0.12:
+        return "right" if offset < 0 else "left"
+    return "unknown"
+
+
 @dataclass(frozen=True, repr=False)
 class CoreCaptureVerdict:
     """Protected capture result; the template is absent from every safe view."""
@@ -95,6 +115,7 @@ class CoreCaptureVerdict:
     liveness_status: LivenessStatus | None
     diagnostic_code: str | None
     _template: Any | None = None
+    detected_pose: str | None = None
 
     @property
     def template_generated(self) -> bool:
@@ -133,6 +154,10 @@ class CoreCVBiometricEngine:
     """Runs the pinned YuNet -> Silent Face PAD -> SFace pipeline in process."""
 
     def __init__(self, *, pipeline: Any, max_upload_bytes: int, fingerprint_id: str | None = None) -> None:
+        # Directly injected scripted pipelines may omit detection. from_package
+        # requires the detector for every server-loaded engine.
+        self._pose_detector = getattr(pipeline, "detector", None)
+        self._inference_lock = threading.Lock()
         self._pipeline = pipeline
         self._max_upload_bytes = max_upload_bytes
         self._fingerprint_id = fingerprint_id
@@ -159,6 +184,9 @@ class CoreCVBiometricEngine:
         except Exception as exc:
             LOGGER.warning("biometric_core stage=load code=CORECV_LOAD_FAILED detail=%s", type(exc).__name__)
             raise CoreCVUnavailable("CORECV_LOAD_FAILED") from None
+        detector = getattr(registration.biometric, "detector", None)
+        if not callable(getattr(detector, "detect", None)):
+            raise CoreCVUnavailable("CORECV_DETECTOR_MISSING")
         fingerprint = None
         try:
             fingerprint = registration.biometric.sface.fingerprint.fingerprint_id()
@@ -169,6 +197,10 @@ class CoreCVBiometricEngine:
             max_upload_bytes=max_upload_bytes,
             fingerprint_id=fingerprint,
         )
+
+    @property
+    def requires_pose(self) -> bool:
+        return self._pose_detector is not None
 
     @property
     def fingerprint_id(self) -> str | None:
@@ -189,8 +221,15 @@ class CoreCVBiometricEngine:
         """Decode one capture, run the frozen core, and release the frame."""
 
         frame = decode_frame(image_bytes, content_type, max_upload_bytes=self._max_upload_bytes)
+        pose = None
         try:
-            result = self._pipeline.process_frame(frame)
+            # The frozen pipeline hides landmarks. Reuse its loaded YuNet on the
+            # same decoded frame while holding the mutable detector input size stable.
+            with self._inference_lock:
+                result = self._pipeline.process_frame(frame)
+                if self.requires_pose and getattr(result, "template", None) is not None:
+                    detection = self._pose_detector.detect(frame)
+                    pose = classify_pose(getattr(detection.face, "landmarks", None))
         except Exception as exc:
             LOGGER.warning("biometric_core stage=pipeline code=CORE_RUNTIME_FAILURE detail=%s", type(exc).__name__)
             return CoreCaptureVerdict(CaptureStatus.INVALID, None, "CORE_RUNTIME_FAILURE")
@@ -205,7 +244,7 @@ class CoreCVBiometricEngine:
 
         if capture_status is not CaptureStatus.READY or liveness_status is not LivenessStatus.LIVE:
             template = None
-        return CoreCaptureVerdict(capture_status, liveness_status, diagnostic_code, template)
+        return CoreCaptureVerdict(capture_status, liveness_status, diagnostic_code, template, pose)
 
     def deserialize_protected_template(self, payload_base64: str, fingerprint_id: str) -> Any:
         """Restore a protected template through the frozen mother's serializer."""

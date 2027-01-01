@@ -1,5 +1,6 @@
-"""Real ASGI routes and pinned models. Only the outbound Supabase HTTP boundary is fake."""
+"""Real ASGI routes and pinned models. Local Supabase. Positive turn tests explicitly script pose."""
 
+import asyncio
 import base64
 import json
 import logging
@@ -32,10 +33,6 @@ def portrait(width):
     return cv2.imread(str(HERO / f"face-{width}.webp"))
 
 
-class UnsafeCapture(AssertionError):
-    """Only the known safety violation should count as an expected failure."""
-
-
 class LocalSupabase:
     """One consenting, active test profile. No network, credentials or real money."""
 
@@ -49,6 +46,7 @@ class LocalSupabase:
         self.sealed = []
         self.gallery_reads = 0
         self.pin_checks = 0
+        self.profile_reads = 0
 
     def handle(self, request):
         assert request.url.host == "local.invalid"
@@ -78,6 +76,7 @@ class LocalSupabase:
             self.sealed.extend(r["encrypted_payload"].encode() for r in self.rows)
             body = {"template_ids": [r["template_id"] for r in self.rows]}
         elif rpc == "profile_identity":
+            self.profile_reads += 1
             body = {"citizen_id": self.subject, "full_name": "Test Citizen", "ic_number": "0" * 12}
         elif rpc == "verify_pin":
             self.pin_checks += 1
@@ -117,7 +116,7 @@ class Flow:
             "next_step", "citizen_display_name", "subject_type", "masked_ic", "amount",
             "identity_confirmation_status", "pin_status", "authorization_status", "attempts_left",
             "verification_completed_at", "transaction_id", "reference", "merchant_name", "balance_after",
-            "error", "message",
+            "error", "message", "required_pose",
         }
         if not body.keys() <= allowed:
             pytest.fail("Unexpected response field", pytrace=False)
@@ -258,20 +257,77 @@ def test_expiry(flow):
     assert not flow.backend.charges
 
 
-@pytest.mark.xfail(strict=True, raises=UnsafeCapture, reason="Repository still accepted as live")
 def test_repository_still_must_not_enrol(flow):
-    result = flow.upload(flow.start(), jpeg(portrait(480)))
-    if result["liveness_status"] == "PAD_LIVE":
-        raise UnsafeCapture("Still received PAD_LIVE")
-    assert result["templates_accepted"] == 0
+    session = flow.start()
+    image = jpeg(portrait(480))
+    front = flow.upload(session, image)
+    assert front["positions_complete"] == ["front"]
+    print("front", front["liveness_status"], "accepted slots", front["templates_accepted"])
+    for pose in ("right", "left"):
+        denied = flow.upload(session, image, pose, status=422)
+        assert denied["error"] == "pose_mismatch"
+        print(pose, 422, denied["error"])
+    result = flow.complete(session, 422)
+    assert result["error"] == "insufficient_templates"
+    assert not flow.backend.rows
+    print("complete", 422, result["error"], "uploaded", len(flow.backend.rows))
 
 
-def test_one_process_round_trip_and_pin_gate(flow):
-    # Characterize the observed false acceptance separately from the safety requirement.
-    # This is the same static input in every slot, never evidence of live poses.
+def seed_gallery(flow):
+    """Make one eligible gallery entry from the real front alone to isolate payment."""
+    from api.services.template_sealer import seal_template_bundle
+    from api.services.template_store import load_or_create_key
+
+    state = flow.client.app.state
+    session = flow.start()
+    flow.upload(session, jpeg(portrait(480)))
+    [record] = state.template_store.read_session_staged_templates(session["session_id"], flow.backend.subject)
+    bundle = seal_template_bundle(
+        citizen_id=flow.backend.subject, pose="front", payload_base64=record.payload_base64,
+        fingerprint_id=record.fingerprint_id, key=load_or_create_key(state.settings.biometric_key_file),
+    )
+    flow.backend.rows = [dict(
+        template_id=str(uuid4()), generation_id=str(uuid4()), citizen_id=flow.backend.subject,
+        capture_pose="front", encrypted_payload=bundle.encrypted_payload, nonce=bundle.nonce,
+        encryption_version=bundle.encryption_version,
+        compatibility_fingerprint={"fingerprint": record.fingerprint_id},
+    )]
+
+
+def test_same_still_cannot_reveal_identity_or_reach_pin(flow):
+    seed_gallery(flow)
+    pay = flow.start(True)
+    image = jpeg(portrait(480))
+    challenge = flow.upload(pay, image, None)
+    assert set(challenge) == {"required_pose"}
+    assert challenge["required_pose"] in ("right", "left")
+    flow.post("/pay/identity/confirm", json=dict(pay, confirmed=True), status=409)
+    assert flow.upload(pay, image, None, status=422)["error"] == "pose_mismatch"
+    flow.pin(pay, flow.backend.pin, 409)
+    assert not flow.backend.profile_reads and not flow.backend.pin_checks and not flow.backend.charges
+
+
+def test_five_point_direction_and_invalid_geometry():
+    from api.services.biometric_core import classify_pose
+
+    for x, expected in [(50, "front"), (30, "right"), (70, "left"), (59, "unknown")]:
+        points = np.array([[0, 0], [100, 0], [x, 45], [20, 80], [80, 80]], dtype=float)
+        assert classify_pose(points) == expected
+        assert classify_pose(points @ [[.8, .6], [-.6, .8]] * 3 + 42) == expected
+    for bad in [None, np.zeros((4, 2)), np.zeros((5, 2)), np.full((5, 2), np.nan)]:
+        assert classify_pose(bad) == "unknown"
+
+
+def test_one_process_round_trip_and_pin_gate(flow, monkeypatch):
+    # Script ONLY pose to exercise success without claiming a human turned.
+    from api.services import biometric_core
+
+    pose_reading = "front"
+    monkeypatch.setattr(biometric_core, "classify_pose", lambda points: pose_reading)
     image = jpeg(portrait(480))
     session = flow.start()
     for pose, count in [("front", 1), ("front", 1), ("right", 2), ("left", 3)]:
+        pose_reading = pose
         capture = flow.upload(session, image, pose)
         assert capture["templates_accepted"] == count
         if count == 1:
@@ -283,7 +339,12 @@ def test_one_process_round_trip_and_pin_gate(flow):
         backend.subject)) == 3
 
     def propose_and_accept():
+        nonlocal pose_reading
+        pose_reading = "front"
         pay = flow.start(True)
+        challenge = flow.upload(pay, image, None)
+        assert set(challenge) == {"required_pose"}
+        pose_reading = challenge["required_pose"]
         result = flow.upload(pay, image, None)
         assert result["match_status"] == "MATCH_CONFIRMED"
         assert result["identity_confirmation_status"] == "IDENTITY_CONFIRMATION_REQUIRED"
@@ -306,27 +367,49 @@ def test_one_process_round_trip_and_pin_gate(flow):
     assert flow.pin(fresh, backend.pin, 200) == receipt
     assert backend.charges == [f"pay:{fresh['session_id']}"]
     assert backend.balance == Decimal("47.50")
-    assert backend.gallery_reads == 2 and backend.pin_checks == 4
+    assert backend.gallery_reads == 4 and backend.pin_checks == 4
     # Local active SQLite records alone must never become a payment gallery.
+    pose_reading = "front"
     backend.rows.clear()
     missing = flow.upload(flow.start(True), image, None, status=404)
     assert missing["match_status"] == "NO_MATCH"
     assert len(backend.charges) == 1
     assert not flow.spills
-    print("Static input | poses 1,1,2,3 | MATCH_CONFIRMED | PIN 401,401,423 | locked charges 0")
+    print("Scripted pose | slots 1,1,2,3 | MATCH_CONFIRMED | PIN 401,401,423 | locked charges 0")
     print("Fresh session | AUTHORIZATION_GRANTED | charges after retry", len(backend.charges),
           "| empty gallery", missing["match_status"])
 
 
 @pytest.mark.parametrize("pay", [False, True], ids=["capture", "identify"])
-@pytest.mark.xfail(strict=True, raises=UnsafeCapture, reason="Multipart parser spills a valid upload")
 def test_no_temporary_image_file(flow, pay):
     image = jpeg(np.random.default_rng(7).integers(0, 256, (1200, 1600, 3), dtype=np.uint8))
     assert 1024**2 < len(image) < LIMIT
-    result = flow.upload(flow.start(pay), image, None if pay else "front")
-    assert result["capture_status"] == "NO_FACE"
-    if flow.spills:
-        raise UnsafeCapture(f"Temporary image file sizes in bytes: {flow.spills}")
+    denied = flow.upload(flow.start(pay), image, None if pay else "front", status=413)
+    assert denied["error"] == "invalid_capture"
+    assert not flow.spills
+
+
+@pytest.mark.parametrize("path", ["/biometric/capture", "/pay/identify"])
+def test_chunked_upload_never_reaches_disk_even_without_auth(flow, path):
+    body = (b'--bound\r\nContent-Disposition: form-data; name="frame"; filename="a.jpg"\r\n'
+            b'Content-Type: image/jpeg\r\n\r\n' + b'x' * (1024**2 + 1) + b'\r\n--bound--\r\n')
+    # TestClient joins chunks. ASGITransport delivers one receive event per yield.
+    async def chunks():
+        for i in range(0, len(body), 65536):
+            yield body[i:i+65536]
+
+    async def upload():
+        transport = httpx.ASGITransport(app=flow.client.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            request = client.build_request(
+                "POST", path, content=chunks(), headers={"Content-Type": "multipart/form-data; boundary=bound"}
+            )
+            assert "content-length" not in request.headers
+            return await client.send(request)
+
+    response = asyncio.run(upload())
+    assert response.status_code == 413
+    assert not flow.spills
 
 
 @pytest.mark.parametrize("missing", ["supabase_url", "supabase_publishable_key", "supabase_backend_secret"])
@@ -368,3 +451,46 @@ def test_missing_models_disable_real_routes(tmp_path, name, monkeypatch):
         assert flow.post("/biometric/session", json={}, status=503)["error"] == "models_unavailable"
         result = flow.upload(flow.start(True), jpeg(portrait(360)), None, status=503)
         assert result["error"] == "real_kiosk_unavailable"
+
+
+def test_indeterminate_pose_cannot_skip_challenge(flow, monkeypatch):
+    from api.services import biometric_core
+
+    seed_gallery(flow)
+    monkeypatch.setattr(biometric_core, "classify_pose", lambda _: None)
+    image = jpeg(portrait(480))
+    assert flow.upload(flow.start(), image, status=422)["error"] == "pose_mismatch"
+    assert flow.upload(flow.start(True), image, None, status=422)["error"] == "pose_mismatch"
+    assert not flow.backend.profile_reads
+
+
+def test_mixed_enrolment_cannot_publish(flow, monkeypatch):
+    from api.services import biometric_core
+    from api.tests.test_face_identification import template
+
+    session = flow.start()
+    for pose in ("front", "right", "left"):
+        monkeypatch.setattr(biometric_core, "classify_pose", lambda _, p=pose: p)
+        flow.upload(session, jpeg(portrait(480)), pose)
+    # Substitute a synthetic nonmatching side at the trusted staging boundary.
+    state = flow.client.app.state
+    payload, fingerprint = biometric_core.seal_template(template(0))
+    state.template_store.stage_template(session["session_id"], flow.backend.subject, "left", payload, fingerprint)
+    assert flow.complete(session, 422)["error"] == "identity_not_confirmed"
+    assert not flow.backend.rows
+
+
+def test_challenge_is_bound_to_one_payment_and_identity(flow, monkeypatch):
+    from api.services import biometric_core
+
+    seed_gallery(flow)
+    image = jpeg(portrait(480))
+    pay = flow.start(True)
+    direction = flow.upload(pay, image, None)["required_pose"]
+    monkeypatch.setattr(biometric_core, "classify_pose", lambda _: direction)
+    assert flow.upload(flow.start(True), image, None, status=422)["error"] == "pose_mismatch"
+    identifier = flow.client.app.state.face_identification
+    identify = identifier.identify
+    monkeypatch.setattr(identifier, "identify", lambda *args: replace(identify(*args), citizen_id=str(uuid4())))
+    assert flow.upload(pay, image, None, status=403)["error"] == "identity_not_confirmed"
+    assert not flow.backend.profile_reads and not flow.backend.charges

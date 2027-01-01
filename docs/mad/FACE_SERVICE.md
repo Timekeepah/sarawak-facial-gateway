@@ -1,12 +1,27 @@
 # SFG face service for the 6 January demo
 
-**Partly works.** One FastAPI process enrolled three labelled captures, uploaded sealed templates, retrieved the front template, matched it and required a confirmed identity and PIN. The test used the pinned models and a local HTTP stand-in for Supabase. Clearing the stand-in gallery produced `NO_MATCH` even with three active SQLite records.
+**For Alep's review only.** The repository still that completed registration on `mad/face-service` cannot complete it here. It still gets `PAD_LIVE` on the front capture. Reusing it for either side fails. Payment now requires two matches and a server-selected turn before revealing a masked profile. This breaks the previous single-frame client flow. Keep the demo local with test data until independent review and a consenting phone trial.
 
-**Keep the demo synthetic and local.** A repository still passed liveness and filled all three pose slots. Both upload routes also wrote a valid JPEG to a temporary file. Do not use personal images, real accounts or real money for this rehearsal. No live camera, Flutter device, hosted service, database transaction or recognition accuracy was verified.
+## Proposed decision
+
+Approve a **trial** of the following changes on `mad/face-liveness-fix`. Defer merging until the app implements the second capture and the team verifies usability on target devices.
+
+- Registration checks each requested pose against the image before staging it. Both side templates must also match the front with the existing SFace policy before anything is uploaded. Repeating an accepted pose replaces its slot.
+- Payment uses a front capture, then a randomly chosen left or right turn. Both must independently pass the original detector, passive liveness and gallery match for the same subject, in the same session. Only the direction and first matched subject are needed between frames. The identity confirmation and PIN gates remain mandatory.
+- Both real face upload endpoints count incoming bytes before handing each chunk to the multipart parser. The entire multipart body is limited to 1,048,576 bytes, including fields and boundaries. Exceeding this returns 413 `invalid_capture`, even without Content-Length. The original 5 MiB setting cannot raise this cap.
+- No model, existing threshold, database migration or frozen core change. The API runs the same loaded detector again only on a template-producing frame because the frozen pipeline does not return landmarks. A lock protects shared detector state during both passes. Measure latency on the demo laptop.
+
+### How much can five points prove?
+
+The [API adapter](../../platform/sfg/api/services/biometric_core.py) projects the nose's displacement from the mean of the two eyes and two mouth corners onto the eye line, divided by eye spacing. In an upright, unmirrored photo, negative means the subject's right. This avoids treating uniform resizing, translation or ordinary in-plane roll as a head turn.
+
+For the repository portrait at 280, 360 and 480 pixels wide, JPEG qualities 70, 80, 85, 90, 92, 95 and 100 gave **21 detections spanning −0.002 to +0.030 eye spacings**. The problem JPEG measured +0.012. These are variants of one still. There were zero labelled human turns. The proposed pose bands are new, provisional geometry rules. The centre band is ±0.06, side bands begin at ±0.12, and the gap asks for a retry. No angle or fairness calibration can be inferred from this sample.
+
+A repeated identical frame cannot occupy all three bands. The signal cannot prove depth, continuous motion or freshness. A video on another phone, selected stills, a bent or tilted print, perspective distortion or synthetic frames could still pass. Natural facial asymmetry, lighting, camera mirroring and limited neck movement could cause refusals. A random two-way prompt gives only two possible responses. For stronger assurance, evaluate a short randomized movement sequence with tracking and depth where supported, plus an accessible assisted alternative. Gather consented live and replay results across target devices before choosing a production policy.
 
 ## Start here
 
-Use the `mad/face-service` checkout based on `main_MAD`. From the repository root, open PowerShell and enter `cd platform/sfg`. Run the remaining commands there. Use a clean shell with no Supabase variables and no `api/.env` file. The API automatically reads that file. Do not put credentials in the checkout.
+Use `mad/face-liveness-fix`, based on `mad/face-service` at `8f2f33d`. Rebuild any older image. From the repository root, open PowerShell and enter `cd platform/sfg`. Run the remaining commands there. Use a clean shell with no Supabase variables and no `api/.env` file. The API automatically reads that file. Do not put credentials in the checkout.
 
 ### Windows laptop
 
@@ -61,45 +76,43 @@ The commands above start a model-ready API. The three `unconfigured` fields mean
 
 ## Offline rehearsal and evidence
 
-Run from `platform/sfg` with the models and dependencies installed. No running server is required. The [test file](../../platform/sfg/api/tests/test_mad_face_service.py) starts the real app in process, intercepts outbound HTTP at the transport, and supplies a disposable eligible profile, PIN verifier, generation store and wallet. It does not install a fake backend in the running service.
+Run from `platform/sfg` with dependencies and models installed. The [tests](../../platform/sfg/api/tests/test_mad_face_service.py) start the real API and intercept only outbound Supabase transport for the still replay checks. They supply an eligible test profile and local wallet. No running service or secrets are needed. Use `.venv-main/bin/python` on Linux.
 
 ```powershell
-.\.venv-main\Scripts\python.exe -m pytest -q -s api/tests/test_mad_face_service.py -k one_process
-.\.venv-main\Scripts\python.exe -m pytest -q api/tests/test_mad_face_service.py -rx --show-capture=no
-.\.venv-main\Scripts\python.exe -m pytest -q api/tests/test_mad_face_service.py --runxfail --tb=short --show-capture=no
+.\.venv-main\Scripts\python.exe -m pytest -q -s api/tests/test_mad_face_service.py -k "repository_still or same_still or temporary or chunked"
+.\.venv-main\Scripts\python.exe -m pytest -q api/tests/test_mad_face_service.py --tb=short --show-capture=no
 ```
 
-On Linux use `.venv-main/bin/python`. The last command **should exit 1 on this revision**. Strict expected failures only cover the specific unsafe outcomes. An unexpected pass forces review. The round-trip test deliberately characterizes the current false acceptance and will also need a new input once the defect is fixed.
-
-Selected output from the rehearsal and unmasked failures follows.
+The first eight new or revised checks failed on the original API before implementation. A second test pass caught missing pose data and mixed identities. Selected output after the fix follows.
 
 ```text
-Static input | poses 1,1,2,3 | MATCH_CONFIRMED | PIN 401,401,423 | locked charges 0
-Fresh session | AUTHORIZATION_GRANTED | charges after retry 1 | empty gallery NO_MATCH
+front PAD_LIVE accepted slots 1
+right 422 pose_mismatch
+left 422 pose_mismatch
+complete 422 insufficient_templates uploaded 0
+6 passed, 20 deselected, 1 warning in 5.96s
 
-E   api.tests.test_mad_face_service.UnsafeCapture: Still received PAD_LIVE
-E   api.tests.test_mad_face_service.UnsafeCapture: Temporary image file sizes in bytes: [1863269]
-E   api.tests.test_mad_face_service.UnsafeCapture: Temporary image file sizes in bytes: [1863269]
-FAILED api/tests/test_mad_face_service.py::test_repository_still_must_not_enrol
-FAILED api/tests/test_mad_face_service.py::test_no_temporary_image_file[capture]
-FAILED api/tests/test_mad_face_service.py::test_no_temporary_image_file[identify]
-3 failed, 16 passed, 1 warning in 15.68s
+26 passed, 1 warning in 23.15s
 ```
 
-The Docker test run with `--network none` and read-only mounts for the models, API tests and repository hero assets ended with `16 passed, 3 xfailed, 1 warning in 23.39s`. Cloud needed its session CA mounted as a BuildKit secret for pip during the build. No CA was added to the image. The Windows command was checked via its Linux equivalent. Windows and Android were not available here.
+The rebuilt container with networking disabled also ended with `26 passed, 1 warning in 25.46s`.
+
+The positive registration and payment test **scripts the pose reading** while still exercising the real model pipeline, sealing, gallery, matching and authorization. The payment replay test seeds one eligible gallery entry from a front capture and uses genuine pose readings. No test shows that a real person's turn passes. The Windows startup command was checked via its Linux equivalent. Cloud needed a session CA mounted as a build secret for pip. Windows and Android hardware were unavailable.
 
 | Check | Observed result |
 | --- | --- |
 | Blank and two faces on both routes | 200 `NO_FACE` and 200 `MULTIPLE_FACES`. No gallery lookup. |
 | WebP and WebP declared as JPEG | 415 `invalid_media_type` and 422 `invalid_capture` on both routes. |
-| 5,242,881 bytes | 413 `invalid_capture` on both routes. The size check runs after multipart parsing. |
+| 5,242,881 bytes | 413 `invalid_capture` on both routes. The request limit applies before a chunk can cross the spool boundary. |
 | 4000 × 3000 blank JPEG and 5000 × 4001 blank JPEG | 200 `NO_FACE` and 422 `invalid_capture`. The pixel cap is checked after decoding. |
 | Upright and EXIF orientation 6 JPEG from the 360-wide repository still | Decoded pixels matched the expected rotation. Face detected, liveness refused, zero staged. Completion 422, payment 403 `liveness_rejected`. |
-| 480-wide repository still | Received `PAD_LIVE`. Repeating front replaced it, kept the count at one and completion returned 422. The same bytes labelled right and left completed the generation. Pose labels provide no proof of head movement. |
+| 480-wide repository still | Front accepted. Both sides returned 422. Completion refused. The matched payment front returned only a direction, then the repeated still returned 422. Zero profile reads, PIN checks or charges. |
+| Scripted positive poses | Counts 1, 1, 2, 3. Both sides matched front. Three sealed templates uploaded. Removing the backend gallery produced `NO_MATCH` despite three local records. |
+| Invalid or substituted captures | Indeterminate pose refused. A synthetic nonmatching side blocked upload. A different second payment subject failed the session. |
 | Forced expiry | Capture 404 `session_not_found`. Identify 410 `session_expired`. |
 | PIN before Yes, then wrong PINs | 409 before Yes. After Yes, 401 twice then 423 `pin_locked`. Zero charge calls and unchanged balance. Correct PIN on the failed session returned 409. The lock is per session. |
 | Fresh match, Yes and correct PIN | One local charge for the matched profile. Retrying returned the same receipt with no second charge. |
-| Logs, answers and local storage | No image, template or score observed in the inspected INFO logs or API responses. Small round-trip images stayed in memory. Both routes spilled a larger upload to a temporary file. |
+| Logs, answers and local storage | No image, template or score observed in the inspected INFO logs or API responses. Small round-trip images stayed in memory. Both routes rejected the previous 1,863,269-byte JPEG and a chunked oversized form without temporary-file rollover. |
 
 The test checks response fields, bodies, headers and captured logs against input bytes, encoded images, template payloads, long encoded strings and score-related names. It scans test runtime files for exact image bytes and watches multipart rollover using the underlying file descriptor. It does not cover reverse proxies, device storage, external logs, crash dumps, or every possible encoding. The SQLite store intentionally persists encrypted templates. Expiry prunes the in-memory session without deleting its staged SQLite rows.
 
@@ -116,14 +129,7 @@ The base was `origin/main_MAD` at `29cf0b3`. The initial API and top-level core 
 | From kiosk/web, `npm test` | 12 | 12 |
 | **Original passes** | **252** | **252** |
 
-To isolate the old API tests add `--ignore=api/tests/test_mad_face_service.py`. The FastAPI warning concerns Starlette TestClient's HTTPX deprecation. The extra 19 checks give **268 passes and 3 known failures** overall. The final combined command from `platform/sfg` was `.venv-main/bin/python -m pytest -q api/tests ../../biometric-core/tests --show-capture=no --tb=short -rx`. Its last lines were
-
-```text
-XFAIL api/tests/test_mad_face_service.py::test_repository_still_must_not_enrol - Repository still accepted as live
-XFAIL api/tests/test_mad_face_service.py::test_no_temporary_image_file[capture] - Multipart parser spills a valid upload
-XFAIL api/tests/test_mad_face_service.py::test_no_temporary_image_file[identify] - Multipart parser spills a valid upload
-212 passed, 3 xfailed, 1 warning in 30.72s
-```
+To isolate the old API tests add `--ignore=api/tests/test_mad_face_service.py`. The FastAPI warning concerns Starlette TestClient's HTTPX deprecation. The 26 face-service tests give **278 passes overall** with no expected failures.
 
 ## What the service needs
 
@@ -159,12 +165,10 @@ The local stand-in handles Auth `/auth/v1/user` and the RPCs `sfg_backend_replac
 
 1. Set the server address in the Flutter build settings. For a disposable health check, bind native Uvicorn to `0.0.0.0` or publish Docker with `-p 8765:8765`. Use the laptop's Wi-Fi IPv4 from `ipconfig` in `http://<laptop-ip>:8765/health`. Use the same private network, disable client isolation and allow inbound TCP 8765 only from the test device on the private firewall profile. Phone localhost is the phone. Restore loopback binding afterwards.
 2. Android needs Internet and camera permissions and a runtime camera grant. Modern Android apps targeting API 28+ block plain HTTP by default. Prefer a trusted HTTPS endpoint with a certificate matching the host. Restrict any cleartext exception to a debug build and a non-sensitive health check. Never transmit faces, bearer tokens, kiosk credentials or PINs over cleartext.
-3. Send one upright, unmirrored JPEG per multipart `frame`, declared `image/jpeg`. Start around 960 pixels on the long side and quality 85–90. Normalize rotation once, strip metadata and check the encoded size is **under 1 MiB** before sending. PNG is accepted. Convert HEIC and WebP. The 5 MiB limit and 20,000,000 decoded pixel limit are rejection ceilings. Client resizing cannot enforce server privacy.
-4. With a bearer, POST JSON `{}` to `/biometric/session`. Send `session_id`, `nonce`, `pose` and `frame` to `/biometric/capture` for each requested position. Check liveness and `positions_complete` even on HTTP 200. Complete with JSON containing only `session_id` at `/biometric/complete`. Follow `next_step` for PIN and activation.
-5. On the trusted payment path send `X-Kiosk-Key` on every call. POST `kiosk_id` (`SFG-KIOSK-001`) and decimal `amount` to `/pay/session`. POST multipart `session_id`, `nonce` and `frame` to `/pay/identify`. Show the masked identity and amount. POST both session fields and Boolean `confirmed` to `/pay/identity/confirm`. Only after Yes send both fields and the six-digit PIN string to `/pay/confirm`. A device-safe way for Flutter to invoke this trusted path still needs agreement.
+3. Send one upright, unmirrored JPEG per multipart `frame`, declared `image/jpeg`. Start around 960 pixels on the long side and quality 85–90. Normalize rotation once, strip metadata and target an encoded size of **900 KiB or less** before sending. PNG is accepted. Convert HEIC and WebP. The whole request must fit in 1 MiB. The decoded pixel limit is 20,000,000. Client resizing cannot enforce server privacy.
+4. With a bearer, POST JSON `{}` to `/biometric/session`. Send `session_id`, `nonce`, `pose` and `frame` to `/biometric/capture` for each requested position. Check liveness and `positions_complete` even on HTTP 200. On 422 `pose_mismatch`, repeat the prompt and recapture. Complete with JSON containing only `session_id` at `/biometric/complete`. Follow `next_step` for PIN and activation.
+5. On the trusted payment path send `X-Kiosk-Key` on every call. POST `kiosk_id` (`SFG-KIOSK-001`) and decimal `amount` to `/pay/session`. POST multipart `session_id`, `nonce` and `frame` to `/pay/identify`. Start facing forward. When HTTP 200 contains only `required_pose`, prompt the user to turn to their own indicated side. POST a fresh `frame` to the same endpoint with the same session and nonce. On 422 `pose_mismatch`, repeat the current prompt within the session and frame limits. Both frames count. Only after `MATCH_CONFIRMED` show the masked identity and amount. POST both session fields and Boolean `confirmed` to `/pay/identity/confirm`. Only after Yes send both fields and the six-digit PIN string to `/pay/confirm`. A device-safe way for Flutter to invoke this trusted path still needs agreement.
 
 ## Decisions before a live demo
 
-- **Temporary files.** The capture router's “nothing writes an image” claim misses Starlette multipart parsing before dependencies and handlers. Starlette 1.11.2 rolls files over after 1 MiB. The smallest conservative API change is a streaming ASGI body limit on both upload paths before form parsing. Reject requests over 1 MiB total with 413, including chunked bodies. This reduces the contract and includes multipart overhead. To preserve 5 MiB per file instead, bound total bytes before parsing and cap each file in memory before rollover. Validate both approaches with chunked and over-limit uploads. A handler-only length check is too late.
-- **Still accepted.** No threshold change or one-line route edit proves liveness. Rejecting exact duplicate bytes across poses would catch this repeated capture only. Agree on a server-verified fresh challenge and actual pose checks before relying on the result. No API, core or policy change was made.
 - **Human gate.** After privacy and transport approval, have a consenting tester use the target phone for distinct poses, finish activation, then use a fresh live capture and check the masked identity. Confirm Yes, wrong-PIN zero debit and one test-wallet debit on a fresh successful session. Check receipt retry against the local ledger. Repeat with a second consenting person and a replay control. Do not retain frames. Require an independent review before merging.
