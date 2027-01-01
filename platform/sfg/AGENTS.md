@@ -128,13 +128,12 @@ sfg/
 │   │   └── models/              Commit-pinned payloads; git-ignored, acquired on first run
 │   ├── config/                  v1.2 contract baseline and mother SHA-256 baseline
 │   └── tools/                   Model acquisition and verification tooling
+├── supabase/migrations/         Ordered PostgreSQL migrations
 ├── supabase/functions/          Registration Edge Function
 ├── kiosk/                       Static real-flow POC client; CoreCV runs in trusted FastAPI
 ├── scripts/run_dev.py           Cross-platform one-command launcher
 ├── scripts/verify_biometric.py  Frozen-core verification (replaces setup.cmd/verify.cmd)
 ├── run-sfg.cmd                  Windows launcher
-│   ├── sfg-prototype/           SFG Prototype.dc.html + its support.js runtime
-│   └── deprecated-docs/         SFG_AI_HANDOFF.md, IMPLEMENTATION_STATUS.md, early briefs
 ├── CHANGELOGS.md                Mandatory newest-first change history
 └── AGENTS.md                    This continuation guide
 ```
