@@ -3,10 +3,6 @@
 This repository contains the architecture v0.3 implementation and integrated
 development system: `web/`, `api/`, `db/`, `kiosk/`, and `scripts/`.
 
-The retired single-file UI prototype and superseded early documents are kept in
-`archive/`, clearly labeled. They are history only; do not use them to understand
-current behavior.
-
 The active profile is the payment/wallet prototype. It uses face matching to identify and the main account holder's six-digit PIN to authorize. It never maps payment success to `SERVICE_ACCESS_GRANTED`.
 
 ## Current implementation boundary
@@ -107,5 +103,3 @@ Give the next developer or coding agent all of the following together:
 3. This README.
 4. The package manager and commands above.
 5. Credentials only through approved local secret files or a secret manager; never through prompts, fixtures, documentation, screenshots, or Git.
-
-`archive/` holds superseded documents and the retired prototype; consult it only for historical design intent.
