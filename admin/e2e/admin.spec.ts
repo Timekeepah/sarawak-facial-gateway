@@ -287,7 +287,9 @@ test("A5 CSV matches filters on all pages, including both boundary dates", async
     expect(records).toHaveLength(count);
     return records;
   }
-  await csv(451);
+  const all = await csv(451);
+  await expect(page.locator("tbody tr").first()).toContainText("10:45 AM");
+  expect(all[0]).toContain("2027-01-01T10:45:00.000+08:00");
   await page.getByLabel("Filter by type").selectOption("purchase");
   await page.getByLabel("From", { exact: true }).fill("2027-01-01");
   await page.getByLabel("Through").fill("2027-01-03");

@@ -1,3 +1,4 @@
+import { kuchingTimestamp } from "./format";
 import { transactionTypes, type Payment } from "./data/types";
 
 function cell(value: string) {
@@ -11,12 +12,12 @@ export function transactionsCsv(rows: Payment[]) {
     p.reference,
     transactionTypes[p.type],
     p.kiosk,
-    p.timestamp,
+    kuchingTimestamp(p.timestamp),
     (p.sen / 100).toFixed(2),
     p.status,
   ]);
   return (
-    [["Reference", "Type", "Kiosk", "Timestamp (ISO 8601)", "Amount (MYR)", "Status"], ...data]
+    [["Reference", "Type", "Kiosk", "Timestamp (Kuching, ISO 8601)", "Amount (MYR)", "Status"], ...data]
       .map((row) => row.map(cell).join(","))
       .join("\r\n") + "\r\n"
   );

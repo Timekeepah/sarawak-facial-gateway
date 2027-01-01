@@ -10,3 +10,11 @@ export const dateLabel = (value: string, style: "short" | "medium" | "full" = "m
   });
 export const timeLabel = (value: string) =>
   new Date(value).toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" });
+
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: zone, hourCycle: "h23", hour: "2-digit", minute: "2-digit",
+  second: "2-digit", fractionalSecondDigits: 3,
+});
+
+export const kuchingTimestamp = (value: string) =>
+  dateKey(value) + "T" + clock.format(new Date(value)) + "+08:00";
