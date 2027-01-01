@@ -105,10 +105,7 @@ class AppDependencies {
       localDb: db,
     );
     final receiptRepo = CachingReceiptRepository(
-      remoteDataSource: SupabaseReceiptRemoteDataSource(
-        client: client,
-        kioskRepository: kioskRepo,
-      ),
+      remoteDataSource: SupabaseReceiptRemoteDataSource(client: client),
       localDb: db,
       currentUserIdProvider: () => client.auth.currentUser?.id,
     );

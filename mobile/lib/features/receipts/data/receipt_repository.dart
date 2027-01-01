@@ -16,6 +16,7 @@ class ReceiptRecord extends Equatable {
     this.merchantLocation,
     this.latitude,
     this.longitude,
+    this.authMethod,
   });
 
   factory ReceiptRecord.fromDbRow(Map<String, Object?> row) {
@@ -34,6 +35,7 @@ class ReceiptRecord extends Equatable {
       merchantLocation: row['merchant_location'] as String?,
       latitude: (row['latitude'] as num?)?.toDouble(),
       longitude: (row['longitude'] as num?)?.toDouble(),
+      authMethod: row['auth_method'] as String?,
       issuedAt:
           DateTime.tryParse(row['created_at'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
@@ -53,6 +55,7 @@ class ReceiptRecord extends Equatable {
   final String? merchantLocation;
   final double? latitude;
   final double? longitude;
+  final String? authMethod;
   final DateTime issuedAt;
   final bool isCachedOffline;
 
@@ -74,6 +77,7 @@ class ReceiptRecord extends Equatable {
       'merchant_location': merchantLocation,
       'latitude': latitude,
       'longitude': longitude,
+      'auth_method': authMethod,
       'created_at': issuedAt.toIso8601String(),
     };
   }
@@ -103,6 +107,7 @@ class ReceiptRecord extends Equatable {
     merchantLocation,
     latitude,
     longitude,
+    authMethod,
     issuedAt,
     isCachedOffline,
   ];

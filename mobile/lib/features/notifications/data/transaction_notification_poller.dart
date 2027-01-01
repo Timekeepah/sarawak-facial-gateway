@@ -52,6 +52,9 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
     _scheduleTimer(userId: userId);
   }
 
+  bool _isCompleted(ReceiptRecord item) =>
+      item.status.trim().toUpperCase() == 'COMPLETED';
+
   Future<void> _seedBaseline({String? userId}) async {
     if (_seeded) {
       return;
@@ -59,6 +62,9 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
     try {
       final result = await _receiptRepository.loadReceipts(userId: userId);
       for (final item in result.receipts) {
+        if (!_isCompleted(item)) {
+          continue;
+        }
         _seenIds.add(item.id);
         if (_lastSeenAt == null || item.issuedAt.isAfter(_lastSeenAt!)) {
           _lastSeenAt = item.issuedAt;
@@ -102,6 +108,9 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
       final ordered = [...result.receipts]
         ..sort((a, b) => a.issuedAt.compareTo(b.issuedAt));
       for (final item in ordered) {
+        if (!_isCompleted(item)) {
+          continue;
+        }
         if (_seenIds.contains(item.id)) {
           continue;
         }

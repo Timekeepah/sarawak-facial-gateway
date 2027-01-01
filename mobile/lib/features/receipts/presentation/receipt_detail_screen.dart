@@ -172,9 +172,7 @@ class ReceiptDetailScreen extends StatelessWidget {
                       const Divider(),
                       _DetailRow(
                         label: 'Method',
-                        value: receipt.type == 'topup'
-                            ? 'Top-up'
-                            : 'Face + PIN',
+                        value: _formatMethod(receipt),
                       ),
                       if (receipt.kioskId != null &&
                           receipt.kioskId!.isNotEmpty) ...[
@@ -197,6 +195,18 @@ class ReceiptDetailScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  static String _formatMethod(ReceiptRecord receipt) {
+    final raw = receipt.authMethod?.trim();
+    if (raw != null && raw.isNotEmpty) {
+      return switch (raw.toUpperCase()) {
+        'FACE_AND_PIN' || 'FACE_PIN' => 'Face + PIN',
+        'TOPUP' || 'TOP_UP' => 'Top-up',
+        _ => raw,
+      };
+    }
+    return receipt.type == 'topup' ? 'Top-up' : 'Face + PIN';
   }
 }
 

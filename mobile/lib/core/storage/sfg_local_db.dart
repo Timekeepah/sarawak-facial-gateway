@@ -9,7 +9,7 @@ class SfgLocalDb {
   SfgLocalDb({this._databaseFactory, this._databasePath});
 
   static const String dbName = 'sfg_receipts.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   final DatabaseFactory? _databaseFactory;
   final String? _databasePath;
@@ -38,6 +38,11 @@ class SfgLocalDb {
           if (oldVersion < 2) {
             await _createV2Tables(db);
           }
+          if (oldVersion < 3) {
+            await db.execute(
+              'ALTER TABLE receipts ADD COLUMN auth_method TEXT',
+            );
+          }
         },
       ),
     );
@@ -60,6 +65,7 @@ class SfgLocalDb {
         merchant_location TEXT,
         latitude REAL,
         longitude REAL,
+        auth_method TEXT,
         created_at TEXT NOT NULL
       )
     ''');

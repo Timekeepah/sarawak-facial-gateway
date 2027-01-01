@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/app.dart';
 import 'package:sfg_mobile/app/app_dependencies.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
+import 'package:sfg_mobile/features/auth/data/secure_supabase_local_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -13,6 +14,9 @@ Future<void> main() async {
     await Supabase.initialize(
       url: config.supabaseUrl,
       publishableKey: config.supabasePublishableKey,
+      authOptions: const FlutterAuthClientOptions(
+        localStorage: SecureSupabaseLocalStorage(),
+      ),
     );
     dependencies = AppDependencies.live(config);
   } else {
