@@ -63,6 +63,9 @@ class ReceiptsCubit extends Cubit<ReceiptsState> {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
       final result = await _receiptRepository.loadReceipts(userId: userId);
+      if (isClosed) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -72,6 +75,9 @@ class ReceiptsCubit extends Cubit<ReceiptsState> {
         ),
       );
     } catch (_) {
+      if (isClosed) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,
@@ -86,4 +92,8 @@ class ReceiptsCubit extends Cubit<ReceiptsState> {
   }
 
   Future<void> syncReceipts({String? userId}) => loadReceipts(userId: userId);
+
+  void clear() {
+    emit(const ReceiptsState());
+  }
 }

@@ -20,6 +20,7 @@ import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_contro
 import 'package:sfg_mobile/features/kiosks/bloc/kiosk_cubit.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 import 'package:sfg_mobile/features/notifications/bloc/notifications_cubit.dart';
+import 'package:sfg_mobile/features/notifications/data/notification_permission_service.dart';
 import 'package:sfg_mobile/features/notifications/data/notification_repository.dart';
 import 'package:sfg_mobile/features/notifications/data/transaction_notification_poller.dart';
 import 'package:sfg_mobile/features/profile/bloc/profile_cubit.dart';
@@ -35,29 +36,56 @@ class SfgApp extends StatefulWidget {
     this.cameraControllerFactory,
     this.mapTileProvider,
     this.enableNotificationPoller = false,
+    this.pollInterval = const Duration(seconds: 20),
   });
 
   final AppDependencies dependencies;
   final CameraCaptureController Function()? cameraControllerFactory;
   final TileProvider? mapTileProvider;
   final bool enableNotificationPoller;
+  final Duration pollInterval;
 
   @override
   State<SfgApp> createState() => _SfgAppState();
 }
 
-class _SfgAppState extends State<SfgApp> {
+class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
   late final AuthBloc _authBloc;
+  late final DashboardBloc _dashboardBloc;
+  late final KioskCubit _kioskCubit;
+  late final ProfileCubit _profileCubit;
+  late final ReceiptsCubit _receiptsCubit;
+  late final NotificationsCubit _notificationsCubit;
   late final AppRouter _appRouter;
+
   TransactionNotificationPoller? _poller;
   String? _pollerUserId;
-  StreamSubscription<AuthState>? _authPollerSubscription;
+  String? _activeContentUserId;
+  StreamSubscription<AuthState>? _authStateSubscription;
 
   @override
   void initState() {
     super.initState();
-    _authBloc = AuthBloc(authRepository: widget.dependencies.authRepository)
+    WidgetsBinding.instance.addObserver(this);
+
+    final deps = widget.dependencies;
+    _authBloc = AuthBloc(authRepository: deps.authRepository)
       ..add(const AuthSessionRequested());
+    _dashboardBloc = DashboardBloc(
+      dashboardRepository: deps.dashboardRepository,
+    )..add(const DashboardSubscriptionRequested());
+    _kioskCubit = KioskCubit(
+      kioskRepository: deps.kioskRepository,
+      locationService: deps.locationService,
+    )..loadKiosks();
+    _profileCubit = ProfileCubit(
+      profileRepository: deps.profileRepository,
+      mediaPickerService: deps.mediaPickerService,
+    );
+    _receiptsCubit = ReceiptsCubit(receiptRepository: deps.receiptRepository);
+    _notificationsCubit = NotificationsCubit(
+      notificationRepository: deps.notificationRepository,
+    );
     _appRouter = AppRouter(
       authBloc: _authBloc,
       cameraControllerFactory: widget.cameraControllerFactory,
@@ -66,8 +94,15 @@ class _SfgAppState extends State<SfgApp> {
 
     if (widget.enableNotificationPoller) {
       unawaited(_safeInitNotifications());
-      _authPollerSubscription = _authBloc.stream.listen(_syncPollerState);
-      _syncPollerState(_authBloc.state);
+    }
+    _authStateSubscription = _authBloc.stream.listen(_onAuthStateChanged);
+    _onAuthStateChanged(_authBloc.state);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _authBloc.state.isAuthenticated) {
+      _authBloc.add(const AuthProfileRefreshRequested());
     }
   }
 
@@ -79,37 +114,97 @@ class _SfgAppState extends State<SfgApp> {
     }
   }
 
-  void _syncPollerState(AuthState authState) {
-    if (!widget.enableNotificationPoller) {
+  void _onAuthStateChanged(AuthState authState) {
+    if (authState.status == AuthStatus.unknown ||
+        authState.status == AuthStatus.loading) {
       return;
     }
     final user = authState.user;
     if (authState.status == AuthStatus.authenticated &&
         user != null &&
         user.accountState == AccountState.active) {
-      if (_pollerUserId == user.id && _poller != null) {
-        return;
+      if (_activeContentUserId != user.id) {
+        final switchingUsers =
+            _activeContentUserId != null && _activeContentUserId != user.id;
+        _activeContentUserId = user.id;
+        _receiptsCubit.clear();
+        _notificationsCubit.clear();
+        _profileCubit.clear();
+        unawaited(_receiptsCubit.loadReceipts(userId: user.id));
+        unawaited(_notificationsCubit.loadNotifications(userId: user.id));
+        unawaited(_profileCubit.loadProfile(userId: user.id));
+        if (switchingUsers) {
+          _dashboardBloc.add(const DashboardRefreshRequested());
+        }
       }
-      _poller?.stop();
-      _pollerUserId = user.id;
-      final poller = TransactionNotificationPoller(
-        receiptRepository: widget.dependencies.receiptRepository,
-        notificationService: widget.dependencies.localNotificationService,
-      );
-      _poller = poller;
-      unawaited(poller.start(userId: user.id));
+      _startPollerIfEnabled(user.id);
     } else {
-      _poller?.stop();
-      _poller = null;
-      _pollerUserId = null;
+      _stopPoller();
+      if (!authState.isAuthenticated ||
+          user?.accountState == AccountState.suspended) {
+        _activeContentUserId = null;
+        _receiptsCubit.clear();
+        _notificationsCubit.clear();
+        _profileCubit.clear();
+      }
     }
+  }
+
+  void _startPollerIfEnabled(String userId) {
+    if (!widget.enableNotificationPoller) {
+      return;
+    }
+    if (_pollerUserId == userId && _poller != null && _poller!.isRunning) {
+      return;
+    }
+    _poller?.stop();
+    _pollerUserId = userId;
+    final poller = TransactionNotificationPoller(
+      receiptRepository: widget.dependencies.receiptRepository,
+      notificationService: widget.dependencies.localNotificationService,
+      notificationRepository: widget.dependencies.notificationRepository,
+      interval: widget.pollInterval,
+      onAlertRecorded: () {
+        if (mounted && _activeContentUserId == userId) {
+          unawaited(_notificationsCubit.loadNotifications(userId: userId));
+        }
+      },
+      onBeforePoll: () async {
+        final refreshed = await widget.dependencies.authRepository
+            .refreshUser();
+        if (refreshed == null) {
+          if (mounted) {
+            _authBloc.add(const AuthSessionChanged(null));
+          }
+          return false;
+        }
+        if (refreshed != _authBloc.state.user && mounted) {
+          _authBloc.add(AuthSessionChanged(refreshed));
+        }
+        return refreshed.accountState == AccountState.active;
+      },
+    );
+    _poller = poller;
+    unawaited(poller.start(userId: userId));
+  }
+
+  void _stopPoller() {
+    _poller?.stop();
+    _poller = null;
+    _pollerUserId = null;
   }
 
   @override
   void dispose() {
-    unawaited(_authPollerSubscription?.cancel());
-    _poller?.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_authStateSubscription?.cancel());
+    _stopPoller();
     _appRouter.dispose();
+    unawaited(_dashboardBloc.close());
+    unawaited(_kioskCubit.close());
+    unawaited(_profileCubit.close());
+    unawaited(_receiptsCubit.close());
+    unawaited(_notificationsCubit.close());
     unawaited(_authBloc.close());
     super.dispose();
   }
@@ -143,37 +238,18 @@ class _SfgAppState extends State<SfgApp> {
         RepositoryProvider<NotificationRepository>.value(
           value: deps.notificationRepository,
         ),
+        RepositoryProvider<NotificationPermissionService>.value(
+          value: deps.notificationPermissionService,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>.value(value: _authBloc),
-          BlocProvider<DashboardBloc>(
-            create: (_) =>
-                DashboardBloc(dashboardRepository: deps.dashboardRepository)
-                  ..add(const DashboardSubscriptionRequested()),
-          ),
-          BlocProvider<KioskCubit>(
-            create: (_) => KioskCubit(
-              kioskRepository: deps.kioskRepository,
-              locationService: deps.locationService,
-            )..loadKiosks(),
-          ),
-          BlocProvider<ProfileCubit>(
-            create: (_) => ProfileCubit(
-              profileRepository: deps.profileRepository,
-              mediaPickerService: deps.mediaPickerService,
-            )..loadProfile(),
-          ),
-          BlocProvider<ReceiptsCubit>(
-            create: (_) =>
-                ReceiptsCubit(receiptRepository: deps.receiptRepository)
-                  ..loadReceipts(),
-          ),
-          BlocProvider<NotificationsCubit>(
-            create: (_) => NotificationsCubit(
-              notificationRepository: deps.notificationRepository,
-            )..loadNotifications(),
-          ),
+          BlocProvider<DashboardBloc>.value(value: _dashboardBloc),
+          BlocProvider<KioskCubit>.value(value: _kioskCubit),
+          BlocProvider<ProfileCubit>.value(value: _profileCubit),
+          BlocProvider<ReceiptsCubit>.value(value: _receiptsCubit),
+          BlocProvider<NotificationsCubit>.value(value: _notificationsCubit),
         ],
         child: MaterialApp.router(
           title: 'SFG Mobile',

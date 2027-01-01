@@ -69,6 +69,10 @@ final class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
 }
 
+final class AuthProfileRefreshRequested extends AuthEvent {
+  const AuthProfileRefreshRequested();
+}
+
 final class AuthSessionChanged extends AuthEvent {
   const AuthSessionChanged(this.user);
 

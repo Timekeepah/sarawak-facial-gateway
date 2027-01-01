@@ -9,7 +9,7 @@ class SfgLocalDb {
   SfgLocalDb({this._databaseFactory, this._databasePath});
 
   static const String dbName = 'sfg_receipts.db';
-  static const int dbVersion = 1;
+  static const int dbVersion = 2;
 
   final DatabaseFactory? _databaseFactory;
   final String? _databasePath;
@@ -29,44 +29,91 @@ class SfgLocalDb {
       path,
       options: OpenDatabaseOptions(
         version: dbVersion,
+        singleInstance: _databasePath != inMemoryDatabasePath,
         onCreate: (db, _) async {
-          await db.execute('''
-            CREATE TABLE receipts (
-              id TEXT PRIMARY KEY,
-              user_id TEXT NOT NULL,
-              reference TEXT NOT NULL,
-              type TEXT NOT NULL,
-              status TEXT NOT NULL,
-              amount REAL NOT NULL,
-              balance_after REAL NOT NULL,
-              merchant_name TEXT,
-              kiosk_id TEXT,
-              merchant_location TEXT,
-              latitude REAL,
-              longitude REAL,
-              created_at TEXT NOT NULL
-            )
-          ''');
-          await db.execute(
-            'CREATE INDEX idx_receipts_user_created '
-            'ON receipts(user_id, created_at DESC)',
-          );
-          await db.execute('''
-            CREATE TABLE kiosks_cache (
-              id TEXT PRIMARY KEY,
-              kiosk_name TEXT NOT NULL,
-              merchant_name TEXT NOT NULL,
-              merchant_location TEXT NOT NULL,
-              latitude REAL NOT NULL,
-              longitude REAL NOT NULL,
-              is_active INTEGER NOT NULL
-            )
-          ''');
+          await _createV1Tables(db);
+          await _createV2Tables(db);
+        },
+        onUpgrade: (db, oldVersion, _) async {
+          if (oldVersion < 2) {
+            await _createV2Tables(db);
+          }
         },
       ),
     );
     _database = opened;
     return opened;
+  }
+
+  Future<void> _createV1Tables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS receipts (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        reference TEXT NOT NULL,
+        type TEXT NOT NULL,
+        status TEXT NOT NULL,
+        amount REAL NOT NULL,
+        balance_after REAL NOT NULL,
+        merchant_name TEXT,
+        kiosk_id TEXT,
+        merchant_location TEXT,
+        latitude REAL,
+        longitude REAL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_receipts_user_created '
+      'ON receipts(user_id, created_at DESC)',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS kiosks_cache (
+        id TEXT PRIMARY KEY,
+        kiosk_name TEXT NOT NULL,
+        merchant_name TEXT NOT NULL,
+        merchant_location TEXT NOT NULL,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        is_active INTEGER NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _createV2Tables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS cached_profiles (
+        user_id TEXT PRIMARY KEY,
+        display_name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        ic_number TEXT NOT NULL,
+        ic_number_masked TEXT NOT NULL,
+        profile_state TEXT NOT NULL,
+        enrolment_status TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS alerts (
+        id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        is_read INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, id)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_alerts_user_created '
+      'ON alerts(user_id, created_at DESC)',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_prefs (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> replaceReceiptsForUser(
@@ -113,6 +160,103 @@ class SfgLocalDb {
       return null;
     }
     return Map<String, Object?>.from(rows.first);
+  }
+
+  Future<void> upsertCachedProfile(Map<String, Object?> row) async {
+    final db = await database;
+    await db.insert(
+      'cached_profiles',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<Map<String, Object?>?> getCachedProfile(String userId) async {
+    final db = await database;
+    final rows = await db.query(
+      'cached_profiles',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return Map<String, Object?>.from(rows.first);
+  }
+
+  Future<void> deleteCachedProfile(String userId) async {
+    final db = await database;
+    await db.delete(
+      'cached_profiles',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  Future<void> upsertAlertForUser(
+    String userId,
+    Map<String, Object?> row,
+  ) async {
+    final db = await database;
+    final existing = await db.query(
+      'alerts',
+      columns: ['is_read'],
+      where: 'user_id = ? AND id = ?',
+      whereArgs: [userId, row['id']],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      return;
+    }
+    await db.insert('alerts', {
+      ...row,
+      'user_id': userId,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+  }
+
+  Future<List<Map<String, Object?>>> getAlertsForUser(String userId) async {
+    final db = await database;
+    final rows = await db.query(
+      'alerts',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'created_at DESC',
+    );
+    return rows.map(Map<String, Object?>.from).toList(growable: false);
+  }
+
+  Future<void> markAlertReadForUser(String userId, String alertId) async {
+    final db = await database;
+    await db.update(
+      'alerts',
+      {'is_read': 1},
+      where: 'user_id = ? AND id = ?',
+      whereArgs: [userId, alertId],
+    );
+  }
+
+  Future<String?> getPref(String key) async {
+    final db = await database;
+    final rows = await db.query(
+      'app_prefs',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return rows.first['value'] as String?;
+  }
+
+  Future<void> setPref(String key, String value) async {
+    final db = await database;
+    await db.insert('app_prefs', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> replaceKiosks(List<Map<String, Object?>> rows) async {

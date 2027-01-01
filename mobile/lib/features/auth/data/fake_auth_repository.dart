@@ -42,6 +42,26 @@ class FakeAuthRepository implements AuthRepository {
     _currentUser = null;
   }
 
+  /// Simulates a backend account-state change (e.g. admin suspension) without
+  /// pushing on the stream immediately, so the next refresh/resume detects it.
+  void setAccountStateForTesting(String userId, AccountState nextState) {
+    for (final entry in _accounts.values) {
+      if (entry.user.id == userId) {
+        entry.user = entry.user.copyWith(accountState: nextState);
+      }
+    }
+    if (_currentUser?.id == userId &&
+        !_accounts.containsKey(_currentUser!.icNumber)) {
+      _accounts[_currentUser!.icNumber] = _FakeCredential(
+        password: '',
+        user: _currentUser!.copyWith(accountState: nextState),
+      );
+    }
+    if (_persistedSession?.id == userId) {
+      _persistedSession = _persistedSession!.copyWith(accountState: nextState);
+    }
+  }
+
   @override
   Stream<AuthUser?> watchSession() => _sessionController.stream;
 

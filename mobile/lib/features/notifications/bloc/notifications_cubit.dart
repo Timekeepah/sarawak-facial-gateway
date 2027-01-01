@@ -22,22 +22,44 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     : super(const NotificationsState());
 
   final NotificationRepository _notificationRepository;
+  String? _activeUserId;
 
-  Future<void> loadNotifications() async {
+  Future<void> loadNotifications({String? userId}) async {
+    final resolvedUserId = userId ?? _activeUserId;
+    _activeUserId = resolvedUserId;
     emit(const NotificationsState(isLoading: true));
     try {
-      final items = await _notificationRepository.listNotifications();
+      final items = await _notificationRepository.listNotifications(
+        userId: resolvedUserId,
+      );
+      if (isClosed) {
+        return;
+      }
       emit(NotificationsState(items: items));
     } catch (_) {
+      if (isClosed) {
+        return;
+      }
       emit(
         const NotificationsState(errorMessage: 'Unable to load notifications.'),
       );
     }
   }
 
-  Future<void> markAsRead(String id) async {
-    await _notificationRepository.markAsRead(id);
-    final items = await _notificationRepository.listNotifications();
+  Future<void> markAsRead(String id, {String? userId}) async {
+    final resolvedUserId = userId ?? _activeUserId;
+    await _notificationRepository.markAsRead(id, userId: resolvedUserId);
+    final items = await _notificationRepository.listNotifications(
+      userId: resolvedUserId,
+    );
+    if (isClosed) {
+      return;
+    }
     emit(NotificationsState(items: items));
+  }
+
+  void clear() {
+    _activeUserId = null;
+    emit(const NotificationsState());
   }
 }

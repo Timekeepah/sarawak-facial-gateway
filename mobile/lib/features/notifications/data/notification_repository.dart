@@ -31,7 +31,15 @@ class AppNotification extends Equatable {
 
 /// Data-source contract for local and remote notifications inbox.
 abstract interface class NotificationRepository {
-  Future<List<AppNotification>> listNotifications();
+  Future<List<AppNotification>> listNotifications({String? userId});
 
-  Future<void> markAsRead(String id);
+  Future<void> markAsRead(String id, {String? userId});
+
+  Future<void> recordAlert({
+    required String userId,
+    required String id,
+    required String title,
+    required String body,
+    required DateTime createdAt,
+  });
 }

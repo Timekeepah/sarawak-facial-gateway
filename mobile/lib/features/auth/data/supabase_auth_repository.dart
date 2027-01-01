@@ -1,18 +1,27 @@
 import 'dart:async';
 
 import 'package:sfg_mobile/core/models/app_failure.dart';
+import 'package:sfg_mobile/core/storage/sfg_local_db.dart';
 import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/auth_validators.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
 /// Live Supabase implementation of [AuthRepository] matching `CONTRACT.md` section 5.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository({required this._client});
+  SupabaseAuthRepository({required this._client, this._localDb});
 
   final SupabaseClient _client;
+  final SfgLocalDb? _localDb;
   final StreamController<AuthUser?> _sessionController =
       StreamController<AuthUser?>.broadcast();
   AuthUser? _cachedUser;
+
+  static const Set<String> _invalidSessionCodes = {
+    '401',
+    '403',
+    'PGRST301',
+    'PGRST302',
+  };
 
   @override
   Stream<AuthUser?> watchSession() => _sessionController.stream;
@@ -29,11 +38,21 @@ class SupabaseAuthRepository implements AuthRepository {
     }
     try {
       final user = await _fetchProfile(session.user.id);
+      await _saveCachedProfile(user);
       _cachedUser = user;
       _sessionController.add(user);
       return user;
-    } catch (_) {
-      await signOut();
+    } catch (error) {
+      if (_isSessionInvalidError(error)) {
+        await signOut();
+        return null;
+      }
+      final cached = await _loadCachedProfile(session.user.id);
+      if (cached != null) {
+        _cachedUser = cached;
+        _sessionController.add(cached);
+        return cached;
+      }
       return null;
     }
   }
@@ -61,6 +80,7 @@ class SupabaseAuthRepository implements AuthRepository {
         );
       }
       final user = await _fetchProfile(authUser.id);
+      await _saveCachedProfile(user);
       _cachedUser = user;
       _sessionController.add(user);
       return user;
@@ -229,14 +249,31 @@ class SupabaseAuthRepository implements AuthRepository {
       _sessionController.add(null);
       return null;
     }
-    final user = await _fetchProfile(userId);
-    _cachedUser = user;
-    _sessionController.add(user);
-    return user;
+    try {
+      final user = await _fetchProfile(userId);
+      await _saveCachedProfile(user);
+      _cachedUser = user;
+      _sessionController.add(user);
+      return user;
+    } catch (error) {
+      if (_isSessionInvalidError(error)) {
+        await signOut();
+        return null;
+      }
+      return _cachedUser;
+    }
   }
 
   @override
   Future<void> signOut() async {
+    final previousUserId = _cachedUser?.id ?? _client.auth.currentUser?.id;
+    if (previousUserId != null && previousUserId.isNotEmpty) {
+      try {
+        await _localDb?.deleteCachedProfile(previousUserId);
+      } catch (_) {
+        // Best-effort cleanup only.
+      }
+    }
     await _client.auth.signOut();
     _cachedUser = null;
     _sessionController.add(null);
@@ -245,6 +282,70 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   void dispose() {
     unawaited(_sessionController.close());
+  }
+
+  bool _isSessionInvalidError(Object error) {
+    if (error is AuthException) {
+      return true;
+    }
+    if (error is PostgrestException) {
+      final code = (error.code ?? '').trim();
+      if (_invalidSessionCodes.contains(code)) {
+        return true;
+      }
+      final msg = '${error.message} ${error.details ?? ''}'.toLowerCase();
+      return msg.contains('jwt') ||
+          msg.contains('authentication_required') ||
+          msg.contains('invalid token') ||
+          msg.contains('unauthorized') ||
+          msg.contains('session');
+    }
+    return false;
+  }
+
+  Future<void> _saveCachedProfile(AuthUser user) async {
+    final db = _localDb;
+    if (db == null) {
+      return;
+    }
+    try {
+      await db.upsertCachedProfile({
+        'user_id': user.id,
+        'display_name': user.displayName,
+        'email': user.email,
+        'ic_number': user.icNumber,
+        'ic_number_masked': user.icNumberMasked,
+        'profile_state': user.accountState.value,
+        'enrolment_status': user.enrolmentStatus,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (_) {
+      // Best-effort cache write only.
+    }
+  }
+
+  Future<AuthUser?> _loadCachedProfile(String userId) async {
+    final db = _localDb;
+    if (db == null) {
+      return null;
+    }
+    try {
+      final row = await db.getCachedProfile(userId);
+      if (row == null) {
+        return null;
+      }
+      return AuthUser(
+        id: row['user_id'] as String? ?? userId,
+        displayName: row['display_name'] as String? ?? 'Citizen',
+        email: row['email'] as String? ?? '',
+        icNumber: row['ic_number'] as String? ?? '',
+        icNumberMasked: row['ic_number_masked'] as String? ?? '',
+        accountState: AccountState.fromRaw(row['profile_state'] as String?),
+        enrolmentStatus: row['enrolment_status'] as String? ?? '',
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<AuthUser> _fetchProfile(String userId) async {

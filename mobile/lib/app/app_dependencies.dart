@@ -19,7 +19,9 @@ import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/location_service.dart';
 import 'package:sfg_mobile/features/notifications/data/fake_notification_repository.dart';
 import 'package:sfg_mobile/features/notifications/data/local_notification_service.dart';
+import 'package:sfg_mobile/features/notifications/data/notification_permission_service.dart';
 import 'package:sfg_mobile/features/notifications/data/notification_repository.dart';
+import 'package:sfg_mobile/features/notifications/data/sqlite_notification_repository.dart';
 import 'package:sfg_mobile/features/profile/data/fake_profile_repository.dart';
 import 'package:sfg_mobile/features/profile/data/media_picker_service.dart';
 import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
@@ -45,14 +47,17 @@ class AppDependencies {
     required this.notificationRepository,
     required this.localNotificationService,
     required this.serverAddressStore,
+    NotificationPermissionService? notificationPermissionService,
     this.localDb,
-  });
+  }) : notificationPermissionService =
+           notificationPermissionService ?? FakeNotificationPermissionService();
 
   factory AppDependencies.fake(
     AppConfig config, {
     LocationService? locationService,
     MediaPickerService? mediaPickerService,
     LocalNotificationService? localNotificationService,
+    NotificationPermissionService? notificationPermissionService,
     ServerAddressStore? serverAddressStore,
     SfgLocalDb? localDb,
   }) {
@@ -69,6 +74,8 @@ class AppDependencies {
       notificationRepository: FakeNotificationRepository(),
       localNotificationService:
           localNotificationService ?? FakeLocalNotificationService(),
+      notificationPermissionService:
+          notificationPermissionService ?? FakeNotificationPermissionService(),
       serverAddressStore: serverAddressStore ?? InMemoryServerAddressStore(),
       localDb: localDb,
     );
@@ -79,6 +86,7 @@ class AppDependencies {
     AppConfig config, {
     SupabaseClient? supabaseClient,
     ServerAddressStore? serverAddressStore,
+    NotificationPermissionService? notificationPermissionService,
     SfgLocalDb? localDb,
   }) {
     final client = supabaseClient ?? Supabase.instance.client;
@@ -104,10 +112,14 @@ class AppDependencies {
       localDb: db,
       currentUserIdProvider: () => client.auth.currentUser?.id,
     );
+    final notificationRepo = SqliteNotificationRepository(
+      localDb: db,
+      currentUserIdProvider: () => client.auth.currentUser?.id,
+    );
 
     return AppDependencies(
       config: config,
-      authRepository: SupabaseAuthRepository(client: client),
+      authRepository: SupabaseAuthRepository(client: client, localDb: db),
       faceEnrolmentRepository: LiveFaceEnrolmentRepository(
         supabaseClient: client,
         apiClient: apiClient,
@@ -118,8 +130,11 @@ class AppDependencies {
       profileRepository: SupabaseProfileRepository(client: client),
       mediaPickerService: ImagePickerMediaService(),
       receiptRepository: receiptRepo,
-      notificationRepository: FakeNotificationRepository(),
+      notificationRepository: notificationRepo,
       localNotificationService: FlutterLocalNotificationService(),
+      notificationPermissionService:
+          notificationPermissionService ??
+          DeviceNotificationPermissionService(localDb: db),
       serverAddressStore: store,
       localDb: db,
     );
@@ -136,6 +151,7 @@ class AppDependencies {
   final ReceiptRepository receiptRepository;
   final NotificationRepository notificationRepository;
   final LocalNotificationService localNotificationService;
+  final NotificationPermissionService notificationPermissionService;
   final ServerAddressStore serverAddressStore;
   final SfgLocalDb? localDb;
 

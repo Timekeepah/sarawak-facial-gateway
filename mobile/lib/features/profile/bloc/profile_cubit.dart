@@ -43,8 +43,14 @@ class ProfileCubit extends Cubit<ProfileState> {
     emit(const ProfileState(isLoading: true));
     try {
       final profile = await _profileRepository.getProfile(userId: userId);
+      if (isClosed) {
+        return;
+      }
       emit(ProfileState(profile: profile));
     } catch (_) {
+      if (isClosed) {
+        return;
+      }
       emit(const ProfileState(errorMessage: 'Unable to load profile.'));
     }
   }
@@ -55,10 +61,19 @@ class ProfileCubit extends Cubit<ProfileState> {
         displayName: displayName,
         userId: userId,
       );
+      if (isClosed) {
+        return;
+      }
       emit(ProfileState(profile: updated, message: 'Name updated.'));
     } on AppFailure catch (failure) {
+      if (isClosed) {
+        return;
+      }
       emit(ProfileState(profile: state.profile, errorMessage: failure.message));
     } catch (_) {
+      if (isClosed) {
+        return;
+      }
       emit(
         ProfileState(
           profile: state.profile,
@@ -81,8 +96,14 @@ class ProfileCubit extends Cubit<ProfileState> {
         rawBytes: bytes,
         userId: userId,
       );
+      if (isClosed) {
+        return;
+      }
       emit(ProfileState(profile: updated, message: 'Profile picture saved.'));
     } on AppFailure catch (failure) {
+      if (isClosed) {
+        return;
+      }
       emit(
         ProfileState(
           profile: state.profile,
@@ -91,6 +112,9 @@ class ProfileCubit extends Cubit<ProfileState> {
         ),
       );
     } catch (_) {
+      if (isClosed) {
+        return;
+      }
       emit(
         ProfileState(
           profile: state.profile,
@@ -101,4 +125,8 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   Future<void> openMediaSettings() => _mediaPickerService.openSettings();
+
+  void clear() {
+    emit(const ProfileState());
+  }
 }

@@ -15,6 +15,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthPinSubmitted>(_onPinSubmitted);
     on<AuthActivateRequested>(_onActivateRequested);
     on<AuthSignOutRequested>(_onSignOutRequested);
+    on<AuthProfileRefreshRequested>(_onProfileRefreshRequested);
     on<AuthSessionChanged>(_onSessionChanged);
 
     _sessionSubscription = _authRepository.watchSession().listen(
@@ -156,6 +157,25 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     await _authRepository.signOut();
     emit(const AuthState.unauthenticated());
+  }
+
+  Future<void> _onProfileRefreshRequested(
+    AuthProfileRefreshRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (!state.isAuthenticated) {
+      return;
+    }
+    try {
+      final user = await _authRepository.refreshUser();
+      if (user == null) {
+        emit(const AuthState.unauthenticated());
+      } else if (user != state.user) {
+        emit(AuthState.authenticated(user));
+      }
+    } catch (_) {
+      // Transient offline errors keep the current session state.
+    }
   }
 
   void _onSessionChanged(AuthSessionChanged event, Emitter<AuthState> emit) {

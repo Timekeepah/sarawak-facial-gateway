@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,9 +12,86 @@ import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_state.dart';
 import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
+import 'package:sfg_mobile/features/notifications/data/notification_permission_service.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  bool _permissionCheckScheduled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_permissionCheckScheduled) {
+      return;
+    }
+    _permissionCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_maybePromptNotificationPermission());
+    });
+  }
+
+  Future<void> _maybePromptNotificationPermission() async {
+    if (!mounted) {
+      return;
+    }
+    NotificationPermissionService service;
+    try {
+      service = context.read<NotificationPermissionService>();
+    } catch (_) {
+      return;
+    }
+
+    if (await service.hasPrompted()) {
+      return;
+    }
+    final status = await service.checkStatus();
+    if (status == NotificationPermissionStatus.granted) {
+      return;
+    }
+    await service.markPrompted();
+    if (!mounted) {
+      return;
+    }
+
+    final tokens = context.tokens;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(tokens.radiusXl),
+          ),
+          title: const Text('Allow notifications'),
+          content: const Text(
+            'SFG Mobile can alert you when a kiosk payment or wallet top-up '
+            'completes. You can keep using the app and check your alerts here '
+            'even if you say no.',
+          ),
+          actions: [
+            TextButton(
+              key: const Key('notif_perm_decline_button'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              key: const Key('notif_perm_allow_button'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                unawaited(service.requestPermission());
+              },
+              child: const Text('Allow'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   String _formatMyr(double amount) => 'MYR ${amount.toStringAsFixed(2)}';
 
