@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
+import 'package:sfg_mobile/app/theme/app_tokens.dart';
 import 'package:sfg_mobile/core/widgets/sfg_brand_mark.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
@@ -13,15 +14,32 @@ class DashboardScreen extends StatelessWidget {
 
   String _formatMyr(double amount) => 'MYR ${amount.toStringAsFixed(2)}';
 
+  Future<void> _openTopUpSheet(BuildContext context) async {
+    final amount = await showModalBottomSheet<double>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _TopUpSheet(),
+    );
+    if (amount != null && context.mounted) {
+      context.read<DashboardBloc>().add(
+        DashboardTopUpSimulated(amount: amount),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return Scaffold(
       appBar: AppBar(
         title: const Row(
           children: [
             SfgBrandMark(size: 34),
             SizedBox(width: 10),
-            Text('SFG Wallet'),
+            Flexible(
+              child: Text('SFG Wallet', overflow: TextOverflow.ellipsis),
+            ),
           ],
         ),
         actions: [
@@ -42,7 +60,7 @@ class DashboardScreen extends StatelessWidget {
           if (snapshot == null) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(tokens.spaceXxl),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -50,7 +68,7 @@ class DashboardScreen extends StatelessWidget {
                       state.errorMessage ?? 'No dashboard data yet.',
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: tokens.spaceMd),
                     FilledButton(
                       onPressed: () => context.read<DashboardBloc>().add(
                         const DashboardRefreshRequested(),
@@ -69,104 +87,118 @@ class DashboardScreen extends StatelessWidget {
                 const DashboardRefreshRequested(),
               );
             },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              children: [
-                Text(
-                  'Hello, ${snapshot.greetingName}.',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Synthetic data mode · ready for Supabase stream wiring.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 20),
-                _WalletCard(
-                  wallet: snapshot.wallet,
-                  balanceHidden: state.balanceHidden,
-                  formatMyr: _formatMyr,
-                  onToggleVisibility: () => context.read<DashboardBloc>().add(
-                    const DashboardBalanceVisibilityToggled(),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    tokens.spaceXl,
+                    tokens.spaceMd,
+                    tokens.spaceXl,
+                    tokens.spaceXxl,
                   ),
-                  onSimulateTopUp: () => context.read<DashboardBloc>().add(
-                    const DashboardTopUpSimulated(amount: 20),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
                   children: [
-                    ActionChip(
-                      avatar: const Icon(
-                        Icons.location_on_outlined,
-                        size: 18,
-                        color: AppColors.orange800,
-                      ),
-                      label: const Text('Nearest Kiosk'),
-                      onPressed: () => context.go('/kiosks'),
+                    Text(
+                      'Hello, ${snapshot.greetingName}.',
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    ActionChip(
-                      avatar: const Icon(
-                        Icons.receipt_long_outlined,
-                        size: 18,
-                        color: AppColors.orange800,
-                      ),
-                      label: const Text('Receipts'),
-                      onPressed: () => context.go('/receipts'),
+                    SizedBox(height: tokens.spaceXs),
+                    Text(
+                      'Your wallet updates live when you top up.',
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
-                    ActionChip(
-                      avatar: const Icon(
-                        Icons.notifications_outlined,
-                        size: 18,
-                        color: AppColors.orange800,
+                    SizedBox(height: tokens.spaceXl),
+                    _WalletCard(
+                      wallet: snapshot.wallet,
+                      balanceHidden: state.balanceHidden,
+                      formatMyr: _formatMyr,
+                      onToggleVisibility: () => context
+                          .read<DashboardBloc>()
+                          .add(const DashboardBalanceVisibilityToggled()),
+                      onTopUpPressed: () => _openTopUpSheet(context),
+                    ),
+                    SizedBox(height: tokens.spaceLg),
+                    Wrap(
+                      spacing: tokens.spaceSm,
+                      runSpacing: tokens.spaceSm,
+                      children: [
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.location_on_outlined,
+                            size: 18,
+                            color: AppColors.orange800,
+                          ),
+                          label: const Text('Nearest Kiosk'),
+                          onPressed: () => context.go('/kiosks'),
+                        ),
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.receipt_long_outlined,
+                            size: 18,
+                            color: AppColors.orange800,
+                          ),
+                          label: const Text('Receipts'),
+                          onPressed: () => context.go('/receipts'),
+                        ),
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.notifications_outlined,
+                            size: 18,
+                            color: AppColors.orange800,
+                          ),
+                          label: const Text('Notifications'),
+                          onPressed: () => context.push('/notifications'),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: tokens.spaceXl),
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(tokens.spaceXl),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Recent activity',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => context.go('/receipts'),
+                                  child: const Text('View all'),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: tokens.spaceSm),
+                            for (
+                              var i = 0;
+                              i < snapshot.recentActivity.length;
+                              i++
+                            )
+                              Column(
+                                children: [
+                                  _ActivityTile(
+                                    item: snapshot.recentActivity[i],
+                                    formatMyr: _formatMyr,
+                                  ),
+                                  if (i < snapshot.recentActivity.length - 1)
+                                    const Divider(),
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
-                      label: const Text('Notifications'),
-                      onPressed: () => context.push('/notifications'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 22),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Recent activity',
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => context.go('/receipts'),
-                              child: const Text('View all'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        for (var i = 0; i < snapshot.recentActivity.length; i++)
-                          Column(
-                            children: [
-                              _ActivityTile(
-                                item: snapshot.recentActivity[i],
-                                formatMyr: _formatMyr,
-                              ),
-                              if (i < snapshot.recentActivity.length - 1)
-                                const Divider(),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           );
         },
@@ -181,22 +213,23 @@ class _WalletCard extends StatelessWidget {
     required this.balanceHidden,
     required this.formatMyr,
     required this.onToggleVisibility,
-    required this.onSimulateTopUp,
+    required this.onTopUpPressed,
   });
 
   final WalletSummary wallet;
   final bool balanceHidden;
   final String Function(double) formatMyr;
   final VoidCallback onToggleVisibility;
-  final VoidCallback onSimulateTopUp;
+  final VoidCallback onTopUpPressed;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(tokens.spaceXl),
       decoration: BoxDecoration(
         color: AppColors.orange600,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(tokens.radiusXl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,7 +267,7 @@ class _WalletCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: tokens.spaceMd),
           Text(
             balanceHidden
                 ? '${wallet.currency} ••••••'
@@ -247,23 +280,134 @@ class _WalletCard extends StatelessWidget {
               letterSpacing: -0.8,
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: tokens.spaceXs),
           Text(
-            '${wallet.familyMemberCount} family profiles linked (demo)',
+            'Top-ups are simulated for this prototype.',
             style: TextStyle(
               color: AppColors.white.withValues(alpha: 0.85),
               fontSize: 13,
             ),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: tokens.spaceLg),
           FilledButton(
-            key: const Key('dashboard_demo_topup_button'),
+            key: const Key('dashboard_topup_button'),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.white,
               foregroundColor: AppColors.orange900,
             ),
-            onPressed: onSimulateTopUp,
-            child: const Text('Simulate +MYR 20 top-up'),
+            onPressed: onTopUpPressed,
+            child: const Text('Top up wallet'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopUpSheet extends StatefulWidget {
+  const _TopUpSheet();
+
+  @override
+  State<_TopUpSheet> createState() => _TopUpSheetState();
+}
+
+class _TopUpSheetState extends State<_TopUpSheet> {
+  static const List<int> _presets = [10, 20, 50, 100, 200];
+  final TextEditingController _customController = TextEditingController();
+  double _selectedAmount = 10;
+  String? _error;
+
+  @override
+  void dispose() {
+    _customController.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final customText = _customController.text.trim();
+    final amount = customText.isEmpty
+        ? _selectedAmount
+        : double.tryParse(customText);
+    if (amount == null || amount < 1 || amount > 5000) {
+      setState(() => _error = 'Enter an amount from MYR 1.00 to MYR 5,000.00.');
+      return;
+    }
+    if (customText.isNotEmpty &&
+        !RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(customText)) {
+      setState(() => _error = 'Use no more than two decimal places.');
+      return;
+    }
+    Navigator.of(context).pop(amount);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        tokens.spaceXl,
+        0,
+        tokens.spaceXl,
+        MediaQuery.viewInsetsOf(context).bottom + tokens.spaceXl,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Top up wallet', style: Theme.of(context).textTheme.titleLarge),
+          SizedBox(height: tokens.spaceXs),
+          Text(
+            'Simulated top-up (no bank or card connected).',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          SizedBox(height: tokens.spaceLg),
+          Wrap(
+            spacing: tokens.spaceSm,
+            runSpacing: tokens.spaceSm,
+            children: [
+              for (final preset in _presets)
+                ChoiceChip(
+                  key: Key('topup_preset_$preset'),
+                  label: Text('MYR $preset'),
+                  selected:
+                      _customController.text.trim().isEmpty &&
+                      _selectedAmount == preset.toDouble(),
+                  onSelected: (_) {
+                    setState(() {
+                      _selectedAmount = preset.toDouble();
+                      _customController.clear();
+                      _error = null;
+                    });
+                  },
+                ),
+            ],
+          ),
+          SizedBox(height: tokens.spaceLg),
+          TextField(
+            key: const Key('topup_custom_field'),
+            controller: _customController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() => _error = null),
+            decoration: const InputDecoration(
+              labelText: 'Or enter custom amount (MYR)',
+              prefixText: 'MYR ',
+            ),
+          ),
+          if (_error != null) ...[
+            SizedBox(height: tokens.spaceSm),
+            Text(
+              _error!,
+              style: TextStyle(
+                color: tokens.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          SizedBox(height: tokens.spaceLg),
+          FilledButton(
+            key: const Key('topup_confirm_button'),
+            onPressed: _confirm,
+            child: const Text('Confirm top up'),
           ),
         ],
       ),
@@ -307,6 +451,7 @@ class _ActivityTile extends StatelessWidget {
               children: [
                 Text(
                   item.title,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.ink,
                     fontWeight: FontWeight.w700,
@@ -324,6 +469,7 @@ class _ActivityTile extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             '$prefix${formatMyr(item.amount)}',
             style: TextStyle(

@@ -1,45 +1,62 @@
-import 'dart:math' as math;
-
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 
 /// Synthetic Sarawak demo kiosks with Haversine distance calculation.
 class FakeKioskRepository implements KioskRepository {
+  FakeKioskRepository({List<KioskLocation>? kiosks})
+    : _kiosks = kiosks ?? _demoKiosks;
+
   static const List<KioskLocation> _demoKiosks = [
     KioskLocation(
-      id: 'kiosk-kch-01',
-      name: 'Demo Waterfront Kiosk',
-      area: 'Kuching Central',
-      latitude: 1.5588,
-      longitude: 110.3446,
+      id: 'kiosk-sbu-01',
+      name: 'Demo Market Square Kiosk',
+      merchantName: 'Market Square Merchant',
+      area: 'Sibu',
+      latitude: 2.2873,
+      longitude: 111.8305,
       isActive: true,
     ),
     KioskLocation(
       id: 'kiosk-kch-02',
       name: 'Demo Samarahan Hub Kiosk',
+      merchantName: 'Samarahan Hub',
       area: 'Kota Samarahan',
       latitude: 1.4648,
       longitude: 110.4272,
       isActive: true,
     ),
     KioskLocation(
-      id: 'kiosk-sbu-01',
-      name: 'Demo Market Square Kiosk',
-      area: 'Sibu',
-      latitude: 2.2873,
-      longitude: 111.8305,
-      isActive: false,
+      id: 'SFG-KIOSK-001',
+      name: 'Demo Waterfront Kiosk',
+      merchantName: 'Waterfront Merchant',
+      area: 'Kuching Central',
+      latitude: 1.5588,
+      longitude: 110.3446,
+      isActive: true,
     ),
   ];
 
+  final List<KioskLocation> _kiosks;
+
   @override
-  Future<List<KioskLocation>> listKiosks() async => _demoKiosks;
+  Future<List<KioskLocation>> listKiosks() async =>
+      List<KioskLocation>.unmodifiable(_kiosks);
+
+  @override
+  Future<KioskLocation?> getKioskById(String id) async {
+    for (final kiosk in _kiosks) {
+      if (kiosk.id == id) {
+        return kiosk;
+      }
+    }
+    return null;
+  }
 
   @override
   Future<KioskLocation?> findNearest({
     required double latitude,
     required double longitude,
   }) async {
-    final active = _demoKiosks.where((kiosk) => kiosk.isActive).toList();
+    final active = _kiosks.where((kiosk) => kiosk.isActive).toList();
     if (active.isEmpty) {
       return null;
     }
@@ -48,7 +65,7 @@ class FakeKioskRepository implements KioskRepository {
         active
             .map(
               (kiosk) => kiosk.copyWith(
-                distanceKm: _distanceKm(
+                distanceKm: KioskLocation.haversineKm(
                   latitude,
                   longitude,
                   kiosk.latitude,
@@ -64,20 +81,4 @@ class FakeKioskRepository implements KioskRepository {
           );
     return withDistances.first;
   }
-
-  double _distanceKm(double lat1, double lon1, double lat2, double lon2) {
-    const earthRadiusKm = 6371.0;
-    final dLat = _degToRad(lat2 - lat1);
-    final dLon = _degToRad(lon2 - lon1);
-    final a =
-        math.sin(dLat / 2) * math.sin(dLat / 2) +
-        math.cos(_degToRad(lat1)) *
-            math.cos(_degToRad(lat2)) *
-            math.sin(dLon / 2) *
-            math.sin(dLon / 2);
-    final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
-    return earthRadiusKm * c;
-  }
-
-  double _degToRad(double degrees) => degrees * (math.pi / 180);
 }

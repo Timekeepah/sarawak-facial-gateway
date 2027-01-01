@@ -7,6 +7,7 @@ import 'package:sfg_mobile/features/face_scan/data/face_enrolment_repository.dar
 import 'package:sfg_mobile/features/face_scan/data/fake_face_enrolment_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/fake_kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
+import 'package:sfg_mobile/features/kiosks/data/location_service.dart';
 import 'package:sfg_mobile/features/notifications/data/fake_notification_repository.dart';
 import 'package:sfg_mobile/features/notifications/data/notification_repository.dart';
 import 'package:sfg_mobile/features/profile/data/fake_profile_repository.dart';
@@ -22,18 +23,23 @@ class AppDependencies {
     required this.faceEnrolmentRepository,
     required this.dashboardRepository,
     required this.kioskRepository,
+    required this.locationService,
     required this.profileRepository,
     required this.receiptRepository,
     required this.notificationRepository,
   });
 
-  factory AppDependencies.fake(AppConfig config) {
+  factory AppDependencies.fake(
+    AppConfig config, {
+    LocationService? locationService,
+  }) {
     return AppDependencies(
       config: config,
       authRepository: FakeAuthRepository(),
       faceEnrolmentRepository: FakeFaceEnrolmentRepository(),
       dashboardRepository: FakeDashboardRepository(),
       kioskRepository: FakeKioskRepository(),
+      locationService: locationService ?? FakeLocationService(),
       profileRepository: FakeProfileRepository(),
       receiptRepository: FakeReceiptRepository(),
       notificationRepository: FakeNotificationRepository(),
@@ -45,6 +51,7 @@ class AppDependencies {
   final FaceEnrolmentRepository faceEnrolmentRepository;
   final DashboardRepository dashboardRepository;
   final KioskRepository kioskRepository;
+  final LocationService locationService;
   final ProfileRepository profileRepository;
   final ReceiptRepository receiptRepository;
   final NotificationRepository notificationRepository;

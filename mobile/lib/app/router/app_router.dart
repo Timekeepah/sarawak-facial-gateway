@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/router/app_shell.dart';
@@ -18,6 +19,7 @@ import 'package:sfg_mobile/features/dashboard/presentation/dashboard_screen.dart
 import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
 import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_controller.dart';
 import 'package:sfg_mobile/features/face_scan/presentation/face_scan_screen.dart';
+import 'package:sfg_mobile/features/kiosks/presentation/kiosk_detail_screen.dart';
 import 'package:sfg_mobile/features/kiosks/presentation/kiosks_screen.dart';
 import 'package:sfg_mobile/features/notifications/presentation/notifications_screen.dart';
 import 'package:sfg_mobile/features/profile/presentation/profile_screen.dart';
@@ -43,6 +45,7 @@ class AppRouter {
   AppRouter({
     required AuthBloc authBloc,
     CameraCaptureController Function()? cameraControllerFactory,
+    TileProvider? mapTileProvider,
   }) : _refreshListenable = _GoRouterRefreshStream(authBloc.stream) {
     router = GoRouter(
       initialLocation: '/splash',
@@ -151,6 +154,15 @@ class AppRouter {
                 GoRoute(
                   path: '/kiosks',
                   builder: (context, state) => const KiosksScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      builder: (context, state) => KioskDetailScreen(
+                        kioskId: state.pathParameters['id'] ?? '',
+                        tileProvider: mapTileProvider,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -164,6 +176,7 @@ class AppRouter {
                       path: ':id',
                       builder: (context, state) => ReceiptDetailScreen(
                         receiptId: state.pathParameters['id'] ?? '',
+                        tileProvider: mapTileProvider,
                       ),
                     ),
                   ],

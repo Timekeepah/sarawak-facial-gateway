@@ -1,44 +1,159 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
+import 'package:sfg_mobile/features/kiosks/data/location_service.dart';
 
 class KioskState extends Equatable {
   const KioskState({
     this.isLoading = false,
     this.kiosks = const [],
     this.nearest,
+    this.locationAvailable = false,
+    this.locationHint,
+    this.searchQuery = '',
     this.errorMessage,
   });
 
   final bool isLoading;
   final List<KioskLocation> kiosks;
   final KioskLocation? nearest;
+  final bool locationAvailable;
+  final String? locationHint;
+  final String searchQuery;
   final String? errorMessage;
 
+  List<KioskLocation> get filteredKiosks {
+    final query = searchQuery.trim().toLowerCase();
+    if (query.isEmpty) {
+      return kiosks;
+    }
+    return kiosks
+        .where((kiosk) {
+          return kiosk.name.toLowerCase().contains(query) ||
+              kiosk.merchantName.toLowerCase().contains(query) ||
+              kiosk.area.toLowerCase().contains(query);
+        })
+        .toList(growable: false);
+  }
+
+  KioskState copyWith({
+    bool? isLoading,
+    List<KioskLocation>? kiosks,
+    KioskLocation? nearest,
+    bool clearNearest = false,
+    bool? locationAvailable,
+    String? locationHint,
+    bool clearHint = false,
+    String? searchQuery,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return KioskState(
+      isLoading: isLoading ?? this.isLoading,
+      kiosks: kiosks ?? this.kiosks,
+      nearest: clearNearest ? null : (nearest ?? this.nearest),
+      locationAvailable: locationAvailable ?? this.locationAvailable,
+      locationHint: clearHint ? null : (locationHint ?? this.locationHint),
+      searchQuery: searchQuery ?? this.searchQuery,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+
   @override
-  List<Object?> get props => [isLoading, kiosks, nearest, errorMessage];
+  List<Object?> get props => [
+    isLoading,
+    kiosks,
+    nearest,
+    locationAvailable,
+    locationHint,
+    searchQuery,
+    errorMessage,
+  ];
 }
 
 class KioskCubit extends Cubit<KioskState> {
-  KioskCubit({required this._kioskRepository}) : super(const KioskState());
+  KioskCubit({required this._kioskRepository, LocationService? locationService})
+    : _locationService = locationService ?? FakeLocationService(),
+      super(const KioskState());
 
   final KioskRepository _kioskRepository;
-
-  /// Placeholder reference coordinate (Kuching city center) until GPS is wired.
-  static const double _placeholderLat = 1.5533;
-  static const double _placeholderLng = 110.3592;
+  final LocationService _locationService;
 
   Future<void> loadKiosks({double? latitude, double? longitude}) async {
-    emit(const KioskState(isLoading: true));
+    emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final kiosks = await _kioskRepository.listKiosks();
-      final nearest = await _kioskRepository.findNearest(
-        latitude: latitude ?? _placeholderLat,
-        longitude: longitude ?? _placeholderLng,
-      );
-      emit(KioskState(kiosks: kiosks, nearest: nearest));
+      final rawKiosks = await _kioskRepository.listKiosks();
+      double? lat = latitude;
+      double? lng = longitude;
+      String? hint;
+
+      if (lat == null || lng == null) {
+        final lookup = await _locationService.getCurrentLocation();
+        if (lookup.hasCoordinates) {
+          lat = lookup.latitude;
+          lng = lookup.longitude;
+        } else {
+          hint = lookup.status == LocationLookupStatus.permissionDenied
+              ? 'Location permission is denied. Showing kiosks unsorted.'
+              : 'Turn on location to sort kiosks by distance.';
+        }
+      }
+
+      if (lat != null && lng != null) {
+        final sorted =
+            rawKiosks
+                .map(
+                  (kiosk) => kiosk.copyWith(
+                    distanceKm: KioskLocation.haversineKm(
+                      lat!,
+                      lng!,
+                      kiosk.latitude,
+                      kiosk.longitude,
+                    ),
+                  ),
+                )
+                .toList()
+              ..sort(
+                (a, b) => (a.distanceKm ?? double.infinity).compareTo(
+                  b.distanceKm ?? double.infinity,
+                ),
+              );
+        final nearest = sorted.where((k) => k.isActive).firstOrNull;
+        emit(
+          state.copyWith(
+            isLoading: false,
+            kiosks: sorted,
+            nearest: nearest,
+            clearNearest: nearest == null,
+            locationAvailable: true,
+            clearHint: true,
+          ),
+        );
+      } else {
+        emit(
+          state.copyWith(
+            isLoading: false,
+            kiosks: rawKiosks,
+            clearNearest: true,
+            locationAvailable: false,
+            locationHint: hint,
+          ),
+        );
+      }
     } catch (_) {
-      emit(const KioskState(errorMessage: 'Unable to load kiosk locations.'));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: 'Unable to load kiosk locations.',
+        ),
+      );
     }
   }
+
+  void updateSearch(String query) {
+    emit(state.copyWith(searchQuery: query));
+  }
+
+  Future<void> openLocationSettings() =>
+      _locationService.openLocationSettings();
 }

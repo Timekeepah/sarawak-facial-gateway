@@ -4,6 +4,8 @@ import 'package:sfg_mobile/app/app.dart';
 import 'package:sfg_mobile/app/app_dependencies.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
 
+import '../helpers/fake_tile_provider.dart';
+
 void main() {
   testWidgets(
     'navigates across auth, dashboard, tabs, receipts, notifications, and logout',
@@ -18,7 +20,9 @@ void main() {
       );
       addTearDown(dependencies.dispose);
 
-      await tester.pumpWidget(SfgApp(dependencies: dependencies));
+      await tester.pumpWidget(
+        SfgApp(dependencies: dependencies, mapTileProvider: FakeTileProvider()),
+      );
       await tester.pumpAndSettle();
 
       // Unauthenticated users start at Welcome -> Login.
@@ -40,11 +44,15 @@ void main() {
       await tester.tap(loginButton);
       await tester.pumpAndSettle();
 
-      // Dashboard renders and reacts to simulated top-up.
+      // Dashboard renders and reacts to top-up sheet.
       expect(find.text('MYR 245.50'), findsOneWidget);
-      final topUpButton = find.byKey(const Key('dashboard_demo_topup_button'));
+      final topUpButton = find.byKey(const Key('dashboard_topup_button'));
       await tester.ensureVisible(topUpButton);
       await tester.tap(topUpButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('topup_preset_20')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('topup_confirm_button')));
       await tester.pumpAndSettle();
       expect(find.text('MYR 265.50'), findsOneWidget);
 

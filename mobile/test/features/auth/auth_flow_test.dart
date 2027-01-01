@@ -12,6 +12,7 @@ import 'package:sfg_mobile/features/dashboard/data/fake_dashboard_repository.dar
 import 'package:sfg_mobile/features/face_scan/data/fake_face_enrolment_repository.dart';
 import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_controller.dart';
 import 'package:sfg_mobile/features/kiosks/data/fake_kiosk_repository.dart';
+import 'package:sfg_mobile/features/kiosks/data/location_service.dart';
 import 'package:sfg_mobile/features/notifications/data/fake_notification_repository.dart';
 import 'package:sfg_mobile/features/profile/data/fake_profile_repository.dart';
 import 'package:sfg_mobile/features/receipts/data/fake_receipt_repository.dart';
@@ -46,6 +47,7 @@ AppDependencies _buildDeps(AuthRepository authRepo) {
     faceEnrolmentRepository: FakeFaceEnrolmentRepository(),
     dashboardRepository: FakeDashboardRepository(),
     kioskRepository: FakeKioskRepository(),
+    locationService: FakeLocationService(),
     profileRepository: FakeProfileRepository(),
     receiptRepository: FakeReceiptRepository(),
     notificationRepository: FakeNotificationRepository(),

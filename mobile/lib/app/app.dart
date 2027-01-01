@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/app_dependencies.dart';
 import 'package:sfg_mobile/app/router/app_router.dart';
@@ -27,10 +28,12 @@ class SfgApp extends StatefulWidget {
     super.key,
     required this.dependencies,
     this.cameraControllerFactory,
+    this.mapTileProvider,
   });
 
   final AppDependencies dependencies;
   final CameraCaptureController Function()? cameraControllerFactory;
+  final TileProvider? mapTileProvider;
 
   @override
   State<SfgApp> createState() => _SfgAppState();
@@ -48,6 +51,7 @@ class _SfgAppState extends State<SfgApp> {
     _appRouter = AppRouter(
       authBloc: _authBloc,
       cameraControllerFactory: widget.cameraControllerFactory,
+      mapTileProvider: widget.mapTileProvider,
     );
   }
 
@@ -90,8 +94,10 @@ class _SfgAppState extends State<SfgApp> {
                   ..add(const DashboardSubscriptionRequested()),
           ),
           BlocProvider<KioskCubit>(
-            create: (_) =>
-                KioskCubit(kioskRepository: deps.kioskRepository)..loadKiosks(),
+            create: (_) => KioskCubit(
+              kioskRepository: deps.kioskRepository,
+              locationService: deps.locationService,
+            )..loadKiosks(),
           ),
           BlocProvider<ProfileCubit>(
             create: (_) =>

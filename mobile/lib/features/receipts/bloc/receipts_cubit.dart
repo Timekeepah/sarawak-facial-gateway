@@ -5,16 +5,52 @@ import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
 class ReceiptsState extends Equatable {
   const ReceiptsState({
     this.isLoading = false,
+    this.isOffline = false,
+    this.selectedType = 'all',
     this.receipts = const [],
     this.errorMessage,
   });
 
   final bool isLoading;
+  final bool isOffline;
+  final String selectedType;
   final List<ReceiptRecord> receipts;
   final String? errorMessage;
 
+  List<ReceiptRecord> get filteredReceipts {
+    if (selectedType == 'all') {
+      return receipts;
+    }
+    return receipts
+        .where((receipt) => receipt.type == selectedType)
+        .toList(growable: false);
+  }
+
+  ReceiptsState copyWith({
+    bool? isLoading,
+    bool? isOffline,
+    String? selectedType,
+    List<ReceiptRecord>? receipts,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return ReceiptsState(
+      isLoading: isLoading ?? this.isLoading,
+      isOffline: isOffline ?? this.isOffline,
+      selectedType: selectedType ?? this.selectedType,
+      receipts: receipts ?? this.receipts,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+
   @override
-  List<Object?> get props => [isLoading, receipts, errorMessage];
+  List<Object?> get props => [
+    isLoading,
+    isOffline,
+    selectedType,
+    receipts,
+    errorMessage,
+  ];
 }
 
 class ReceiptsCubit extends Cubit<ReceiptsState> {
@@ -23,28 +59,31 @@ class ReceiptsCubit extends Cubit<ReceiptsState> {
 
   final ReceiptRepository _receiptRepository;
 
-  Future<void> loadReceipts() async {
-    emit(const ReceiptsState(isLoading: true));
+  Future<void> loadReceipts({String? userId}) async {
+    emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final receipts = await _receiptRepository.listReceipts();
-      emit(ReceiptsState(receipts: receipts));
-    } catch (_) {
-      emit(const ReceiptsState(errorMessage: 'Unable to load receipts.'));
-    }
-  }
-
-  Future<void> syncReceipts() async {
-    try {
-      await _receiptRepository.syncReceipts();
-      final receipts = await _receiptRepository.listReceipts();
-      emit(ReceiptsState(receipts: receipts));
+      final result = await _receiptRepository.loadReceipts(userId: userId);
+      emit(
+        state.copyWith(
+          isLoading: false,
+          isOffline: result.isOffline,
+          receipts: result.receipts,
+          clearError: true,
+        ),
+      );
     } catch (_) {
       emit(
-        ReceiptsState(
-          receipts: state.receipts,
-          errorMessage: 'Unable to sync receipts right now.',
+        state.copyWith(
+          isLoading: false,
+          errorMessage: 'Unable to load receipts.',
         ),
       );
     }
   }
+
+  void setFilter(String type) {
+    emit(state.copyWith(selectedType: type));
+  }
+
+  Future<void> syncReceipts({String? userId}) => loadReceipts(userId: userId);
 }
