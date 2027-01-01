@@ -43,3 +43,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Mirror the preview only. The service receives the original camera frame. */
+#camera { transform: scaleX(-1); }
+#arrow { color: var(--orange-dark); margin-inline-end: .3em; }
+#arrow:empty { display: none; }
+#instruction { margin: 0 0 16px; font-size: 1.15rem; line-height: 1.4; }
+[data-page="scan"] .kiosk-main { padding-block: 16px; }
+[data-page="scan"] h1 { font-size: clamp(2rem, 5vw, 3rem); }
+[data-page="scan"] .error { margin: 0 0 12px; }
+.camera-box { width: min(100%, 52vh); margin-inline: auto; }
