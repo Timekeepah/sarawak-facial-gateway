@@ -11,6 +11,7 @@ import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
 import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
+import 'package:sfg_mobile/features/face_scan/data/face_enrolment_repository.dart';
 import 'package:sfg_mobile/features/kiosks/bloc/kiosk_cubit.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 import 'package:sfg_mobile/features/notifications/bloc/notifications_cubit.dart';
@@ -54,6 +55,9 @@ class _SfgAppState extends State<SfgApp> {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<AuthRepository>.value(value: deps.authRepository),
+        RepositoryProvider<FaceEnrolmentRepository>.value(
+          value: deps.faceEnrolmentRepository,
+        ),
         RepositoryProvider<DashboardRepository>.value(
           value: deps.dashboardRepository,
         ),

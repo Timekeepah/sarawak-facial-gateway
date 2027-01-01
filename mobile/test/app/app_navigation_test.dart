@@ -11,7 +11,8 @@ void main() {
       final dependencies = AppDependencies.fake(
         const AppConfig(
           supabaseUrl: '',
-          supabaseAnonKey: '',
+          supabasePublishableKey: '',
+          faceApiBaseUrl: '',
           environment: 'test',
         ),
       );

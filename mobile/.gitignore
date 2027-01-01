@@ -50,6 +50,7 @@ app.*.map.json
 # Local environment secrets and outputs
 .env
 .env.*
+!.env.example
 android/local.properties
 *.apk
 *.aab

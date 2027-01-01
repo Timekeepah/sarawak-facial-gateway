@@ -3,6 +3,8 @@ import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/fake_auth_repository.dart';
 import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
 import 'package:sfg_mobile/features/dashboard/data/fake_dashboard_repository.dart';
+import 'package:sfg_mobile/features/face_scan/data/face_enrolment_repository.dart';
+import 'package:sfg_mobile/features/face_scan/data/fake_face_enrolment_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/fake_kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 import 'package:sfg_mobile/features/notifications/data/fake_notification_repository.dart';
@@ -13,15 +15,11 @@ import 'package:sfg_mobile/features/receipts/data/fake_receipt_repository.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
 
 /// Composition root holding one abstract repository interface per data source.
-///
-/// Step 1 intentionally wires fake in-memory repositories only. Once the shared
-/// contract is finalized, initialize `Supabase.initialize(...)` only when
-/// `config.hasSupabaseConfig` is true and swap in `Supabase*Repository`
-/// implementations here without changing BLoCs or screens.
 class AppDependencies {
   AppDependencies({
     required this.config,
     required this.authRepository,
+    required this.faceEnrolmentRepository,
     required this.dashboardRepository,
     required this.kioskRepository,
     required this.profileRepository,
@@ -33,6 +31,7 @@ class AppDependencies {
     return AppDependencies(
       config: config,
       authRepository: FakeAuthRepository(),
+      faceEnrolmentRepository: FakeFaceEnrolmentRepository(),
       dashboardRepository: FakeDashboardRepository(),
       kioskRepository: FakeKioskRepository(),
       profileRepository: FakeProfileRepository(),
@@ -43,6 +42,7 @@ class AppDependencies {
 
   final AppConfig config;
   final AuthRepository authRepository;
+  final FaceEnrolmentRepository faceEnrolmentRepository;
   final DashboardRepository dashboardRepository;
   final KioskRepository kioskRepository;
   final ProfileRepository profileRepository;

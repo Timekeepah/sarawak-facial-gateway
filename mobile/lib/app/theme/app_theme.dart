@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
+import 'package:sfg_mobile/app/theme/app_tokens.dart';
 
 /// Shared Material 3 theme for SFG Mobile.
 abstract final class AppTheme {
   static ThemeData get light {
+    const tokens = AppTokens.standard;
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
       primary: AppColors.orange600,
@@ -45,6 +47,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.white,
+      extensions: const [tokens],
       textTheme: baseTextTheme.copyWith(
         headlineMedium: baseTextTheme.headlineMedium?.copyWith(
           color: AppColors.ink,
@@ -81,36 +84,50 @@ abstract final class AppTheme {
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
       ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: Size(tokens.minTapTarget, tokens.minTapTarget),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        minVerticalPadding: tokens.spaceMd,
+        minTileHeight: tokens.minTapTarget,
+      ),
       cardTheme: CardThemeData(
         color: AppColors.white,
         elevation: 0,
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(tokens.radiusLg),
           side: const BorderSide(color: AppColors.grey200),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: Size.fromHeight(tokens.minTapTarget),
           backgroundColor: AppColors.orange600,
           foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(tokens.radiusMd),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: Size.fromHeight(tokens.minTapTarget),
           foregroundColor: AppColors.orange800,
           side: const BorderSide(color: AppColors.orange600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(tokens.radiusMd),
           ),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: Size(tokens.minTapTarget, tokens.minTapTarget),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -121,23 +138,23 @@ abstract final class AppTheme {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
           borderSide: const BorderSide(color: AppColors.grey300),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
           borderSide: const BorderSide(color: AppColors.grey300),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
           borderSide: const BorderSide(color: AppColors.orange600, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
           borderSide: const BorderSide(color: AppColors.red),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
           borderSide: const BorderSide(color: AppColors.red, width: 2),
         ),
       ),
@@ -169,7 +186,9 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.orange50,
         side: const BorderSide(color: AppColors.orange100),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(tokens.radiusPill),
+        ),
         labelStyle: const TextStyle(
           color: AppColors.orange900,
           fontWeight: FontWeight.w700,
