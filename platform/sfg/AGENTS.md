@@ -131,7 +131,7 @@ sfg/
 ├── supabase/migrations/         Ordered PostgreSQL migrations
 ├── supabase/functions/          Registration Edge Function
 ├── kiosk/                       Static real-flow POC client; CoreCV runs in trusted FastAPI
-├── scripts/run_dev.py           Cross-platform one-command launcher
+├── scripts/run_platform.py           Cross-platform one-command launcher
 ├── scripts/verify_biometric.py  Frozen-core verification (replaces setup.cmd/verify.cmd)
 ├── run-sfg.cmd                  Windows launcher
 ├── CHANGELOGS.md                Mandatory newest-first change history
@@ -188,7 +188,7 @@ Environment and setup:
 - The core now runs **in-process in the SFG API environment on Python 3.13**, not the package's original Python 3.10.6. This is a deliberate, verified deviation from `MODEL_MANIFEST.md`.
 - It is safe because the three pins that define the runtime are byte-identical: `opencv-python==4.10.0.84` ships a `cp37-abi3` wheel, so the OpenCV binary is the same one the Core v1 human gate ran against, and `numpy==2.2.6` and `torch==2.6.0+cpu` are unchanged. The compatibility fingerprint therefore still resolves to `a18bbbd47a57d14d`, which is what makes stored templates comparable.
 - Those pins live in `api/requirements-biometric.txt`. **Do not bump them** without re-running `scripts/verify_biometric.py` and confirming the fingerprint is unchanged; a different OpenCV runtime invalidates every stored template.
-- Model assets are commit-, size-, and SHA-256-pinned. `scripts/run_dev.py` acquires them on first run through `biometric/tools/acquire_biometric_models.py`. Do not hunt for substitute models.
+- Model assets are commit-, size-, and SHA-256-pinned. `scripts/run_platform.py` acquires them on first run through `biometric/tools/acquire_biometric_models.py`. Do not hunt for substitute models.
 - Verify the whole package with `.venv\Scripts\python.exe scripts\verify_biometric.py`. It replaces the retired `setup.cmd`/`verify.cmd` and checks mother immutability, the v1.2 contract, the four model payloads, the runtime fingerprint, and both bundled test suites.
 - PaddleOCR is **not installed**. Its source and licences are preserved in `sfg/biometric`, but the OCR runtime still needs its own isolated environment because `opencv-contrib-python` conflicts with the mother's exact `opencv-python`. `POST /ocr/ic` remains a `503` stub.
 - Read `README_FIRST.md`, `INTEGRATION_GUIDANCE.md`, and `DEPENDENCY_AND_MODEL_ACQUISITION.md` inside `sfg/biometric` before touching the core.
@@ -276,7 +276,7 @@ Start the development system from `sfg`:
 or:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\run_dev.py
+.\.venv\Scripts\python.exe scripts\run_platform.py
 ```
 
 Expected services:

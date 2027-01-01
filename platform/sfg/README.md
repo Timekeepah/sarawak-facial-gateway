@@ -13,7 +13,7 @@ The React citizen app is connected to the active `Sarawak Facial Gateway (SFG)` 
 
 Only a genuinely live person passes the liveness check. Photos, screens, and rendered images are refused by design.
 
-The real kiosk path requires `supabase/migrations/20260824013625_real_kiosk_face_payment.sql`, the trusted service credential, an active kiosk, and a citizen with a current three-pose generation. Migration `014` is applied to the active Supabase project, and the trusted gallery/profile/decryption probes currently pass for one eligible generation. It fails closed with `real_kiosk_unavailable` when any hosted dependency is absent or malformed. Still simulated or incomplete: external bank/card settlement, top-ups, Family Member face capture/identification, and document OCR. No government identity system is connected, and no accuracy, FAR, FRR, PAD, or certification claim is made. The kiosk uses the explicit POC application threshold `0.40`; target-hardware calibration remains required.
+The real kiosk path requires `supabase/migrations/20260824013625_real_kiosk_face_payment.sql`, the trusted service credential, an active kiosk, and a citizen with a current three-pose generation. Migration `20260824013625` is applied to the active Supabase project, and the trusted gallery/profile/decryption probes currently pass for one eligible generation. It fails closed with `real_kiosk_unavailable` when any hosted dependency is absent or malformed. Still simulated or incomplete: external bank/card settlement, top-ups, Family Member face capture/identification, and document OCR. No government identity system is connected, and no accuracy, FAR, FRR, PAD, or certification claim is made. The kiosk uses the explicit POC application threshold `0.40`; target-hardware calibration remains required.
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ The real kiosk path requires `supabase/migrations/20260824013625_real_kiosk_face
 
 ## Run the complete system
 
-On Windows, double-click `run-sfg.cmd`, or run this one command from the repository root:
+On Windows, double-click `run-sfg.cmd`, or run this one command from `platform/sfg/`:
 
 ```powershell
 .\run-sfg.cmd
@@ -33,7 +33,7 @@ On Windows, double-click `run-sfg.cmd`, or run this one command from the reposit
 On macOS or Linux, run:
 
 ```bash
-python3 scripts/run_dev.py
+python3 scripts/run_platform.py
 ```
 
 The launcher automatically creates the Python environment, installs missing backend and frontend dependencies, installs the face recognition runtime, downloads and hash-verifies the four commit-pinned biometric models, generates the local secrets, starts all three services, and opens the citizen app. First-time setup downloads roughly 300 MB and may take several minutes; later starts are fast. Press `Ctrl+C` once in the launcher window to stop everything.
@@ -51,10 +51,10 @@ Optional launcher commands:
 
 ```powershell
 # Prepare dependencies without starting the services
-python scripts\run_dev.py --setup-only
+python scripts\run_platform.py --setup-only
 
 # Start without opening a browser tab
-python scripts\run_dev.py --no-open
+python scripts\run_platform.py --no-open
 ```
 
 ## Test and build

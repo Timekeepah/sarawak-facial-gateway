@@ -211,8 +211,8 @@ def ensure_supabase_environment() -> None:
         print_heading("Created the local Supabase browser configuration.")
 
 
-def ensure_dev_secret(python: Path) -> None:
-    run_checked([str(python), str(ROOT / "scripts" / "create_dev_secrets.py")])
+def ensure_kiosk_key(python: Path) -> None:
+    run_checked([str(python), str(ROOT / "scripts" / "prepare_kiosk_key.py")])
 
 
 def read_browser_environment() -> dict[str, str]:
@@ -407,7 +407,7 @@ def main() -> int:
         npm = find_npm()
         ensure_node_environment(npm)
         ensure_supabase_environment()
-        ensure_dev_secret(python)
+        ensure_kiosk_key(python)
         ensure_biometric_models(python)
 
         if args.setup_only:
