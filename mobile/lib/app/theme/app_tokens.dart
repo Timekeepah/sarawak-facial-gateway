@@ -4,9 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 
 /// Centralized design tokens for spacing, radii, sizing, and semantic states.
-///
-/// Swap values here (and in [AppColors]) when the final design guide lands so
-/// every screen updates consistently from a single source.
 @immutable
 class AppTokens extends ThemeExtension<AppTokens> {
   const AppTokens({
@@ -21,7 +18,12 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.radiusLg,
     required this.radiusXl,
     required this.radiusPill,
+    required this.headerHeight,
+    required this.bottomBarHeight,
     required this.minTapTarget,
+    required this.minInputHeight,
+    required this.maxFormWidth,
+    required this.maxFacePreviewWidth,
     required this.maxContentWidth,
     required this.success,
     required this.successContainer,
@@ -33,32 +35,41 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.infoContainer,
     required this.offlineBanner,
     required this.offlineBannerForeground,
+    required this.disabled,
+    required this.disabledContainer,
   });
 
   static const AppTokens standard = AppTokens(
     spaceXs: 4,
     spaceSm: 8,
-    spaceMd: 12,
-    spaceLg: 16,
-    spaceXl: 20,
-    spaceXxl: 24,
+    spaceMd: 16,
+    spaceLg: 24,
+    spaceXl: 32,
+    spaceXxl: 48,
     radiusSm: 8,
     radiusMd: 12,
-    radiusLg: 18,
-    radiusXl: 22,
+    radiusLg: 16,
+    radiusXl: 24,
     radiusPill: 999,
+    headerHeight: 64,
+    bottomBarHeight: 72,
     minTapTarget: 48,
-    maxContentWidth: 560,
+    minInputHeight: 56,
+    maxFormWidth: 480,
+    maxFacePreviewWidth: 420,
+    maxContentWidth: 640,
     success: AppColors.green,
     successContainer: AppColors.greenSoft,
-    warning: AppColors.orange800,
+    warning: AppColors.orange900,
     warningContainer: AppColors.orange50,
     error: AppColors.red,
     errorContainer: AppColors.redSoft,
     info: AppColors.blue,
-    infoContainer: Color(0xFFEFF6FF),
-    offlineBanner: Color(0xFFFEF3C7),
-    offlineBannerForeground: Color(0xFF92400E),
+    infoContainer: AppColors.blueSoft,
+    offlineBanner: AppColors.blueSoft,
+    offlineBannerForeground: AppColors.blue,
+    disabled: AppColors.grey700,
+    disabledContainer: AppColors.grey200,
   );
 
   final double spaceXs;
@@ -74,7 +85,12 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final double radiusXl;
   final double radiusPill;
 
+  final double headerHeight;
+  final double bottomBarHeight;
   final double minTapTarget;
+  final double minInputHeight;
+  final double maxFormWidth;
+  final double maxFacePreviewWidth;
   final double maxContentWidth;
 
   final Color success;
@@ -87,6 +103,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color infoContainer;
   final Color offlineBanner;
   final Color offlineBannerForeground;
+  final Color disabled;
+  final Color disabledContainer;
 
   @override
   AppTokens copyWith({
@@ -101,7 +119,12 @@ class AppTokens extends ThemeExtension<AppTokens> {
     double? radiusLg,
     double? radiusXl,
     double? radiusPill,
+    double? headerHeight,
+    double? bottomBarHeight,
     double? minTapTarget,
+    double? minInputHeight,
+    double? maxFormWidth,
+    double? maxFacePreviewWidth,
     double? maxContentWidth,
     Color? success,
     Color? successContainer,
@@ -113,6 +136,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? infoContainer,
     Color? offlineBanner,
     Color? offlineBannerForeground,
+    Color? disabled,
+    Color? disabledContainer,
   }) {
     return AppTokens(
       spaceXs: spaceXs ?? this.spaceXs,
@@ -126,7 +151,12 @@ class AppTokens extends ThemeExtension<AppTokens> {
       radiusLg: radiusLg ?? this.radiusLg,
       radiusXl: radiusXl ?? this.radiusXl,
       radiusPill: radiusPill ?? this.radiusPill,
+      headerHeight: headerHeight ?? this.headerHeight,
+      bottomBarHeight: bottomBarHeight ?? this.bottomBarHeight,
       minTapTarget: minTapTarget ?? this.minTapTarget,
+      minInputHeight: minInputHeight ?? this.minInputHeight,
+      maxFormWidth: maxFormWidth ?? this.maxFormWidth,
+      maxFacePreviewWidth: maxFacePreviewWidth ?? this.maxFacePreviewWidth,
       maxContentWidth: maxContentWidth ?? this.maxContentWidth,
       success: success ?? this.success,
       successContainer: successContainer ?? this.successContainer,
@@ -139,6 +169,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
       offlineBanner: offlineBanner ?? this.offlineBanner,
       offlineBannerForeground:
           offlineBannerForeground ?? this.offlineBannerForeground,
+      disabled: disabled ?? this.disabled,
+      disabledContainer: disabledContainer ?? this.disabledContainer,
     );
   }
 
@@ -159,8 +191,20 @@ class AppTokens extends ThemeExtension<AppTokens> {
       radiusLg: lerpDouble(radiusLg, other.radiusLg, t) ?? radiusLg,
       radiusXl: lerpDouble(radiusXl, other.radiusXl, t) ?? radiusXl,
       radiusPill: lerpDouble(radiusPill, other.radiusPill, t) ?? radiusPill,
+      headerHeight:
+          lerpDouble(headerHeight, other.headerHeight, t) ?? headerHeight,
+      bottomBarHeight:
+          lerpDouble(bottomBarHeight, other.bottomBarHeight, t) ??
+          bottomBarHeight,
       minTapTarget:
           lerpDouble(minTapTarget, other.minTapTarget, t) ?? minTapTarget,
+      minInputHeight:
+          lerpDouble(minInputHeight, other.minInputHeight, t) ?? minInputHeight,
+      maxFormWidth:
+          lerpDouble(maxFormWidth, other.maxFormWidth, t) ?? maxFormWidth,
+      maxFacePreviewWidth:
+          lerpDouble(maxFacePreviewWidth, other.maxFacePreviewWidth, t) ??
+          maxFacePreviewWidth,
       maxContentWidth:
           lerpDouble(maxContentWidth, other.maxContentWidth, t) ??
           maxContentWidth,
@@ -187,6 +231,10 @@ class AppTokens extends ThemeExtension<AppTokens> {
             t,
           ) ??
           offlineBannerForeground,
+      disabled: Color.lerp(disabled, other.disabled, t) ?? disabled,
+      disabledContainer:
+          Color.lerp(disabledContainer, other.disabledContainer, t) ??
+          disabledContainer,
     );
   }
 }

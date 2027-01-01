@@ -82,6 +82,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/videos/sfg_help_guide.mp4
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.otf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.otf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

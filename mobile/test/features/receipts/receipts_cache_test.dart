@@ -146,6 +146,10 @@ void main() {
     testWidgets('kiosk payment receipt renders map pin at kiosk coordinates', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       final loaded = await tester.runAsync(
         () => repo.loadReceipts(userId: 'user-a'),
       );

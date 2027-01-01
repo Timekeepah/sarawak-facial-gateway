@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
 import 'package:sfg_mobile/core/widgets/sfg_brand_mark.dart';
+import 'package:sfg_mobile/core/widgets/sfg_labeled_field.dart';
+import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_state.dart';
@@ -35,8 +37,8 @@ class DashboardScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Row(
           children: [
-            SfgBrandMark(size: 34),
-            SizedBox(width: 10),
+            SfgBrandMark(size: 34, inverted: true),
+            SizedBox(width: 12),
             Flexible(
               child: Text('SFG Wallet', overflow: TextOverflow.ellipsis),
             ),
@@ -55,28 +57,13 @@ class DashboardScreen extends StatelessWidget {
         builder: (context, state) {
           final snapshot = state.snapshot;
           if (state.status == DashboardStatus.loading && snapshot == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const SfgListStateView.loading(message: 'Loading wallet...');
           }
           if (snapshot == null) {
-            return Center(
-              child: Padding(
-                padding: EdgeInsets.all(tokens.spaceXxl),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      state.errorMessage ?? 'No dashboard data yet.',
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: tokens.spaceMd),
-                    FilledButton(
-                      onPressed: () => context.read<DashboardBloc>().add(
-                        const DashboardRefreshRequested(),
-                      ),
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
+            return SfgListStateView.error(
+              message: state.errorMessage ?? 'No dashboard data yet.',
+              onAction: () => context.read<DashboardBloc>().add(
+                const DashboardRefreshRequested(),
               ),
             );
           }
@@ -91,12 +78,7 @@ class DashboardScreen extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    tokens.spaceXl,
-                    tokens.spaceMd,
-                    tokens.spaceXl,
-                    tokens.spaceXxl,
-                  ),
+                  padding: EdgeInsets.all(tokens.spaceMd),
                   children: [
                     Text(
                       'Hello, ${snapshot.greetingName}.',
@@ -107,7 +89,7 @@ class DashboardScreen extends StatelessWidget {
                       'Your wallet updates live when you top up.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
-                    SizedBox(height: tokens.spaceXl),
+                    SizedBox(height: tokens.spaceLg),
                     _WalletCard(
                       wallet: snapshot.wallet,
                       balanceHidden: state.balanceHidden,
@@ -117,7 +99,7 @@ class DashboardScreen extends StatelessWidget {
                           .add(const DashboardBalanceVisibilityToggled()),
                       onTopUpPressed: () => _openTopUpSheet(context),
                     ),
-                    SizedBox(height: tokens.spaceLg),
+                    SizedBox(height: tokens.spaceMd),
                     Wrap(
                       spacing: tokens.spaceSm,
                       runSpacing: tokens.spaceSm,
@@ -126,7 +108,7 @@ class DashboardScreen extends StatelessWidget {
                           avatar: const Icon(
                             Icons.location_on_outlined,
                             size: 18,
-                            color: AppColors.orange800,
+                            color: AppColors.orange900,
                           ),
                           label: const Text('Nearest Kiosk'),
                           onPressed: () => context.go('/kiosks'),
@@ -135,7 +117,7 @@ class DashboardScreen extends StatelessWidget {
                           avatar: const Icon(
                             Icons.receipt_long_outlined,
                             size: 18,
-                            color: AppColors.orange800,
+                            color: AppColors.orange900,
                           ),
                           label: const Text('Receipts'),
                           onPressed: () => context.go('/receipts'),
@@ -144,17 +126,17 @@ class DashboardScreen extends StatelessWidget {
                           avatar: const Icon(
                             Icons.notifications_outlined,
                             size: 18,
-                            color: AppColors.orange800,
+                            color: AppColors.orange900,
                           ),
                           label: const Text('Notifications'),
                           onPressed: () => context.push('/notifications'),
                         ),
                       ],
                     ),
-                    SizedBox(height: tokens.spaceXl),
+                    SizedBox(height: tokens.spaceLg),
                     Card(
                       child: Padding(
-                        padding: EdgeInsets.all(tokens.spaceXl),
+                        padding: EdgeInsets.all(tokens.spaceMd),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -177,21 +159,33 @@ class DashboardScreen extends StatelessWidget {
                               ],
                             ),
                             SizedBox(height: tokens.spaceSm),
-                            for (
-                              var i = 0;
-                              i < snapshot.recentActivity.length;
-                              i++
-                            )
-                              Column(
-                                children: [
-                                  _ActivityTile(
-                                    item: snapshot.recentActivity[i],
-                                    formatMyr: _formatMyr,
-                                  ),
-                                  if (i < snapshot.recentActivity.length - 1)
-                                    const Divider(),
-                                ],
-                              ),
+                            if (snapshot.recentActivity.isEmpty)
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: tokens.spaceMd,
+                                ),
+                                child: const SfgStatusBanner(
+                                  tone: SfgStatusTone.info,
+                                  icon: Icons.receipt_long_outlined,
+                                  message: 'No recent activity yet.',
+                                ),
+                              )
+                            else
+                              for (
+                                var i = 0;
+                                i < snapshot.recentActivity.length;
+                                i++
+                              )
+                                Column(
+                                  children: [
+                                    _ActivityTile(
+                                      item: snapshot.recentActivity[i],
+                                      formatMyr: _formatMyr,
+                                    ),
+                                    if (i < snapshot.recentActivity.length - 1)
+                                      const Divider(),
+                                  ],
+                                ),
                           ],
                         ),
                       ),
@@ -226,10 +220,10 @@ class _WalletCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     return Container(
-      padding: EdgeInsets.all(tokens.spaceXl),
+      padding: EdgeInsets.all(tokens.spaceLg),
       decoration: BoxDecoration(
-        color: AppColors.orange600,
-        borderRadius: BorderRadius.circular(tokens.radiusXl),
+        color: AppColors.orange900,
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,6 +236,7 @@ class _WalletCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.white,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -249,7 +244,7 @@ class _WalletCard extends StatelessWidget {
               TextButton(
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 onPressed: onToggleVisibility,
                 child: Text(
@@ -267,26 +262,19 @@ class _WalletCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: tokens.spaceMd),
+          SizedBox(height: tokens.spaceSm),
           Text(
             balanceHidden
                 ? '${wallet.currency} ••••••'
                 : formatMyr(wallet.availableBalance),
             key: const Key('dashboard_balance_text'),
-            style: const TextStyle(
-              color: AppColors.white,
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-            ),
+            style: Theme.of(context).textTheme.displaySmall
+                ?.copyWith(color: AppColors.white, fontWeight: FontWeight.w700),
           ),
           SizedBox(height: tokens.spaceXs),
-          Text(
+          const Text(
             'Top-ups are simulated for this prototype.',
-            style: TextStyle(
-              color: AppColors.white.withValues(alpha: 0.85),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.orange50, fontSize: 14),
           ),
           SizedBox(height: tokens.spaceLg),
           FilledButton(
@@ -345,71 +333,70 @@ class _TopUpSheetState extends State<_TopUpSheet> {
     final tokens = context.tokens;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        tokens.spaceXl,
+        tokens.spaceLg,
         0,
-        tokens.spaceXl,
-        MediaQuery.viewInsetsOf(context).bottom + tokens.spaceXl,
+        tokens.spaceLg,
+        MediaQuery.viewInsetsOf(context).bottom + tokens.spaceLg,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Top up wallet', style: Theme.of(context).textTheme.titleLarge),
-          SizedBox(height: tokens.spaceXs),
-          Text(
-            'Simulated top-up (no bank or card connected).',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          SizedBox(height: tokens.spaceLg),
-          Wrap(
-            spacing: tokens.spaceSm,
-            runSpacing: tokens.spaceSm,
-            children: [
-              for (final preset in _presets)
-                ChoiceChip(
-                  key: Key('topup_preset_$preset'),
-                  label: Text('MYR $preset'),
-                  selected:
-                      _customController.text.trim().isEmpty &&
-                      _selectedAmount == preset.toDouble(),
-                  onSelected: (_) {
-                    setState(() {
-                      _selectedAmount = preset.toDouble();
-                      _customController.clear();
-                      _error = null;
-                    });
-                  },
-                ),
-            ],
-          ),
-          SizedBox(height: tokens.spaceLg),
-          TextField(
-            key: const Key('topup_custom_field'),
-            controller: _customController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() => _error = null),
-            decoration: const InputDecoration(
-              labelText: 'Or enter custom amount (MYR)',
-              prefixText: 'MYR ',
-            ),
-          ),
-          if (_error != null) ...[
-            SizedBox(height: tokens.spaceSm),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
-              _error!,
-              style: TextStyle(
-                color: tokens.error,
-                fontWeight: FontWeight.w600,
+              'Top up wallet',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            SizedBox(height: tokens.spaceXs),
+            Text(
+              'Simulated top-up (no bank or card connected).',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            SizedBox(height: tokens.spaceMd),
+            Wrap(
+              spacing: tokens.spaceSm,
+              runSpacing: tokens.spaceSm,
+              children: [
+                for (final preset in _presets)
+                  ChoiceChip(
+                    key: Key('topup_preset_$preset'),
+                    label: Text('MYR $preset'),
+                    selected:
+                        _customController.text.trim().isEmpty &&
+                        _selectedAmount == preset.toDouble(),
+                    onSelected: (_) {
+                      setState(() {
+                        _selectedAmount = preset.toDouble();
+                        _customController.clear();
+                        _error = null;
+                      });
+                    },
+                  ),
+              ],
+            ),
+            SizedBox(height: tokens.spaceMd),
+            SfgLabeledField(
+              label: 'Or enter custom amount (MYR)',
+              fieldKey: const Key('topup_custom_field'),
+              controller: _customController,
+              hintText: '10.00',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+            if (_error != null) ...[
+              SizedBox(height: tokens.spaceSm),
+              SfgStatusBanner(tone: SfgStatusTone.error, message: _error!),
+            ],
+            SizedBox(height: tokens.spaceLg),
+            FilledButton(
+              key: const Key('topup_confirm_button'),
+              onPressed: _confirm,
+              child: const Text('Confirm top up'),
             ),
           ],
-          SizedBox(height: tokens.spaceLg),
-          FilledButton(
-            key: const Key('topup_confirm_button'),
-            onPressed: _confirm,
-            child: const Text('Confirm top up'),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -423,28 +410,30 @@ class _ActivityTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final prefix = item.isCredit ? '+' : '−';
-    final color = item.isCredit ? AppColors.green : AppColors.ink;
-    final badgeBg = item.isCredit ? AppColors.greenSoft : AppColors.orange50;
-    final badgeFg = item.isCredit ? AppColors.green : AppColors.orange800;
+    final color = item.isCredit ? tokens.success : AppColors.ink;
+    final badgeBg = item.isCredit
+        ? tokens.successContainer
+        : tokens.warningContainer;
+    final badgeFg = item.isCredit ? tokens.success : tokens.warning;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: EdgeInsets.symmetric(vertical: tokens.spaceSm),
       child: Row(
         children: [
           CircleAvatar(
             radius: 18,
             backgroundColor: badgeBg,
-            child: Text(
-              prefix,
-              style: TextStyle(
-                color: badgeFg,
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
-              ),
+            child: Icon(
+              item.isCredit
+                  ? Icons.arrow_downward_rounded
+                  : Icons.arrow_upward_rounded,
+              color: badgeFg,
+              size: 18,
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: tokens.spaceSm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,31 +441,21 @@ class _ActivityTile extends StatelessWidget {
                 Text(
                   item.title,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   '${item.occurredAt.year}-${item.occurredAt.month.toString().padLeft(2, '0')}-${item.occurredAt.day.toString().padLeft(2, '0')}',
-                  style: const TextStyle(
-                    color: AppColors.grey500,
-                    fontSize: 12,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: tokens.spaceSm),
           Text(
             '$prefix${formatMyr(item.amount)}',
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: color, fontWeight: FontWeight.w700),
           ),
         ],
       ),

@@ -78,8 +78,8 @@ void main() {
           fullName: 'Test Citizen',
           email: 'test@example.invalid',
           identifier: '950101-13-0099',
-          password: 'demo-password-1',
-          passwordConfirm: 'demo-password-1',
+          password: 'DemoPass123',
+          passwordConfirm: 'DemoPass123',
         );
         expect(user.accountState, AccountState.pendingFace);
 
@@ -101,8 +101,8 @@ void main() {
             fullName: 'Test Citizen',
             email: 'test@example.invalid',
             identifier: '950101-13-0099',
-            password: 'demo-password-1',
-            passwordConfirm: 'demo-password-1',
+            password: 'DemoPass123',
+            passwordConfirm: 'DemoPass123',
           ),
         );
         await Future<void>.delayed(Duration.zero);

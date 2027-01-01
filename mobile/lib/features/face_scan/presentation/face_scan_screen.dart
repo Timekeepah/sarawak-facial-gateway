@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
 import 'package:sfg_mobile/features/face_scan/bloc/face_scan_bloc.dart';
 import 'package:sfg_mobile/features/face_scan/bloc/face_scan_event.dart';
 import 'package:sfg_mobile/features/face_scan/bloc/face_scan_state.dart';
@@ -355,91 +356,88 @@ class _CaptureView extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         SizedBox(height: tokens.spaceLg),
-        AspectRatio(
-          aspectRatio: 3 / 4,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(tokens.radiusXl),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (initializingCamera)
-                  const ColoredBox(
-                    color: AppColors.ink,
-                    child: Center(
-                      child: CircularProgressIndicator(color: AppColors.white),
-                    ),
-                  )
-                else if (cameraInitialized)
-                  camera.buildPreview()
-                else
-                  ColoredBox(
-                    color: AppColors.ink,
-                    child: Padding(
-                      padding: EdgeInsets.all(tokens.spaceXl),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.no_photography_outlined,
+        Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: tokens.maxFacePreviewWidth),
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(tokens.radiusLg),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (initializingCamera)
+                      const ColoredBox(
+                        color: AppColors.ink,
+                        child: Center(
+                          child: CircularProgressIndicator(
                             color: AppColors.white,
-                            size: 40,
                           ),
-                          SizedBox(height: tokens.spaceMd),
-                          Text(
-                            cameraError ??
-                                FaceScanMessages.byCode['CAMERA_ERROR']!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.white),
-                          ),
-                          SizedBox(height: tokens.spaceMd),
-                          Wrap(
-                            spacing: tokens.spaceSm,
+                        ),
+                      )
+                    else if (cameraInitialized)
+                      camera.buildPreview()
+                    else
+                      ColoredBox(
+                        color: AppColors.ink,
+                        child: Padding(
+                          padding: EdgeInsets.all(tokens.spaceLg),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              OutlinedButton(
-                                onPressed: onRetryCamera,
-                                child: const Text('Retry'),
+                              const Icon(
+                                Icons.no_photography_outlined,
+                                color: AppColors.white,
+                                size: 40,
                               ),
-                              if (camera.status ==
-                                  CameraInitStatus.permissionDenied)
-                                FilledButton(
-                                  onPressed: () {
-                                    unawaited(onOpenSettings());
-                                  },
-                                  child: const Text('Open settings'),
-                                ),
+                              SizedBox(height: tokens.spaceMd),
+                              Text(
+                                cameraError ??
+                                    FaceScanMessages.byCode['CAMERA_ERROR']!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: AppColors.white),
+                              ),
+                              SizedBox(height: tokens.spaceMd),
+                              Wrap(
+                                spacing: tokens.spaceSm,
+                                runSpacing: tokens.spaceSm,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: onRetryCamera,
+                                    child: const Text('Retry'),
+                                  ),
+                                  if (camera.status ==
+                                      CameraInitStatus.permissionDenied)
+                                    FilledButton(
+                                      onPressed: () {
+                                        unawaited(onOpenSettings());
+                                      },
+                                      child: const Text('Open settings'),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
+                    const IgnorePointer(
+                      child: CustomPaint(painter: _FaceGuideOverlayPainter()),
                     ),
-                  ),
-                const IgnorePointer(
-                  child: CustomPaint(painter: _FaceGuideOverlayPainter()),
+                  ],
                 ),
-                if (isUploading)
-                  const ColoredBox(
-                    color: Color(0x88171717),
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircularProgressIndicator(color: AppColors.white),
-                          SizedBox(height: 12),
-                          Text(
-                            'Checking live face…',
-                            style: TextStyle(
-                              color: AppColors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
+        if (isUploading) ...[
+          SizedBox(height: tokens.spaceMd),
+          const SfgStatusBanner(
+            tone: SfgStatusTone.warning,
+            message: 'Checking face and liveness...',
+            messageKey: Key('face_scan_checking_status'),
+            showProgress: true,
+          ),
+        ],
         if (state.feedbackMessage != null) ...[
           SizedBox(height: tokens.spaceMd),
           _GuidanceBanner(message: state.feedbackMessage!, tokens: tokens),
@@ -481,19 +479,17 @@ class _PoseStatusChip extends StatelessWidget {
     final bg = accepted
         ? tokens.successContainer
         : active
-        ? AppColors.orange100
-        : AppColors.grey100;
+        ? tokens.warningContainer
+        : tokens.disabledContainer;
     final fg = accepted
         ? tokens.success
         : active
-        ? AppColors.orange900
-        : AppColors.grey500;
+        ? tokens.warning
+        : tokens.disabled;
 
     return Chip(
       backgroundColor: bg,
-      side: active
-          ? const BorderSide(color: AppColors.orange600)
-          : BorderSide.none,
+      side: BorderSide(color: fg.withValues(alpha: active ? 0.6 : 0.2)),
       avatar: Icon(
         accepted
             ? Icons.check_circle
@@ -519,22 +515,10 @@ class _GuidanceBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SfgStatusBanner(
       key: const Key('face_scan_feedback_banner'),
-      padding: EdgeInsets.all(tokens.spaceMd),
-      decoration: BoxDecoration(
-        color: tokens.errorContainer,
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border(left: BorderSide(color: tokens.error, width: 4)),
-      ),
-      child: Text(
-        message,
-        style: TextStyle(
-          color: tokens.error,
-          fontWeight: FontWeight.w600,
-          height: 1.4,
-        ),
-      ),
+      tone: SfgStatusTone.error,
+      message: message,
     );
   }
 }
@@ -555,7 +539,7 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.all(tokens.spaceXl),
+      padding: EdgeInsets.all(tokens.spaceLg),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -567,7 +551,7 @@ class _ErrorView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          SizedBox(height: tokens.spaceXl),
+          SizedBox(height: tokens.spaceLg),
           FilledButton(
             key: const Key('face_scan_retry_button'),
             onPressed: onRetry,
@@ -602,15 +586,18 @@ class _CenteredStatus extends StatelessWidget {
   }
 }
 
+/// Static upright oval guide with a dark outer outline and white inner outline.
+///
+/// No moving animations or status overlays are drawn over the face.
 class _FaceGuideOverlayPainter extends CustomPainter {
   const _FaceGuideOverlayPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final ovalRect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height * 0.46),
-      width: size.width * 0.66,
-      height: size.height * 0.60,
+      center: Offset(size.width / 2, size.height * 0.48),
+      width: size.width * 0.64,
+      height: size.height * 0.66,
     );
     final scrimPath = Path()
       ..addRect(Offset.zero & size)
@@ -620,9 +607,16 @@ class _FaceGuideOverlayPainter extends CustomPainter {
     canvas.drawOval(
       ovalRect,
       Paint()
-        ..color = AppColors.orange500
+        ..color = AppColors.ink
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5,
+        ..strokeWidth = 5.5,
+    );
+    canvas.drawOval(
+      ovalRect,
+      Paint()
+        ..color = AppColors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
     );
   }
 

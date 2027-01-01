@@ -17,9 +17,9 @@ class SuspendedScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
+            constraints: BoxConstraints(maxWidth: tokens.maxFormWidth),
             child: Padding(
-              padding: EdgeInsets.all(tokens.spaceXxl),
+              padding: EdgeInsets.all(tokens.spaceLg),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -60,7 +60,7 @@ class SfgMapCard extends StatelessWidget {
                     child: const Icon(
                       Icons.location_on,
                       key: Key('sfg_map_pin'),
-                      color: AppColors.orange600,
+                      color: AppColors.orange900,
                       size: 40,
                     ),
                   ),

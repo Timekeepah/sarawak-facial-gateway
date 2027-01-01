@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/config/server_address_store.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_labeled_field.dart';
 
 /// Opens the hidden "Server address" dialog (`CONTRACT.md` section 6.5) so a
 /// changed face service URL never requires rebuilding the APK.
@@ -140,17 +141,15 @@ class _ServerAddressDialogState extends State<_ServerAddressDialog> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             SizedBox(height: tokens.spaceMd),
-            TextField(
-              key: const Key('server_address_field'),
+            SfgLabeledField(
+              label: 'Face service URL',
+              fieldKey: const Key('server_address_field'),
               controller: _controller,
               keyboardType: TextInputType.url,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: InputDecoration(
-                labelText: 'Face service URL',
-                hintText: 'https://example.ngrok-free.app',
-                errorText: _errorText,
-              ),
+              hintText: 'https://example.ngrok-free.app',
+              errorText: _errorText,
               onSubmitted: (_) => _saving ? null : _handleSave(),
             ),
           ],

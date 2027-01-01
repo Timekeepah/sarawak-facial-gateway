@@ -7,6 +7,7 @@ import 'package:sfg_mobile/app/config/app_config.dart';
 import 'package:sfg_mobile/app/config/server_address_store.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/profile/bloc/profile_cubit.dart';
@@ -203,42 +204,24 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   if (state.message != null) ...[
                     SizedBox(height: tokens.spaceMd),
-                    Text(
-                      state.message!,
-                      style: TextStyle(
-                        color: tokens.success,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    SfgStatusBanner(
+                      tone: SfgStatusTone.success,
+                      message: state.message!,
                     ),
                   ],
                   if (state.errorMessage != null) ...[
                     SizedBox(height: tokens.spaceMd),
-                    Container(
-                      padding: EdgeInsets.all(tokens.spaceMd),
-                      decoration: BoxDecoration(
-                        color: tokens.errorContainer,
-                        borderRadius: BorderRadius.circular(tokens.radiusMd),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              state.errorMessage!,
-                              style: TextStyle(
-                                color: tokens.error,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (state.cameraDenied)
-                            TextButton(
+                    SfgStatusBanner(
+                      tone: SfgStatusTone.error,
+                      message: state.errorMessage!,
+                      trailing: state.cameraDenied
+                          ? TextButton(
                               onPressed: () => context
                                   .read<ProfileCubit>()
                                   .openMediaSettings(),
                               child: const Text('Settings'),
-                            ),
-                        ],
-                      ),
+                            )
+                          : null,
                     ),
                   ],
                   SizedBox(height: tokens.spaceLg),

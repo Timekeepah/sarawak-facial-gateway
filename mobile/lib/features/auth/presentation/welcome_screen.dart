@@ -14,28 +14,28 @@ class WelcomeScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
+            constraints: BoxConstraints(maxWidth: tokens.maxFormWidth),
             child: ListView(
-              padding: EdgeInsets.all(tokens.spaceXxl),
+              padding: EdgeInsets.all(tokens.spaceLg),
               children: [
                 Container(
-                  padding: EdgeInsets.all(tokens.spaceXxl),
+                  padding: EdgeInsets.all(tokens.spaceLg),
                   decoration: BoxDecoration(
-                    color: AppColors.orange600,
-                    borderRadius: BorderRadius.circular(tokens.radiusXl),
+                    color: AppColors.orange900,
+                    borderRadius: BorderRadius.circular(tokens.radiusLg),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SfgBrandMark(size: 56, inverted: true),
-                      SizedBox(height: tokens.spaceXl),
-                      Text(
+                      SizedBox(height: tokens.spaceLg),
+                      const Text(
                         'SARAWAK FACIAL GATEWAY',
                         style: TextStyle(
-                          color: AppColors.yellow.withValues(alpha: 0.95),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
+                          color: AppColors.orange50,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.0,
                         ),
                       ),
                       SizedBox(height: tokens.spaceSm),
@@ -43,23 +43,22 @@ class WelcomeScreen extends StatelessWidget {
                         'Your wallet, identified by face and protected by PIN.',
                         style: TextStyle(
                           color: AppColors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          height: 1.15,
-                          letterSpacing: -0.6,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                          letterSpacing: -0.4,
                         ),
                       ),
                     ],
                   ),
                 ),
-                SizedBox(height: tokens.spaceXxl),
+                SizedBox(height: tokens.spaceLg),
                 Text(
                   'Check your balance, browse nearby kiosks, save receipts '
                   'offline, and manage your account in one place.',
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(fontSize: 15),
+                  style: Theme.of(context).textTheme.bodyLarge,
                 ),
-                SizedBox(height: tokens.spaceXxl),
+                SizedBox(height: tokens.spaceLg),
                 FilledButton(
                   key: const Key('welcome_login_button'),
                   onPressed: () => context.go('/login'),
@@ -76,8 +75,7 @@ class WelcomeScreen extends StatelessWidget {
                   'University prototype. Top-ups are simulated and no bank or '
                   'government identity system is connected.',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.grey500),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),

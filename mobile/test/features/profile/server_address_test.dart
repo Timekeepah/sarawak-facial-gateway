@@ -97,6 +97,8 @@ void main() {
 
       final versionFinder = find.byKey(const Key('profile_version_label'));
       await tester.scrollUntilVisible(versionFinder, 200);
+      await tester.ensureVisible(versionFinder);
+      await tester.pumpAndSettle();
       await tester.longPress(versionFinder);
       await tester.pumpAndSettle();
 

@@ -61,6 +61,10 @@ void main() {
   testWidgets('F8: Help video shows progress bar and toggles play and pause', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final controller = _FakeHelpVideoController();
 
     await tester.pumpWidget(

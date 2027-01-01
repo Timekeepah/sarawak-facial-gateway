@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
 import 'package:sfg_mobile/features/receipts/bloc/receipts_cubit.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
 
@@ -34,10 +35,15 @@ class ReceiptsScreen extends StatelessWidget {
       body: BlocBuilder<ReceiptsCubit, ReceiptsState>(
         builder: (context, state) {
           if (state.isLoading && state.receipts.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const SfgListStateView.loading(
+              message: 'Loading receipts...',
+            );
           }
           if (state.errorMessage != null && state.receipts.isEmpty) {
-            return Center(child: Text(state.errorMessage!));
+            return SfgListStateView.error(
+              message: state.errorMessage!,
+              onAction: () => context.read<ReceiptsCubit>().loadReceipts(),
+            );
           }
 
           final visible = state.filteredReceipts;
@@ -45,39 +51,14 @@ class ReceiptsScreen extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
               child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  tokens.spaceXl,
-                  tokens.spaceSm,
-                  tokens.spaceXl,
-                  tokens.spaceXxl,
-                ),
+                padding: EdgeInsets.all(tokens.spaceMd),
                 children: [
                   if (state.isOffline) ...[
-                    Container(
-                      key: const Key('receipts_offline_banner'),
-                      padding: EdgeInsets.all(tokens.spaceMd),
-                      decoration: BoxDecoration(
-                        color: tokens.offlineBanner,
-                        borderRadius: BorderRadius.circular(tokens.radiusMd),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.cloud_off_outlined,
-                            color: tokens.offlineBannerForeground,
-                          ),
-                          SizedBox(width: tokens.spaceSm),
-                          Expanded(
-                            child: Text(
-                              ReceiptLoadResult.offlineBannerMessage,
-                              style: TextStyle(
-                                color: tokens.offlineBannerForeground,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    const SfgStatusBanner(
+                      key: Key('receipts_offline_banner'),
+                      tone: SfgStatusTone.info,
+                      icon: Icons.cloud_off_outlined,
+                      message: ReceiptLoadResult.offlineBannerMessage,
                     ),
                     SizedBox(height: tokens.spaceMd),
                   ],
@@ -98,27 +79,12 @@ class ReceiptsScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  SizedBox(height: tokens.spaceLg),
+                  SizedBox(height: tokens.spaceMd),
                   if (visible.isEmpty)
-                    Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(tokens.spaceXxl),
-                        child: Column(
-                          children: [
-                            const Icon(
-                              Icons.receipt_long_outlined,
-                              color: AppColors.grey500,
-                              size: 40,
-                            ),
-                            SizedBox(height: tokens.spaceSm),
-                            Text(
-                              'No receipts yet.',
-                              key: const Key('receipts_empty_text'),
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                          ],
-                        ),
-                      ),
+                    const SfgListStateView.empty(
+                      icon: Icons.receipt_long_outlined,
+                      message: 'No receipts yet.',
+                      messageKey: Key('receipts_empty_text'),
                     )
                   else
                     for (final receipt in visible)
@@ -131,22 +97,21 @@ class ReceiptsScreen extends StatelessWidget {
                             leading: CircleAvatar(
                               backgroundColor: receipt.isCachedOffline
                                   ? tokens.successContainer
-                                  : AppColors.grey100,
+                                  : tokens.infoContainer,
                               child: Icon(
                                 receipt.isCachedOffline
                                     ? Icons.offline_pin_outlined
                                     : Icons.cloud_outlined,
                                 color: receipt.isCachedOffline
                                     ? tokens.success
-                                    : AppColors.grey500,
+                                    : tokens.info,
                               ),
                             ),
                             title: Text(
                               receipt.merchantName,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(
                               '${receipt.reference} · ${receipt.isCachedOffline ? 'Cached offline' : 'Online only'}',
@@ -154,12 +119,13 @@ class ReceiptsScreen extends StatelessWidget {
                             ),
                             trailing: Text(
                               'MYR ${receipt.amountMyr.toStringAsFixed(2)}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: receipt.isCredit
-                                    ? tokens.success
-                                    : AppColors.ink,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: receipt.isCredit
+                                        ? tokens.success
+                                        : AppColors.ink,
+                                  ),
                             ),
                           ),
                         ),

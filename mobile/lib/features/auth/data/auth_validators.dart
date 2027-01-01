@@ -1,5 +1,23 @@
 import 'package:sfg_mobile/core/models/app_failure.dart';
 
+/// Live password strength rule results shown on the Create Account screen.
+class PasswordRuleChecks {
+  const PasswordRuleChecks({
+    required this.hasMinLength,
+    required this.hasUpperAndLower,
+    required this.hasNumber,
+    required this.passwordsMatch,
+  });
+
+  final bool hasMinLength;
+  final bool hasUpperAndLower;
+  final bool hasNumber;
+  final bool passwordsMatch;
+
+  bool get allMet =>
+      hasMinLength && hasUpperAndLower && hasNumber && passwordsMatch;
+}
+
 /// Shared validation and IC normalization rules matching the web citizen app
 /// and `CONTRACT.md` section 5.
 abstract final class AuthValidators {
@@ -69,10 +87,40 @@ abstract final class AuthValidators {
     }
   }
 
+  static PasswordRuleChecks checkPasswordRules(
+    String password,
+    String passwordConfirm,
+  ) {
+    final hasMinLength = password.length >= 8 && password.length <= 72;
+    final hasUpper = RegExp(r'[A-Z]').hasMatch(password);
+    final hasLower = RegExp(r'[a-z]').hasMatch(password);
+    final hasNumber = RegExp(r'\d').hasMatch(password);
+    final passwordsMatch = password.isNotEmpty && password == passwordConfirm;
+    return PasswordRuleChecks(
+      hasMinLength: hasMinLength,
+      hasUpperAndLower: hasUpper && hasLower,
+      hasNumber: hasNumber,
+      passwordsMatch: passwordsMatch,
+    );
+  }
+
   static void validatePassword(String password, String passwordConfirm) {
     if (password.length < 8 || password.length > 72) {
       throw const AppFailure(
         'Password must be between 8 and 72 characters.',
+        code: 'invalid_password',
+      );
+    }
+    final checks = checkPasswordRules(password, passwordConfirm);
+    if (!checks.hasUpperAndLower) {
+      throw const AppFailure(
+        'Password must include uppercase and lowercase letters.',
+        code: 'invalid_password',
+      );
+    }
+    if (!checks.hasNumber) {
+      throw const AppFailure(
+        'Password must include at least one number.',
         code: 'invalid_password',
       );
     }

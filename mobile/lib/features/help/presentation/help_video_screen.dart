@@ -177,7 +177,7 @@ class _HelpVideoScreenState extends State<HelpVideoScreen> {
                     value: progress,
                     minHeight: 8,
                     borderRadius: BorderRadius.circular(tokens.radiusPill),
-                    color: AppColors.orange600,
+                    color: AppColors.orange800,
                     backgroundColor: AppColors.grey200,
                   ),
                   SizedBox(height: tokens.spaceSm),

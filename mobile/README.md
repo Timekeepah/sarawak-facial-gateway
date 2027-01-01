@@ -86,9 +86,11 @@ flutter pub get
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
-flutter build apk --debug
+flutter build apk --debug --target-platform android-arm64,android-x64
 flutter build apk --release --split-per-abi
 ```
+
+Include `android-x64` when building APKs for desktop Android emulators so `x86_64` libraries are bundled alongside `arm64-v8a`.
 
 Build with live `--dart-define` settings:
 
@@ -111,6 +113,6 @@ mobile/build/app/outputs/flutter-apk/app-x86_64-release.apk
 
 ## Notes
 
-- All colours, spacing, radii, and semantic tokens live in `lib/app/theme/` (`AppColors`, `AppTokens`, `AppTheme`) so an updated design guide can drop in directly.
+- Styled to the shared SFG design guide (`Inter` bundled locally under `assets/fonts/`, WCAG AA 4.5:1 colour pairs in `lib/app/theme/`, bottom bar below 600 dp, labelled `NavigationRail` from 600 dp).
 - Kiosk locator shows every kiosk with coordinates returned by `sfg_list_kiosks()`; only `SFG-KIOSK-001` can process real kiosk payments because the face service accepts only its own `kiosk.key`.
 - Database additions (`mad_001`–`mad_004` on `mad/contract-db`) are not yet applied live; tests verify every contract path via fakes, `MockClient`, and `sqflite_common_ffi`.

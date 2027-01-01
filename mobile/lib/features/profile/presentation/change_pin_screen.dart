@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
 import 'package:sfg_mobile/core/models/app_failure.dart';
+import 'package:sfg_mobile/core/widgets/sfg_labeled_field.dart';
+import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
 import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
 
 class ChangePinScreen extends StatefulWidget {
@@ -68,51 +70,45 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
       appBar: AppBar(title: const Text('Change PIN')),
       body: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
+          constraints: BoxConstraints(maxWidth: tokens.maxFormWidth),
           child: ListView(
-            padding: EdgeInsets.all(tokens.spaceXl),
+            padding: EdgeInsets.all(tokens.spaceLg),
             children: [
-              TextField(
+              SfgLabeledField(
+                label: 'Current PIN',
                 controller: _currentController,
                 keyboardType: TextInputType.number,
                 obscureText: true,
                 maxLength: 6,
-                decoration: const InputDecoration(labelText: 'Current PIN'),
+                prefixIcon: const Icon(Icons.lock_outline),
               ),
               SizedBox(height: tokens.spaceMd),
-              TextField(
+              SfgLabeledField(
+                label: 'New 6-digit PIN',
                 controller: _newController,
                 keyboardType: TextInputType.number,
                 obscureText: true,
                 maxLength: 6,
-                decoration: const InputDecoration(labelText: 'New 6-digit PIN'),
+                prefixIcon: const Icon(Icons.pin_outlined),
               ),
               SizedBox(height: tokens.spaceMd),
-              TextField(
+              SfgLabeledField(
+                label: 'Confirm new PIN',
                 controller: _confirmController,
                 keyboardType: TextInputType.number,
                 obscureText: true,
                 maxLength: 6,
-                decoration: const InputDecoration(labelText: 'Confirm new PIN'),
+                prefixIcon: const Icon(Icons.pin_outlined),
               ),
               if (_error != null) ...[
-                SizedBox(height: tokens.spaceSm),
-                Text(
-                  _error!,
-                  style: TextStyle(
-                    color: tokens.error,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                SizedBox(height: tokens.spaceMd),
+                SfgStatusBanner(tone: SfgStatusTone.error, message: _error!),
               ],
               if (_success != null) ...[
-                SizedBox(height: tokens.spaceSm),
-                Text(
-                  _success!,
-                  style: TextStyle(
-                    color: tokens.success,
-                    fontWeight: FontWeight.w600,
-                  ),
+                SizedBox(height: tokens.spaceMd),
+                SfgStatusBanner(
+                  tone: SfgStatusTone.success,
+                  message: _success!,
                 ),
               ],
               SizedBox(height: tokens.spaceLg),

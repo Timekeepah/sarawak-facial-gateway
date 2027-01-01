@@ -10,7 +10,7 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     return Scaffold(
-      backgroundColor: AppColors.orange600,
+      backgroundColor: AppColors.orange900,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

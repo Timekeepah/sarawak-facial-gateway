@@ -222,6 +222,12 @@ void main() {
     await tester.pumpWidget(SfgApp(dependencies: deps));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('review_activate_button')), findsOneWidget);
+    final activateBtn = find.byKey(const Key('review_activate_button'));
+    await tester.scrollUntilVisible(
+      activateBtn,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(activateBtn, findsOneWidget);
   });
 }
