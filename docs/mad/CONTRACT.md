@@ -181,7 +181,7 @@ Set `FACE_API_BASE_URL` at build time. Use an approved HTTPS origin. Any demo ov
 
 Use `sfg_complete_face_enrolment()` in MAD clients. Keep the source check in `checks/check_enrolment_calls.sh`. Migration 005 supersedes the earlier main-account revocation proposal. Existing web clients retain the website RPC name and must upload real templates first. Simulator-only clients will fail. Test the previous APK before promising compatibility.
 
-**Open risk.** The existing family development RPCs accept pose labels without verified biometric evidence. They remain available for website compatibility and are outside this app. Do not claim the main-account guard covers family enrolment. A separate owner decision is required before changing those functions.
+**Open risk.** The existing family development RPCs accept pose labels without verified biometric evidence. They remain available for website compatibility and are outside this app. Do not claim the main-account guard covers family enrolment. Keep [optional migration 010](ENROLMENT_ACCESS.md#optional-website-retirement) on hold until the website is retired and Alep approves it.
 
 ## 7. Environment variable names (values never in the repo)
 Mobile, `--dart-define`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FACE_API_BASE_URL`. Admin, Vite: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Face service: as in 6.5. Each folder ships an `.env.example` with placeholders only.
@@ -190,7 +190,7 @@ Mobile, `--dart-define`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FACE_API_B
 Offline on launch (use cache), expired session (back to Login), location permission denied or off (F4 fallback), camera permission denied (F2 and F6 show a settings hint), face service unreachable (6.1), suspended account, empty kiosk list ("No kiosks have coordinates yet"), upload over 2 MiB (resize first), admin not an admin (A1).
 
 ## 9. Database changes and approval
-Nine proposed migrations require Alep's approval. Use the order, rollback notes, prerequisites and existing-client warnings in `DB_COMPARISON.md`. The face branch is a separate approval. No existing receipt location is inferred and no kiosk is activated automatically.
+Migrations 001–009 require Alep's approval. Use the order, rollback notes, prerequisites and existing-client warnings in `DB_COMPARISON.md`. The face branch is a separate approval. No existing receipt location is inferred and no kiosk is activated automatically.
 
 ## 10. Definition of done (per item)
 Acceptance test passes on a real Android device or an emulator. `flutter analyze` and `flutter test` (mobile), `npm run build` (admin) pass. No forbidden names (6.6). No secrets. PR approved by someone else. Traceability row updated in `TRACEABILITY.md`.

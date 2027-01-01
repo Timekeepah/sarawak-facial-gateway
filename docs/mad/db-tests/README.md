@@ -8,10 +8,11 @@ bash docs/mad/db-tests/run_all.sh
 
 The runner creates its own temporary PostgreSQL cluster on a private Unix socket with TCP disabled. It removes that cluster on exit. It never drops a pre-existing database. The schema fixtures implement roles, a test user ID, an object key and row security. All identities and template payloads are synthetic. Never run these test fixtures or the test bucket deletion on Supabase.
 
-- `build.sh` alone builds two clean databases. Each gets the 16 unchanged baseline files once, including the vector index, and every 2027 migration twice. The 2026 files are initial installers, so their second run starts on a fresh database.
+- `build.sh` alone builds two clean databases. Each gets the 16 unchanged baseline files once, including the vector index, and 001–009 twice. The 2026 files are initial installers, so their second run starts on a fresh database.
 - `run_all.sh` also checks website and current completion, retry behaviour, grants, admin calls and Storage isolation. Expected refusals must match their SQLSTATE and, where specified, the exact message. Any other error fails the run.
 - `before_upgrade.sql` seeds an active kiosk, a family wallet and a purchase before any proposed changes. `regression.sql` checks the upgraded database. The runner separately tests incompatible buckets and reverse-order rollback with normalised schema dumps. A fixture deletion stands in for the manual Storage API operation.
-- `undo/` contains only the three replacement functions' previous definitions. See [the approval table](../DB_COMPARISON.md) before considering rollback.
+- The full suite applies [optional 010](../ENROLMENT_ACCESS.md#optional-website-retirement) twice on each of two copies. It checks refusal without opt-in or with either table populated, audit writing, fresh scans and rollback to 009.
+- `undo/` includes the earlier definitions for 005–007 and the restoration script for 010. See [the approval table](../DB_COMPARISON.md) before considering rollback.
 
 ## Optional real API and PostgREST check
 

@@ -43,7 +43,11 @@ set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000f7';
 select pg_temp.refused($q$select public.sfg_complete_face_enrolment() as mixed_generations_must_fail$q$, 'P0001', 'face_enrolment_incomplete');
 set request.jwt.claim.sub='00000000-0000-0000-0000-0000000000f8';
 select sfg_start_enrolment(); -- retrying consent must not invalidate the new generation
+\if :{?retired}
+select sfg_complete_face_enrolment();
+\else
 select sfg_complete_dev_enrolment(); -- website client
+\endif
 select pg_temp.check_true((select profile_state='active' from profiles), 'replacement completed');
 select pg_temp.refused($q$select sfg_complete_face_enrolment()$q$, 'P0001', 'enrolment_not_ready');
 reset role;

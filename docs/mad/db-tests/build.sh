@@ -59,6 +59,48 @@ sql populated -f regression.sql | sed '/^$/d'
 sql populated -f ../checks/wallet_balances.sql >"$work/mismatches"
 [[ ! -s "$work/mismatches" ]] || { echo "Wallet balance mismatch" >&2; exit 1; }
 echo 'Populated upgrade passed'
+# Exercise the opt-in path on copies. Keep the standard migration chain intact.
+retirement="$m/../optional/20270101090900_mad_010_retire_website_enrolment.sql"
+confirm="set local sfg.website_retired = 'on'"
+refuse_retirement() {
+  local reason=$1
+  shift
+  if sql guards -1 "$@" -f "$retirement" 2>"$work/refusal"; then
+    echo "Expected $reason" >&2
+    exit 1
+  fi
+  grep -q "$reason" "$work/refusal" || { cat "$work/refusal" >&2; exit 1; }
+}
+createdb -T clean1 guards
+sql guards -f before_upgrade.sql >/dev/null
+refuse_retirement website_retirement_not_confirmed
+refuse_retirement face_templates_not_empty -c "$confirm" -c "
+  insert into public.face_templates(user_id,embedding,capture_pose)
+  select id,array_fill(1::real,array[128])::extensions.vector,'front' from public.profiles"
+refuse_retirement verification_sessions_not_empty -c "$confirm" -c "
+  insert into public.verification_sessions(nonce,purpose) values ('fixture','pay')"
+schema clean1 >"$work/standard"
+schema guards >"$work/guarded"
+diff -u "$work/standard" "$work/guarded"
+echo '010 refused missing approval and each populated table'
+
+for source in clean1 populated; do
+  db="retire_$source"
+  createdb -T "$source" "$db"
+  schema "$db" >"$work/before"
+  for repeat in 1 2; do
+    sql "$db" -1 -c "$confirm" -f "$retirement"
+    sql "$db" -f retirement.sql >/dev/null
+  done
+  if [[ $source == clean1 ]]; then
+    sql "$db" -v retired=1 -f reenrolment.sql >/dev/null
+  fi
+  apply "$db" undo/restore_website_enrolment.sql
+  schema "$db" >"$work/restored"
+  diff -u "$work/before" "$work/restored"
+  echo "$source passed 010 twice and restored the 009 schema and grants"
+done
+
 
 # Run the documented SQL in reverse. Only the stand-in bucket can be removed
 # with SQL here. A real Supabase bucket requires the Storage API or dashboard.
