@@ -17,7 +17,7 @@ select pg_temp.check_true((select relrowsecurity from pg_class where oid='public
 
 select pg_temp.check_true((select not has_function_privilege('anon',oid,'execute') and not prosecdef
     and has_function_privilege('authenticated',oid,'execute') and proconfig @> array['search_path=""']
-    from pg_proc where oid='public.sfg_complete_dev_enrolment()'::regprocedure), 'legacy wrapper grants');
+    from pg_proc where oid='public.sfg_complete_dev_enrolment()'::regprocedure), 'website wrapper grants');
 select pg_temp.check_true((select count(*)=3 and bool_and(proconfig @> array['search_path=""']
     and not has_function_privilege('authenticated',oid,'execute')
     and not has_function_privilege('anon',oid,'execute'))
@@ -119,5 +119,5 @@ set request.jwt.claim.sub=:'citizen';
 select pg_temp.check_true((select merchant_location='Original' and latitude=1.2 and longitude=110.3
   from transactions where idempotency_key='wire-payment'), 'snapshot survived move');
 select pg_temp.check_true((select merchant_location is null and latitude is null and longitude is null
-  from transactions where idempotency_key='old-purchase'), 'historical receipt has no inferred location');
+  from transactions where idempotency_key='baseline-purchase'), 'historical receipt has no inferred location');
 select pg_temp.check_true((select balance=7.50 from wallets where family_member_id is null), 'charged once');

@@ -224,9 +224,9 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_old_lat double precision;
-  v_old_lng double precision;
-  v_old_active boolean;
+  v_stored_lat double precision;
+  v_stored_lng double precision;
+  v_stored_active boolean;
   v_lat double precision;
   v_lng double precision;
   v_active boolean;
@@ -250,12 +250,12 @@ begin
   end if;
 
   select k.latitude, k.longitude, k.is_active
-    into v_old_lat, v_old_lng, v_old_active
+    into v_stored_lat, v_stored_lng, v_stored_active
   from public.kiosks k where k.id = p_id for update;
 
-  v_lat := coalesce(p_latitude, v_old_lat);
-  v_lng := coalesce(p_longitude, v_old_lng);
-  v_active := coalesce(p_is_active, v_old_active, false);
+  v_lat := coalesce(p_latitude, v_stored_lat);
+  v_lng := coalesce(p_longitude, v_stored_lng);
+  v_active := coalesce(p_is_active, v_stored_active, false);
   if v_active and v_lat is null then
     raise exception 'coordinates_required_for_active' using errcode = '22023';
   end if;

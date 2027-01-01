@@ -1,6 +1,6 @@
 -- Approval item: replace the existing sign-up and re-enrolment shortcut.
 -- Clients still call the same name after successful hosted capture. No family change.
--- UNDO: run docs/mad/db-tests/undo/sfg_complete_dev_enrolment.sql
+-- UNDO: run docs/mad/db-tests/undo/website_enrolment.sql
 -- WARNING: that restores the no-scan shortcut. Never leave it exposed during rollback.
 
 create or replace function public.sfg_complete_dev_enrolment()

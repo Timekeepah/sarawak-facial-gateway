@@ -23,7 +23,7 @@ mad=("$m"/2027*.sql)
 for pass in 1 2; do
   db="clean$pass"
   createdb "$db"
-  for f in stub.sql "$m"/2026*.sql; do apply "$db" "$f"; done
+  for f in supabase_fixture.sql "$m"/2026*.sql; do apply "$db" "$f"; done
   if [[ "$pass" == 1 ]]; then createdb -T "$db" baseline; fi
   for repeat in 1 2; do
     for f in "${mad[@]}"; do apply "$db" "$f"; done
@@ -32,7 +32,7 @@ for pass in 1 2; do
 done
 if [[ ${1:-} != --test ]]; then exit 0; fi
 
-for t in t_behaviour t4 t5; do
+for t in access enrolment reenrolment; do
   createdb -T clean1 "$t"
   sql "$t" -f "$t.sql" >/dev/null
   echo "$t passed"
@@ -56,7 +56,8 @@ createdb -T baseline populated
 sql populated -f before_upgrade.sql >/dev/null
 for f in "${mad[@]}"; do apply populated "$f"; done
 sql populated -f regression.sql | sed '/^$/d'
-[[ -z $(sql populated -f ../checks/wallet_balances.sql) ]] || { echo "Wallet balance mismatch" >&2; exit 1; }
+sql populated -f ../checks/wallet_balances.sql >"$work/mismatches"
+[[ ! -s "$work/mismatches" ]] || { echo "Wallet balance mismatch" >&2; exit 1; }
 echo 'Populated upgrade passed'
 
 # Run the documented SQL in reverse. Only the stand-in bucket can be removed

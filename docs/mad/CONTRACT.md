@@ -75,15 +75,15 @@ Filter activity, receipts, caching and notifications by `transactions.wallet_id 
 | RPC or function (signed-in caller) | Arguments | Result and errors |
 |---|---|---|
 | `sfg_start_enrolment()` | none | Records consent. `profile_not_ready_for_enrolment` |
-| `sfg_complete_face_enrolment()` **new** | none | Moves `pending_face` to `pending_pin` (or to `active` on re-enrolment). See section 6.1 for incomplete, stale and repeated calls |
+| `sfg_complete_face_enrolment()` | none | Moves `pending_face` to `pending_pin` (or to `active` on re-enrolment). See section 6.1 for incomplete, stale and repeated calls |
 | `sfg_set_registration_pin(p_pin)` | 6-digit string | `invalid_pin`, `pin_not_ready` |
 | `sfg_activate_profile()` | none | `profile_not_ready` |
 | `sfg_change_pin(p_current_pin, p_new_pin, p_new_pin_confirm)` | strings | `wrong_pin`, `invalid_pin`, `pin_mismatch`, `pin_blocklisted`, `pin_unchanged`, `profile_not_active` |
 | `sfg_start_face_reenrolment()` | none | `profile_not_ready_for_reenrolment` |
 | `sfg_user_topup_wallet(p_amount, p_idempotency_key)` | MYR 1.00 to 5,000.00, up to two decimals, one UUID per intended top-up, reused on network retry | `transaction_id, balance_after`. `invalid_amount` |
-| `sfg_list_kiosks()` **new** | none | `id, kiosk_name, merchant_name, merchant_location, latitude, longitude, is_active` for kiosks with coordinates |
+| `sfg_list_kiosks()` | none | `id, kiosk_name, merchant_name, merchant_location, latitude, longitude, is_active` for kiosks with coordinates |
 | Edge function `register-citizen` | `ic, full_name, email, password, password_confirm` (JSON POST) | 201 with `citizen_id, enrolment_status, next_step`, then sign in. Errors include 4xx and 503 with `message`. Password 8 to 72 characters |
-| `sfg_admin_dashboard_counts`, `sfg_admin_list_profiles(p_state, p_search, p_limit, p_offset)`, `sfg_admin_set_profile_state(p_id, p_state)`, `sfg_admin_list_kiosks`, `sfg_admin_upsert_kiosk(p_id, p_kiosk_name, p_merchant_name, p_merchant_location, p_latitude, p_longitude, p_is_active)`, `sfg_admin_list_transactions(p_from, p_to, p_type, p_status, p_limit, p_offset)`, `sfg_admin_list_audit(p_limit, p_offset)` **new** | as listed | `admin_required` for non-admins. Users return the IC masked to the last four digits and never `pin_hash`. Audit returns no `detail` column |
+| `sfg_admin_dashboard_counts`, `sfg_admin_list_profiles(p_state, p_search, p_limit, p_offset)`, `sfg_admin_set_profile_state(p_id, p_state)`, `sfg_admin_list_kiosks`, `sfg_admin_upsert_kiosk(p_id, p_kiosk_name, p_merchant_name, p_merchant_location, p_latitude, p_longitude, p_is_active)`, `sfg_admin_list_transactions(p_from, p_to, p_type, p_status, p_limit, p_offset)`, `sfg_admin_list_audit(p_limit, p_offset)` | as listed | `admin_required` for non-admins. Users return the IC masked to the last four digits and never `pin_hash`. Audit returns no `detail` column |
 
 **Login.** The login name is the IC number turned into `ic-<12 digits>@login.sfg.example` (same rule as the web app). **Admin account.** An ordinary Supabase user whose id is in `public.admin_users`. Aleef creates it once in the dashboard and runs the one-line insert shown in `20270101090200_mad_003_admin_role.sql`. No admin credential goes in any file.
 **Offline cache.** SQLite `sfg_receipts.db` stores the section 5 receipt fields plus `user_id` and a separate `kiosks_cache` for the locator. Populate after successful loads. Use only the transaction snapshot for receipt maps. If the coordinates are missing, show “location not recorded”. Never infer historical coordinates from the current kiosk. Keep cached receipts, photos and polling cursors separate by user ID. Clear them on sign-out and prevent display before resolving the account.
@@ -179,9 +179,9 @@ Set `FACE_API_BASE_URL` at build time. Use an approved HTTPS origin. Any demo ov
 
 ### 6.6 Compatibility and family risk
 
-Use `sfg_complete_face_enrolment()` in new clients. Keep the source check in `checks/check_no_dev_shortcuts.sh`. Migration 005 supersedes the earlier main-account revocation proposal. Existing web clients retain the old RPC name and must upload real templates first. Simulator-only clients will fail. Test the previous APK before promising compatibility.
+Use `sfg_complete_face_enrolment()` in MAD clients. Keep the source check in `checks/check_enrolment_calls.sh`. Migration 005 supersedes the earlier main-account revocation proposal. Existing web clients retain the website RPC name and must upload real templates first. Simulator-only clients will fail. Test the previous APK before promising compatibility.
 
-**Open risk.** The existing family development RPCs accept pose labels without verified biometric evidence. They remain available for legacy compatibility and are outside this app. Do not claim the main-account guard covers family enrolment. A separate owner decision is required before changing those functions.
+**Open risk.** The existing family development RPCs accept pose labels without verified biometric evidence. They remain available for website compatibility and are outside this app. Do not claim the main-account guard covers family enrolment. A separate owner decision is required before changing those functions.
 
 ## 7. Environment variable names (values never in the repo)
 Mobile, `--dart-define`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `FACE_API_BASE_URL`. Admin, Vite: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Face service: as in 6.5. Each folder ships an `.env.example` with placeholders only.
