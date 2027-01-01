@@ -1,9 +1,9 @@
--- MAD contract migration 1 of 3: kiosk coordinates and the kiosk list for the mobile app.
+-- MAD migration 001: kiosk coordinates and the kiosk list for the mobile app.
 -- Additive only. Touches no existing row, no existing policy, no existing function.
 -- Not applied to the live project until Aleef approves (docs/mad/CONTRACT.md section 9).
 --
 -- UNDO (run manually, in this order):
--- (If mad_003 is also applied, undo 004, 003, 002, then this file: the admin kiosk RPCs use these columns.)
+-- Reverse all later MAD migrations first.
 --   drop function if exists public.sfg_list_kiosks();
 --   alter table public.kiosks drop constraint if exists kiosks_coordinates_valid;
 --   alter table public.kiosks drop column if exists longitude, drop column if exists latitude;
@@ -19,7 +19,8 @@ alter table public.kiosks drop constraint if exists kiosks_coordinates_valid;
 alter table public.kiosks
   add constraint kiosks_coordinates_valid check (
     (latitude is null and longitude is null)
-    or (latitude between -90 and 90 and longitude between -180 and 180)
+    or (latitude is not null and longitude is not null
+        and latitude between -90 and 90 and longitude between -180 and 180)
   );
 
 -- Signed-in users get the public-safe columns only. api_key_hash is never returned.

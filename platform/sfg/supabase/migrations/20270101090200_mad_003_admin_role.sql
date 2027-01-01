@@ -1,4 +1,4 @@
--- MAD contract migration 3 of 3: admin role and the admin-only RPCs for the web admin panel.
+-- MAD migration 003: admin role and the admin-only RPCs for the web admin panel.
 -- Additive only. Changes no existing table row, policy or function.
 -- Requires migrations mad_001 (kiosk coordinates) and mad_002 (avatar_path).
 -- Not applied to the live project until Aleef approves (docs/mad/CONTRACT.md section 9).
@@ -9,7 +9,7 @@
 -- Bootstrap (done once by Aleef in the SQL editor, never committed):
 --   insert into public.admin_users (user_id) select id from auth.users where email = '<admin email>';
 --
--- UNDO (run manually, in reverse order of the migrations: 004, 003, 002, 001):
+-- UNDO (reverse all later MAD migrations first):
 --   drop policy if exists avatars_select_admin on storage.objects;
 --   drop function if exists public.sfg_admin_list_audit(integer, integer);
 --   drop function if exists public.sfg_admin_list_transactions(timestamptz, timestamptz, text, text, integer, integer);
@@ -46,7 +46,8 @@ grant execute on function public.is_admin() to authenticated;
 -- Admins may read any avatar object so the users table can show thumbnails.
 drop policy if exists avatars_select_admin on storage.objects;
 create policy avatars_select_admin on storage.objects for select to authenticated
-  using (bucket_id = 'avatars' and (select public.is_admin()));
+  using (bucket_id = 'avatars' and (select public.is_admin())
+         and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/avatar[.]jpg$');
 
 -- ---------------------------------------------------------------- dashboard
 create or replace function public.sfg_admin_dashboard_counts()
@@ -157,6 +158,13 @@ begin
   if p_state = 'active' and not (
        v_current = 'suspended' and v_pin_hash is not null and v_enrol = 'ENROLMENT_COMPLETED'
        and v_consent = 'CONSENT_GRANTED'
+       and exists (
+         select 1 from private.sfg_biometric_templates t
+         where t.citizen_id = p_id and t.template_status = 'TEMPLATE_ACTIVE'
+           and t.capture_pose in ('front', 'right', 'left') and t.generation_id is not null
+         group by t.generation_id
+         having count(distinct t.capture_pose) = 3
+       )
      ) then
     raise exception 'profile_not_reactivatable' using errcode = 'P0001';
   end if;

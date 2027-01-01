@@ -1,10 +1,94 @@
-#!/bin/bash
-# Needs a running local Postgres 16 on socket /tmp port 5544 with superuser pgt (edit P and the createdb lines).
-# Rebuild scratch DB t1: stubs + existing repo migrations (vector stripped) + MAD migrations
-HERE="$(cd "$(dirname "$0")" && pwd)"; M="$HERE/../../../platform/sfg/supabase/migrations"; TMP=$(mktemp -d); P="psql -h /tmp -p 5544 -U pgt -v ON_ERROR_STOP=1 -q"
-dropdb -h /tmp -p 5544 -U pgt --if-exists t1 2>/dev/null; createdb -h /tmp -p 5544 -U pgt t1
-$P -d t1 -f "$HERE/stub.sql" || exit 1
-for f in $(ls $M/2026*.sql); do b=$(basename $f)
-  sed -e '/create extension if not exists vector/d' -e 's/extensions\.vector(128)/float4[]/' -e '/using hnsw/d' -e "/alter extension vector set schema/d" $f > "$TMP/$b"
-  $P -d t1 -f "$TMP/$b" >/dev/null 2>&1 || { echo "BASELINE FAIL $b"; exit 1; }; done
-for r in 1 2; do for f in $(ls $M/2027*.sql); do $P -d t1 -f $f 2>&1 | grep -i "error" && echo "FAIL $f pass $r"; done; echo "MAD migrations pass $r done (pass 2 = idempotency re-run)"; done
+#!/usr/bin/env bash
+# Always create a disposable cluster. Never drop or connect to a developer's DB.
+set -euo pipefail
+cd "$(dirname "$0")"
+unset PGSERVICE PGHOSTADDR PGOPTIONS PGPASSWORD
+work=$(mktemp -d /tmp/sfg-db.XXXXXXXX)
+export PGHOST="$work" PGPORT=5544 PGUSER=pgt PGDATABASE=postgres
+export PGOPTIONS='-c client_min_messages=warning'
+cleanup() {
+  if [[ -f "$work/data/postmaster.pid" ]]; then
+    pg_ctl -D "$work/data" -m fast -w stop >/dev/null || return
+  fi
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+initdb -D "$work/data" -U pgt -A trust --locale=C --encoding=UTF8 >/dev/null
+pg_ctl -D "$work/data" -l "$work/log" -o "-k $work -p 5544 -c listen_addresses='' -c jit=off" -w start >/dev/null
+m=../../../platform/sfg/supabase/migrations
+sql() { psql -XqAt -v ON_ERROR_STOP=1 "$@"; }
+apply() { sql "$1" -1 -f "$2" >/dev/null; }
+schema() { pg_dump -s "$1" | sed -E '/^\\(un)?restrict /d'; }
+mad=("$m"/2027*.sql)
+for pass in 1 2; do
+  db="clean$pass"
+  createdb "$db"
+  for f in stub.sql "$m"/2026*.sql; do apply "$db" "$f"; done
+  if [[ "$pass" == 1 ]]; then createdb -T "$db" baseline; fi
+  for repeat in 1 2; do
+    for f in "${mad[@]}"; do apply "$db" "$f"; done
+    echo "$db passed all 2026 migrations and MAD pass $repeat"
+  done
+done
+if [[ ${1:-} != --test ]]; then exit 0; fi
+
+for t in t_behaviour t4 t5; do
+  createdb -T clean1 "$t"
+  sql "$t" -f "$t.sql" >/dev/null
+  echo "$t passed"
+done
+
+# Prove incompatible bucket settings stop the migration, with no partial changes.
+createdb -T baseline drift
+sql drift -c "insert into storage.buckets(id,name,public) values ('avatars','avatars',true)"
+for settings in "public=true" "public=false,file_size_limit=1" "file_size_limit=2097152,allowed_mime_types=array['image/png']"; do
+  sql drift -c "update storage.buckets set $settings"
+  if apply drift "${mad[1]}" 2>"$work/refusal"; then
+    echo "Incompatible avatars bucket accepted" >&2
+    exit 1
+  fi
+  grep -q avatars_bucket_incompatible "$work/refusal" || { cat "$work/refusal" >&2; exit 1; }
+  [[ $(sql drift -c "select count(*) from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='avatar_path'") == 0 ]]
+done
+echo 'F5 incompatible buckets rejected atomically'
+
+createdb -T baseline populated
+sql populated -f before_upgrade.sql >/dev/null
+for f in "${mad[@]}"; do apply populated "$f"; done
+sql populated -f regression.sql | sed '/^$/d'
+echo 'Populated upgrade passed'
+
+# Run the documented SQL in reverse. Only the stand-in bucket can be removed
+# with SQL here. A real Supabase bucket requires the Storage API or dashboard.
+schema baseline >"$work/baseline"
+for db in clean2 populated; do
+  for ((i=${#mad[@]}-1; i>=0; i--)); do
+    f=${mad[i]}
+    undo=$(sed -n 's|^-- UNDO: run docs/mad/db-tests/||p' "$f")
+    if [[ -z "$undo" ]]; then
+      undo="$work/undo.sql"
+      sed -nE 's/^--   ((drop |revoke |alter table ).*;)$/\1/p' "$f" >"$undo"
+    fi
+    [[ -s "$undo" ]] || { echo "Missing undo for $f" >&2; exit 1; }
+    apply "$db" "$undo"
+    if [[ "$f" == *mad_002_* ]]; then
+      sql "$db" -c "delete from storage.buckets where id='avatars'"
+    fi
+  done
+  schema "$db" >"$work/actual"
+  diff -u "$work/baseline" "$work/actual"
+  echo "$db undo restored the 2026 schema and grants"
+done
+
+if [[ ${SFG_TEST_API:-0} == 1 ]]; then
+  createdb -T clean1 wire
+  sql wire -c 'create role rest_qa login noinherit; grant service_role to rest_qa'
+  # Match the API fixture's synthetic user ID. Keep untracked .env and .runtime out.
+  sed 's/00000000-0000-0000-0000-0000000000f6/11111111-2222-3333-4444-555555555555/g' before_upgrade.sql | sql wire >/dev/null
+  git -C ../../.. archive HEAD platform/sfg/api | tar -x -C "$work"
+  cp payment_api.py "$work/"
+  env -i HOME="$work" PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" APP_ENV=test \
+    PGHOST="$work" PGPORT=5544 PGUSER=pgt PYTHONPATH="$work/platform/sfg" \
+    python -B -m pytest -p no:cacheprovider -q "$work/payment_api.py"
+  [[ $(sql wire -c "select count(*) from transactions where type='purchase' and amount=12.50") == 1 ]]
+fi

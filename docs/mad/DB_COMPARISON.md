@@ -1,37 +1,31 @@
-# Database comparison: contract against live and against the new migrations
+# MAD database changes for approval
 
-Checked 1 Jan 2027 with `checks/verify_contract_objects.sql` (read only). Live project `oxpvsblgjrvfbrbaluxp`. Scratch copy = the 16 existing migrations, then the four MAD migrations, on a local Postgres 16 with stand-in Supabase roles and storage tables (not a real Supabase).
+| In order | What changes for people | Touches existing behaviour or data? | How to undo, starting at the bottom |
+|---|---|---|---|
+| 001 · 09:00 | The phone can find kiosks with complete coordinates. | Adds optional fields to existing kiosks. No locations or activation changes. | Remove the list function and coordinate fields. Save any entered locations first. |
+| 002 · 09:01 | Each user gets one private JPEG profile picture. Incompatible buckets stop installation. | Adds a profile field and Storage permissions. Leaves existing pictures alone. | Remove the policies, access and field. Only empty and remove a newly created bucket after saving its contents. |
+| 003 · 09:02 | Admins can manage kiosks and eligible accounts, read avatars and review activity. | Adds permissions and tools. Nobody becomes an admin automatically. | Save the admin list, then remove admin access, functions and membership table. |
+| 004 · 09:03 | Completing a main-account scan requires three matching pose records. Replacement requires fresh records. | Adds a profile marker for future replacement attempts and a checked completion function. | Remove the function, marker trigger and field after undoing 005. |
+| **005 · 09:04** | Existing clients keep the same completion call but can no longer skip a main-account scan. | **Replaces a live function.** Clients that simulate capture will fail. | [Restore old completion](db-tests/undo/sfg_complete_dev_enrolment.sql) only with sign-up paused. This reopens the shortcut. |
+| **006 · 09:05** | A successful debit returns readable amounts. An inactive kiosk gives a clear refusal. | **Replaces a live payment function.** Changes response format and locks the account and kiosk during charging. | [Restore old payment response](db-tests/undo/sfg_backend_charge_profile_wallet.sql) only with charging paused. This restores the false failure risk. |
+| **007 · 09:06** | Changing a PIN requires the current PIN and matching confirmation. | **Replaces a live function.** Existing PINs stay unchanged. | [Restore old PIN check](db-tests/undo/sfg_change_pin.sql) only with PIN changes paused. This restores the missing-input flaw. |
+| 008 · 09:07 | Suspended accounts cannot add hosted face records, pay or top up. | Adds checks during existing database writes. Leaves history and read access intact. | Remove both suspension triggers and their shared check. |
+| 009 · 09:08 | A purchase keeps the kiosk place and coordinates recorded at checkout. | Adds three receipt fields and a purchase trigger. Historical rows remain empty. | Save any snapshots, then remove the trigger, helper and fields. |
 
-**Result.** 49 objects are named in the contract. 33 already exist live. 16 do not, and all 16 are created by the new migrations. On the scratch copy all 49 are present. Nothing has been applied to live.
+**Decision requested.** Review all nine together. The three bold rows each replace one existing function and can be reviewed independently. This proposal has only been exercised in scratch databases. The separate face-service branch needs separate approval.
 
-| Object named in the contract | Live today | Created by |
-|---|---|---|
-| `profiles` columns `id, ic_number, full_name, email, enrolment_status, consent_status, profile_state, created_at, updated_at` | exists | existing |
-| `profiles.avatar_path` | **missing** | `mad_002` |
-| `wallets(id, balance, currency)`, `transactions(id, type, status, amount, balance_after, merchant_name, kiosk_id, auth_method, reference, created_at)` | exist | existing |
-| `kiosks(id, kiosk_name, merchant_name, merchant_location, is_active)` | exist | existing |
-| `kiosks.latitude`, `kiosks.longitude` | **missing** | `mad_001` |
-| `admin_users(user_id, created_at)` | **missing** | `mad_003` |
-| `sfg_start_enrolment`, `sfg_set_registration_pin`, `sfg_activate_profile`, `sfg_change_pin`, `sfg_start_face_reenrolment`, `sfg_user_topup_wallet` | exist | existing |
-| `sfg_list_kiosks` | **missing** | `mad_001` |
-| `sfg_complete_face_enrolment` | **missing** | `mad_004` |
-| `is_admin`, `sfg_admin_dashboard_counts`, `sfg_admin_list_profiles`, `sfg_admin_set_profile_state`, `sfg_admin_list_kiosks`, `sfg_admin_upsert_kiosk`, `sfg_admin_list_transactions`, `sfg_admin_list_audit` | **missing** | `mad_003` |
-| Storage bucket `avatars` and its policies | **missing** (live has no buckets) | `mad_002` (policies for admin read in `mad_003`) |
+## Application and recovery
 
-Not checked by this query: the edge function `register-citizen` (named in the contract, taken from the repo, not re-read live), and the face-service endpoints (code only, see section 6 of the contract).
+1. Confirm this is the MAD database, compare the installed 2026 definitions and grants with the baseline, and save the current definitions and a restorable backup. The three linked undo files match the repository's 2026 versions. If the installed definitions differ, stop and review those differences first.
+2. Check for existing objects with these names, including Storage policies that could already grant broader access. Record whether the avatars bucket already exists. On a disposable Supabase copy test two users and an admin with real uploads, overwrite, signed downloads, invalid MIME, oversize files and removal. Test the existing web flow and last APK. No client should require the simulator.
+3. After approval, use only the 2027 files in timestamp order from `20270101090000` through `20270101090800` under [migrations](../../platform/sfg/supabase/migrations/). Do not replay the 2026 baseline on an existing project. Pause writes during rollout and apply each file transactionally, stopping on any error. Keep the legacy client path closed to traffic until 005 and all checks pass.
+4. Verify registration and replacement, PIN checks, suspension, a single demo debit and receipt, and avatar isolation. Use approved test accounts. Provision an admin and real kiosk coordinates separately only with permission. A missing location displays “location not recorded”.
+5. For rollback, keep writes paused. Reverse applied files in descending order using their UNDO comments and the linked scripts. Save any new data first. Only remove a newly created bucket through the Storage API or dashboard. The schema rollback cannot reverse purchases, recover pictures, reset changed PINs, restore admin edits or undo completed account transitions. Keep unsafe legacy operations disabled until a safe version is restored.
 
-## Where live and the repo differ (live wins)
-- The repo seed marks `SFG-KIOSK-001` inactive. Live has it **active**, with no coordinates. The migrations leave it as it is.
-- Live `authenticated` can read `profiles.ic_number`. Repo migration 003 does not grant that. It is not changed here. Admin lists mask the IC.
-- Row counts have grown since the 17 Dec review: 18 profiles (9 active, 2 pending_pin, 7 pending_face), 25 transactions, 23 wallets, 5 family members, 1 kiosk.
-- Of the 9 active profiles, 3 have no active face template. Of the 7 in `pending_face`, none has one. Six active and two pending_pin profiles have all three poses. Those three active profiles were activated through the shortcut functions.
+## Evidence and limits
 
-## What each migration would change live
-| File | Changes | Existing data touched |
-|---|---|---|
-| `mad_001` | 2 nullable columns and a check on `kiosks`; new function `sfg_list_kiosks` | none (existing kiosk row keeps null coordinates) |
-| `mad_002` | nullable column and check on `profiles`; column grants for `avatar_path`; private bucket `avatars`; 4 storage policies | none (all `avatar_path` null) |
-| `mad_003` | table `admin_users` (no access for app roles); `is_admin`; 7 admin functions; 1 storage policy | none. Nobody is an admin until Aleef inserts a row |
-| `mad_004` | new function `sfg_complete_face_enrolment` | none |
-
-Untested on real Supabase: creating the storage policies (a refusal would roll back `mad_002` whole, leaving nothing half-done). Test on a Supabase branch or in the dashboard SQL editor first.
+- The frozen baseline is `29cf0b3`. The earlier review of `0edc58d` found 33 of 49 named objects on the scratch baseline. The original existence query covers the first four migrations only. It cannot verify function bodies, permissions, grants, the new marker or receipt fields.
+- A historical report described an active kiosk without coordinates and some active accounts without templates. The repository seed is inactive. These changes do not activate a kiosk or backfill biometric records. Review legacy accounts before suspending them. A missing generation prevents automatic reactivation and needs an approved recovery decision.
+- The local suite applied all 16 original migrations on two clean databases with pgvector, then all nine proposed files twice on each. It exercised a separate populated upgrade and restored both clean and populated schemas to the baseline. Synthetic Storage tables cannot establish hosted Storage behaviour.
+- Local PostgREST and the frozen API returned 409 on an inactive kiosk and 200 with a single MYR 12.50 debit on an active kiosk. Confirmation replay returned the same receipt. The face match was scripted. See [the test guide](db-tests/README.md).
+- Family enrolment remains a known exception. The old family calls accept pose labels without biometric proof. The frozen web client also needs a suspension message, and a missing payment response still requires reconciliation. No live project was queried for this revision.

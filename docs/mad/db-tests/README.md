@@ -1,3 +1,39 @@
-# Scratch database tests for the MAD migrations
+# MAD scratch database tests
 
-Not a real Supabase. `stub.sql` creates stand-in roles, `auth`, and `storage` tables so the existing 16 migrations and the four MAD ones can be applied to a plain Postgres 16 and exercised. `build.sh` rebuilds the scratch database (edit the socket, port and user at the top). `t_behaviour.sql`, `t4.sql`, `t5.sql` check permissions, admin rules, avatar rules and the face-checked enrolment. They prove the SQL logic and grants. They do not prove Supabase Storage behaviour, PostgREST exposure or the live data. All test identities are made-up UUIDs and example.test addresses.
+Run as an unprivileged user from the repository root. Put PostgreSQL server and client tools on PATH and install pgvector and pgcrypto for that server. Verified with PostgreSQL 17.12 and pgvector 0.8.0. Nothing connects to hosted Supabase.
+
+```sh
+bash docs/mad/db-tests/run_all.sh
+```
+
+The runner creates its own temporary PostgreSQL cluster on a private Unix socket with TCP disabled. It removes that cluster on exit. It never drops a pre-existing database. The schema stubs implement roles, a test user ID, an object key and row security. All identities and template payloads are synthetic. Never run these test fixtures or the stub bucket deletion on Supabase.
+
+- `build.sh` alone builds two clean databases. Each gets the 16 unchanged baseline files once, including the vector index, and every 2027 migration twice. The 2026 files are initial installers, so their second run starts on a fresh database.
+- `run_all.sh` also checks legacy and current completion, retry behaviour, grants, admin calls and Storage isolation. Expected refusals must match their SQLSTATE and, where specified, the exact message. Any other error fails the run.
+- `before_upgrade.sql` seeds an active kiosk, a family wallet and a purchase before any proposed changes. `regression.sql` checks the upgraded database. The runner separately tests incompatible buckets and reverse-order rollback with normalised schema dumps. A stub deletion stands in for the manual Storage API operation.
+- `undo/` contains only the three replacement functions' previous definitions. See [the approval table](../DB_COMPARISON.md) before considering rollback.
+
+## Optional real API and PostgREST check
+
+Activate the Python environment with the frozen API's test dependencies, put PostgREST on PATH (verified with 12.2.3), and run the following in a Git checkout.
+
+```sh
+SFG_TEST_API=1 bash docs/mad/db-tests/run_all.sh
+```
+
+The runner copies the committed API into its temporary directory, without local settings, and starts PostgREST on a private socket. Only that disposable instance uses a stand-in service role. The test scripts identification and checks the real identity lookup, PIN verification, charge, duplicate confirmation and inactive kiosk response. No camera or real user is involved. This is separate from the full API test suite.
+
+## Regression map
+
+| Review item | Check | Failure on the original proposal |
+|---|---|---|
+| 1 | `regression.sql`, `payment_api.py` | Numeric JSON led to a 503 after debit. An inactive kiosk also gave 503. |
+| 2 | `t4.sql`, `t5.sql` | The legacy RPC accepted missing evidence. |
+| 3 | `regression.sql`, `t_behaviour.sql` | A suspended account with completed flags but no templates could reactivate. |
+| 4 | `regression.sql` | Missing current PIN or confirmation was accepted. |
+| 5 | `build.sh`, `t_behaviour.sql` | A public or unrestricted existing bucket survived the migration. |
+| 6 | `regression.sql` | A suspended user's stored generation could be replaced. |
+| 7 | `t5.sql` | Consent retry invalidated a fresh generation. Completion replay returned the wrong refusal. |
+| 8 | `regression.sql` | Either coordinate could be missing. |
+| 9 | `before_upgrade.sql`, `regression.sql` | Joining the current kiosk moved an old receipt. |
+| 10 | `regression.sql` | The unfiltered query returns two wallets. The corrected query selects the main one. |
