@@ -19,9 +19,12 @@ import 'package:sfg_mobile/features/dashboard/presentation/dashboard_screen.dart
 import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
 import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_controller.dart';
 import 'package:sfg_mobile/features/face_scan/presentation/face_scan_screen.dart';
+import 'package:sfg_mobile/features/help/presentation/help_video_screen.dart';
 import 'package:sfg_mobile/features/kiosks/presentation/kiosk_detail_screen.dart';
 import 'package:sfg_mobile/features/kiosks/presentation/kiosks_screen.dart';
 import 'package:sfg_mobile/features/notifications/presentation/notifications_screen.dart';
+import 'package:sfg_mobile/features/profile/presentation/change_pin_screen.dart';
+import 'package:sfg_mobile/features/profile/presentation/data_storage_screen.dart';
 import 'package:sfg_mobile/features/profile/presentation/profile_screen.dart';
 import 'package:sfg_mobile/features/receipts/presentation/receipt_detail_screen.dart';
 import 'package:sfg_mobile/features/receipts/presentation/receipts_screen.dart';
@@ -46,6 +49,7 @@ class AppRouter {
     required AuthBloc authBloc,
     CameraCaptureController Function()? cameraControllerFactory,
     TileProvider? mapTileProvider,
+    VoidCallback? onServerAddressTrigger,
   }) : _refreshListenable = _GoRouterRefreshStream(authBloc.stream) {
     router = GoRouter(
       initialLocation: '/splash',
@@ -187,11 +191,34 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: '/profile',
-                  builder: (context, state) => const ProfileScreen(),
+                  builder: (context, state) =>
+                      ProfileScreen(onVersionLongPress: onServerAddressTrigger),
                 ),
               ],
             ),
           ],
+        ),
+        GoRoute(
+          path: '/profile/data-storage',
+          builder: (context, state) => const DataStorageScreen(),
+        ),
+        GoRoute(
+          path: '/profile/change-pin',
+          builder: (context, state) => const ChangePinScreen(),
+        ),
+        GoRoute(
+          path: '/profile/reenrol-face',
+          builder: (context, state) => FaceScanScreen(
+            purpose: BiometricPurpose.reenrol,
+            cameraControllerFactory: cameraControllerFactory,
+            onCompleted: () => context.pop(),
+            onCancel: () => context.pop(),
+            onSessionExpired: () => authBloc.add(const AuthSignOutRequested()),
+          ),
+        ),
+        GoRoute(
+          path: '/profile/help',
+          builder: (context, state) => const HelpVideoScreen(),
         ),
         GoRoute(
           path: '/notifications',

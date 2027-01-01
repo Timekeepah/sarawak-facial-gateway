@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sfg_mobile/core/models/app_failure.dart';
+import 'package:sfg_mobile/features/profile/data/media_picker_service.dart';
 import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
 
 class ProfileState extends Equatable {
@@ -8,71 +10,95 @@ class ProfileState extends Equatable {
     this.profile,
     this.message,
     this.errorMessage,
+    this.cameraDenied = false,
   });
 
   final bool isLoading;
   final CitizenProfile? profile;
   final String? message;
   final String? errorMessage;
+  final bool cameraDenied;
 
   @override
-  List<Object?> get props => [isLoading, profile, message, errorMessage];
+  List<Object?> get props => [
+    isLoading,
+    profile,
+    message,
+    errorMessage,
+    cameraDenied,
+  ];
 }
 
 class ProfileCubit extends Cubit<ProfileState> {
-  ProfileCubit({required this._profileRepository})
-    : super(const ProfileState());
+  ProfileCubit({
+    required this._profileRepository,
+    MediaPickerService? mediaPickerService,
+  }) : _mediaPickerService = mediaPickerService ?? FakeMediaPickerService(),
+       super(const ProfileState());
 
   final ProfileRepository _profileRepository;
+  final MediaPickerService _mediaPickerService;
 
-  Future<void> loadProfile() async {
+  Future<void> loadProfile({String? userId}) async {
     emit(const ProfileState(isLoading: true));
     try {
-      final profile = await _profileRepository.getProfile();
+      final profile = await _profileRepository.getProfile(userId: userId);
       emit(ProfileState(profile: profile));
     } catch (_) {
       emit(const ProfileState(errorMessage: 'Unable to load profile.'));
     }
   }
 
-  Future<void> updateProfile({
-    required String displayName,
-    String? phoneNumber,
-  }) async {
+  Future<void> updateDisplayName(String displayName, {String? userId}) async {
     try {
       final updated = await _profileRepository.updateProfile(
         displayName: displayName,
-        phoneNumber: phoneNumber,
+        userId: userId,
       );
-      emit(ProfileState(profile: updated, message: 'Demo profile updated.'));
+      emit(ProfileState(profile: updated, message: 'Name updated.'));
+    } on AppFailure catch (failure) {
+      emit(ProfileState(profile: state.profile, errorMessage: failure.message));
     } catch (_) {
       emit(
         ProfileState(
           profile: state.profile,
-          errorMessage: 'Unable to update profile.',
+          errorMessage: 'Unable to update your name.',
         ),
       );
     }
   }
 
-  Future<void> simulateAvatarSelection() async {
+  Future<void> pickAndUploadAvatar(
+    AvatarMediaSource source, {
+    String? userId,
+  }) async {
     try {
-      await _profileRepository.uploadAvatar(localPath: 'demo_avatar.png');
-      final updated = await _profileRepository.getProfile();
+      final bytes = await _mediaPickerService.pickImageBytes(source);
+      if (bytes == null) {
+        return;
+      }
+      final updated = await _profileRepository.uploadAvatarBytes(
+        rawBytes: bytes,
+        userId: userId,
+      );
+      emit(ProfileState(profile: updated, message: 'Profile picture saved.'));
+    } on AppFailure catch (failure) {
       emit(
         ProfileState(
-          profile: updated,
-          message:
-              'Camera/gallery upload plugs in during the profile milestone.',
+          profile: state.profile,
+          errorMessage: failure.message,
+          cameraDenied: failure.code == 'camera_permission_denied',
         ),
       );
     } catch (_) {
       emit(
         ProfileState(
           profile: state.profile,
-          errorMessage: 'Unable to simulate avatar upload.',
+          errorMessage: 'Could not upload profile picture.',
         ),
       );
     }
   }
+
+  Future<void> openMediaSettings() => _mediaPickerService.openSettings();
 }

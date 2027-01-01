@@ -51,6 +51,9 @@ dependencies:
   geolocator: ^14.2.0
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  image_picker: ^1.2.4
+  flutter_local_notifications: ^23.2.0
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -76,6 +79,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/videos/sfg_help_guide.mp4
 
   # To add assets to your application, add an assets section, like this:
   # assets:
