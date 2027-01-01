@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { ArrowRight, Coins, Monitor, Users, Wallet } from "lucide-react";
+import { CircleCheck, CirclePause, ArrowRight, Coins, CreditCard, Users, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import { admin } from "./data";
 import type { Overview } from "./data/types";
 import { dateLabel, money } from "./format";
-import { PaymentTable } from "./Lists";
+import { PaymentTable } from "./Payments";
 import { Empty, Page } from "./shared";
 
 function Volume({ daily }: { daily: Overview["daily"] }) {
@@ -57,8 +57,8 @@ function Volume({ daily }: { daily: Overview["daily"] }) {
         <svg viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="fill" x2="0" y2="1">
-              <stop stopColor="#f97316" stopOpacity=".45" />
-              <stop offset="1" stopColor="#f97316" stopOpacity=".02" />
+              <stop stopColor="var(--chart-fill)" stopOpacity=".45" />
+              <stop offset="1" stopColor="var(--chart-fill)" stopOpacity=".02" />
             </linearGradient>
           </defs>
           <path fill="url(#fill)" d={line + " V240 H0Z"} />
@@ -122,9 +122,9 @@ function Dashboard({ data }: { data: Overview }) {
     );
   const metrics = [
     { icon: Users, label: "Total users", value: users },
-    { icon: Monitor, label: "Active kiosks", value: active + " / " + kiosks },
-    { icon: Wallet, label: "Payments today", value: paymentsToday },
-    { icon: Coins, label: "Collected today", value: money(daily.at(-1)?.sen ?? 0) },
+    { icon: CreditCard, label: "Transactions", value: data.transactions },
+    { icon: Wallet, label: "Transactions today", value: paymentsToday },
+    { icon: Coins, label: "Collected today", value: money(data.collectedSen) },
   ];
   return (
     <>
@@ -141,6 +141,20 @@ function Dashboard({ data }: { data: Overview }) {
           </div>
         ))}
       </div>
+      <div className="summary panel">
+        <span>
+          Active users <b>{data.activeUsers}</b>
+        </span>
+        <span>
+          Pending users <b>{data.pendingUsers}</b>
+        </span>
+        <span>
+          Suspended users <b>{data.suspendedUsers}</b>
+        </span>
+        <span>
+          Wallets <b>{data.wallets}</b>
+        </span>
+      </div>
       <div className="charts">
         <Volume daily={daily} />
         <section className="panel breakdown">
@@ -156,9 +170,11 @@ function Dashboard({ data }: { data: Overview }) {
                 </div>
               </div>
               <div className="legend">
+                <CircleCheck />
                 Active<b>{active}</b>
               </div>
               <div className="legend inactive">
+                <CirclePause />
                 Inactive<b>{kiosks - active}</b>
               </div>
             </>

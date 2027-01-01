@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "dev:supabase": "vite --mode supabase",
+    "build:supabase": "npm run typecheck && vite build --mode supabase --outDir dist-supabase"
   },
   "dependencies": {
     "@dicebear/big-smile": "9.4.3",

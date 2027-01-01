@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 
 const screens = [
-  ["desktop", 1487, 1058],
+  ["desktop", 1440, 1058],
   ["tablet", 820, 1180],
   ["phone", 390, 844],
   ["small", 320, 660],
@@ -27,6 +27,11 @@ for (const [device, width, height] of screens) {
       await expect(page.locator("vite-error-overlay,[role=alert]")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      expect(
+        await page
+          .locator("button:visible")
+          .evaluateAll((nodes) => nodes.every((n) => n.getBoundingClientRect().height >= 48)),
+      ).toBe(true);
       if (process.env.CAPTURE_DIR && device !== "small") {
         await page.mouse.move(0, 0);
         await page.screenshot({
@@ -40,18 +45,25 @@ for (const [device, width, height] of screens) {
     await signIn(page).click();
     await expect(page.getByText("Payment volume")).toBeVisible();
     await check("Overview", "overview");
+    if (width >= 1024) expect((await page.locator("aside").boundingBox())?.width).toBe(240);
+    if (width === 820) expect((await page.locator("aside").boundingBox())?.width).toBe(80);
+    if (width < 768) await expect(button(page, "Open menu")).toBeVisible();
     await page.getByLabel("Payment period").selectOption("14");
     await expect(page.getByRole("group").getByRole("button")).toHaveCount(14);
     for (const [name, file] of [
       ["Users", "users"],
       ["Kiosks", "kiosks"],
       ["Payments", "payments"],
+      ["Audit log", "audit"],
       ["Profile pictures", "pictures"],
     ]) {
-      if (width <= 1100) await button(page, "Open menu").click();
+      if (width < 768) await button(page, "Open menu").click();
       await page.getByRole("link", { name, exact: true }).click();
       await expect(page).toHaveURL("/#/" + file);
       await expect(page.getByRole("searchbox")).toBeVisible();
+      if (file === "users") {
+        await expect(page.locator(".user-id img")).toHaveCount(5);
+      }
       if (file === "pictures") {
         await expect(page.getByRole("img")).toHaveCount(12);
         await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
@@ -88,7 +100,7 @@ async function tabTo(page: Page, locator: Locator, reverse = false) {
 }
 
 for (const width of [1440, 390]) {
-  test("keyboard only, including kiosk changes at " + width, async ({ page }) => {
+  test("A4 keyboard only, including kiosk changes at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const press = (key = "Enter") => page.keyboard.press(key);
     const activate = async (locator: Locator, reverse = false) => {
@@ -178,7 +190,7 @@ test("keyboard navigation reaches each list, opens a picture and restores focus"
   await page.goto("/");
   await tabTo(page, signIn(page));
   await page.keyboard.press("Enter");
-  for (const name of ["Users", "Kiosks", "Payments", "Profile pictures"]) {
+  for (const name of ["Users", "Kiosks", "Payments", "Audit log", "Profile pictures"]) {
     await tabTo(page, page.getByRole("link", { name, exact: true }), true);
     await page.keyboard.press("Enter");
     await expect(page.locator("h1")).toHaveText(name);
@@ -194,4 +206,87 @@ test("keyboard navigation reaches each list, opens a picture and restores focus"
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(picture).toBeFocused();
+});
+
+test("A1 non-admin sees the exact denial and no protected content", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/#/users");
+  await button(page, "Try non-admin account").click();
+  await expect(page.getByRole("alert")).toHaveText("This account is not an admin.");
+  await expect(page.locator("nav, table, .metrics, .gallery")).toHaveCount(0);
+  if (process.env.CAPTURE_DIR) await page.screenshot({ path: process.env.CAPTURE_DIR + "/A1-denied.png" });
+  await page.reload();
+  await expect(signIn(page)).toBeVisible();
+  await expect(page.locator("table")).toHaveCount(0);
+});
+
+test("A2 dashboard, A3 confirmed suspension and reactivation, A6 audit trail", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  await signIn(page).click();
+  await expect(page.locator(".metric strong")).toHaveText(["248", "451", "36", "RM 182.25"]);
+  await expect(page.locator(".summary b")).toHaveText(["182", "50", "16", "198"]);
+  const visit = (name: string) => page.getByRole("link", { name, exact: true }).click();
+  await visit("Users");
+  const row = page.locator("tbody tr").first();
+  await expect(row.getByRole("img")).toBeVisible();
+  await expect(page.locator("tbody tr").nth(1).locator("img")).toHaveCount(0);
+  await button(page, "Suspend USR-1248").click();
+  if (process.env.CAPTURE_DIR) await page.screenshot({ path: process.env.CAPTURE_DIR + "/A3-confirm.png" });
+  await button(page, "Cancel").click();
+  await expect(row).toContainText("Active");
+  await button(page, "Suspend USR-1248").click();
+  await button(page, "Suspend").click();
+  await expect(row).toContainText("Suspended");
+  await visit("Audit log");
+  await expect(row).toContainText("ADMIN_PROFILE_STATE_CHANGED");
+  await expect(row).toContainText("USR-1248");
+  if (process.env.CAPTURE_DIR) await page.screenshot({ path: process.env.CAPTURE_DIR + "/A6-event.png" });
+  await visit("Overview");
+  await expect(page.locator(".summary b")).toHaveText(["181", "50", "17", "198"]);
+  await visit("Users");
+  await button(page, "Reactivate USR-1248").click();
+  await expect(page.getByRole("dialog")).toContainText("Reactivate account?");
+  await button(page, "Reactivate").click();
+  await expect(row).toContainText("Active");
+  await visit("Audit log");
+  await expect(page.locator("tbody tr").filter({ hasText: "USR-1248" })).toHaveCount(2);
+});
+
+test("A5 CSV matches filters on all pages, including both boundary dates", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/#/payments");
+  await signIn(page).click();
+  async function csv(count: number) {
+    const download = page.waitForEvent("download");
+    await button(page, "Export CSV (" + count + ")").click();
+    const file = await download;
+    if (count === 7 && process.env.CAPTURE_DIR) {
+      await file.saveAs(process.env.CAPTURE_DIR + "/A5-purchases.csv");
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: process.env.CAPTURE_DIR + "/A5-purchases.png", fullPage: true });
+    }
+    const stream = await file.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const [header, ...records] = Buffer.concat(chunks).toString().trimEnd().split("\r\n");
+    expect(header).toContain("Reference");
+    expect(records).toHaveLength(count);
+    return records;
+  }
+  await csv(451);
+  await page.getByLabel("Filter by type").selectOption("purchase");
+  await page.getByLabel("From", { exact: true }).fill("2027-01-01");
+  await page.getByLabel("Through").fill("2027-01-03");
+  await expect(page.locator("tbody tr")).toHaveCount(7);
+  const rows = await csv(7);
+  const references = await page.locator("tbody th").allTextContents();
+  expect(rows.map((line) => line.split('"')[1])).toEqual(references);
+  await page.getByLabel("Filter by status").selectOption("Completed");
+  expect((await csv(5)).every((row) => row.includes('"Completed"'))).toBe(true);
+  await page.getByRole("searchbox").fill("PAY-1042");
+  expect((await csv(1))[0]).toContain("PAY-1042");
+  await page.getByLabel("Through").fill("2026-12-31");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText(/Export CSV/)).toHaveCount(0);
 });

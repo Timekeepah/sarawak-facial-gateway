@@ -1,6 +1,8 @@
 import { validate } from "../validate";
 import { dateKey } from "../format";
-import type { AdminData, Kiosk, Payment, User } from "./types";
+import { dailyPurchases, matches } from "./ledger";
+import { AdminError, denied } from "./errors";
+import type { AdminData, Audit, Kiosk, Payment, User } from "./types";
 
 const sites: [string, string, string, number, number][] = [
   ["UTC Kuching", "Sarawak Mart", "Kuching", 1.5543, 110.3489],
@@ -35,13 +37,18 @@ const users: User[] = Array.from({ length: 248 }, (_, i) => ({
   registered: daysAgo(Math.floor(i / 2)),
   status: i % 5 === 1 ? "Pending" : i % 13 === 4 ? "Suspended" : "Active",
   enrolled: i % 5 !== 1,
+  hasPicture: i < 24 && i % 2 === 0,
 }));
 
 // Integer sen throughout. Preserve the kiosk label at time of purchase.
+const walletOwners = new Set(users.filter((u) => u.enrolled).map((u) => u.id));
 const payments: Payment[] = [36, 50, 45, 41, 26, 33, 20, 22, 37, 31, 25, 27, 24, 34]
   .flatMap((count, d) =>
     Array.from({ length: count }, (_, i) => ({
-      kiosk: sites[i % 8][0],
+      type: (d === 0 ? i < 7 : i % 5 !== 4)
+        ? ("purchase" as const)
+        : (["topup", "transfer_out", "transfer_in", "reversal"] as const)[i % 4],
+      kiosk: (d === 0 ? i < 7 : i % 5 !== 4) ? sites[i % 8][0] : "—",
       timestamp: new Date(Date.parse(daysAgo(d) + "T10:45:00+08:00") - i * 7 * 60000).toISOString(),
       sen: [2400, 1200, 800, 3600][i] ?? 1250 + ((i * 725 + d * 50) % 5200),
       status: i === 2 ? ("Pending" as const) : i === 3 ? ("Failed" as const) : ("Completed" as const),
@@ -49,12 +56,66 @@ const payments: Payment[] = [36, 50, 45, 41, 26, 33, 20, 22, 37, 31, 25, 27, 24,
   )
   .map((p, i) => ({ ...p, reference: "PAY-" + (1042 - i) }));
 
-export function createDemo(storage: () => Storage): AdminData {
+const changesKey = "sfg-admin.demo.changes.v2";
+type Changes = { states: Record<string, User["status"]>; audit: Audit[]; kiosks?: Kiosk[] };
+const seedAudit: Audit[] = [
+  "ADMIN_KIOSK_UPSERTED",
+  "ADMIN_PROFILE_STATE_CHANGED",
+  "ADMIN_KIOSK_UPSERTED",
+  "ADMIN_PROFILE_STATE_CHANGED",
+].map((event, i) => ({
+  id: String(i),
+  event,
+  timestamp: daysAgo(i) + "T09:00:00+08:00",
+  citizenId: i % 2 ? users[i + 3].id : null,
+  kioskId: i % 2 ? null : kioskId(i + 1),
+  authorization: null,
+  access: null,
+}));
+
+export function createDemo(storage: () => Storage) {
+  function changes(): Changes {
+    requireSession();
+    const raw = storage().getItem(changesKey);
+    return raw ? JSON.parse(raw) : { states: {}, audit: structuredClone(seedAudit) };
+  }
+  function record(data: Changes, event: string, citizenId: string | null, kioskId: string | null) {
+    data.audit.unshift({
+      id: String(data.audit.length),
+      event,
+      citizenId,
+      kioskId,
+      timestamp: new Date().toISOString(),
+      authorization: null,
+      access: null,
+    });
+    // Changes and their audit event are written atomically.
+    storage().setItem(changesKey, JSON.stringify(data));
+  }
+  function profiles() {
+    const { states } = changes();
+    return users.map((u) => ({ ...u, status: states[u.id] ?? u.status }));
+  }
+  async function avatar(id: string) {
+    requireSession();
+    const i = users.findIndex((u) => u.id === id && u.hasPicture);
+    if (i < 0) return undefined;
+    const [{ createAvatar }, style] = await Promise.all([
+      import("@dicebear/core"),
+      import("@dicebear/big-smile"),
+    ]);
+    return createAvatar(style, {
+      seed: id,
+      backgroundColor: [["fde3cd", "dce9ff", "ede4fc", "d7f2eb", "fff1bf"][i % 5]],
+    }).toDataUri();
+  }
   function requireSession() {
     if (!storage().getItem(sessionKey)) throw Error("Sign in first.");
   }
   function readKiosks(): Kiosk[] {
     requireSession();
+    const saved = changes().kiosks;
+    if (saved) return saved;
     const raw = storage().getItem(kioskKey);
     if (!raw) return structuredClone(initialKiosks);
     const rows: Kiosk[] = JSON.parse(raw);
@@ -75,7 +136,7 @@ export function createDemo(storage: () => Storage): AdminData {
     return rows;
   }
   function write(kiosks: Kiosk[], saved: Kiosk) {
-    storage().setItem(kioskKey, JSON.stringify(kiosks));
+    record({ ...changes(), kiosks }, "ADMIN_KIOSK_UPSERTED", null, saved.id);
     return saved;
   }
   function find(kiosks: Kiosk[], id: string) {
@@ -84,11 +145,15 @@ export function createDemo(storage: () => Storage): AdminData {
     return kiosk;
   }
 
-  return {
+  const api: AdminData = {
     async session() {
       return !!storage().getItem(sessionKey);
     },
-    async signIn() {
+    async signIn(credentials) {
+      if (credentials && "demoNonAdmin" in credentials) {
+        storage().removeItem(sessionKey);
+        throw new AdminError(denied);
+      }
       storage().setItem(sessionKey, "demo");
     },
     async signOut() {
@@ -121,47 +186,69 @@ export function createDemo(storage: () => Storage): AdminData {
       return write(kiosks, kiosk);
     },
     async users() {
-      requireSession();
-      return structuredClone(users);
+      return profiles();
     },
-    async payments() {
-      requireSession();
-      return structuredClone(payments);
+    async setUserStatus(id, status) {
+      const user = profiles().find((u) => u.id === id);
+      if (!user) throw new AdminError("profile_not_found");
+      if (status === "Suspended" && user.status !== "Active") throw new AdminError("profile_not_active");
+      if (status === "Active" && (user.status !== "Suspended" || !user.enrolled))
+        throw new AdminError("profile_not_reactivatable");
+      const data = changes();
+      data.states[id] = status;
+      record(data, "ADMIN_PROFILE_STATE_CHANGED", id, null);
     },
+    async audit() {
+      return changes().audit;
+    },
+    async payments(filters = {}) {
+      requireSession();
+      return structuredClone(payments.filter((p) => matches(p, filters)));
+    },
+    avatar,
     async pictures() {
-      requireSession();
-      const [{ createAvatar }, style] = await Promise.all([
-        import("@dicebear/core"),
-        import("@dicebear/big-smile"),
-      ]);
-      return users.slice(0, 12).map(({ id }, i) => ({
-        userId: id,
-        submitted: daysAgo(Math.floor(i / 2)),
-        src: createAvatar(style, {
-          seed: id,
-          backgroundColor: [["fde3cd", "dce9ff", "ede4fc", "d7f2eb", "fff1bf"][i % 5]],
-        }).toDataUri(),
-      }));
+      return Promise.all(
+        profiles()
+          .filter((u) => u.hasPicture)
+          .map(async (u) => ({
+            userId: u.id,
+            submitted: u.registered,
+            src: await avatar(u.id),
+          })),
+      );
     },
     async overview() {
       const kiosks = readKiosks();
-      const daily = Array.from({ length: 14 }, (_, i) => ({ date: daysAgo(13 - i), sen: 0 }));
-      let paymentsToday = 0;
-      for (const payment of payments) {
-        const date = dateKey(payment.timestamp);
-        if (date === today) paymentsToday++;
-        const bucket = daily.find((b) => b.date === date);
-        if (bucket && payment.status === "Completed") bucket.sen += payment.sen;
-      }
+      const rows = profiles();
+      const daily = dailyPurchases(today, payments);
       return {
         today,
-        users: users.length,
+        users: rows.length,
+        activeUsers: rows.filter((u) => u.status === "Active").length,
+        pendingUsers: rows.filter((u) => u.status === "Pending").length,
+        suspendedUsers: rows.filter((u) => u.status === "Suspended").length,
+        wallets: walletOwners.size,
+        transactions: payments.length,
+        paymentsToday: payments.filter((p) => dateKey(p.timestamp) === today).length,
+        collectedSen: daily.at(-1)!.sen,
         kiosks: kiosks.length,
         active: kiosks.filter((k) => k.active).length,
-        paymentsToday,
         daily,
         recent: structuredClone(payments.slice(0, 4)),
       };
+    },
+  };
+  // Stand-ins for the read-only decisions made by the other two clients.
+  // They are deliberately outside the staff interface and never move money.
+  return {
+    ...api,
+    checkKioskPayment(userId: string) {
+      return profiles().some((p) => p.id === userId && p.status === "Active")
+        ? "eligible"
+        : "account_unavailable";
+    },
+    locatorRows() {
+      return readKiosks().filter((k) => k.latitude !== null && k.longitude !== null);
     },
   };
 }

@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CreditCard,
   House,
+  History,
   Image,
   LogOut,
   Menu,
@@ -12,11 +13,14 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { admin } from "./data";
+import { admin, accessLost, demo } from "./data";
+import { errorText } from "./data/errors";
+import type { Credentials } from "./data/types";
 import { Failure, Loading, Modal, useResource } from "./shared";
 import { OverviewPage } from "./Overview";
 import { Kiosks } from "./Kiosks";
-import { Payments, Pictures, UserList } from "./Lists";
+import { Pictures, UserList, AuditLog } from "./Lists";
+import { Payments } from "./Payments";
 import "@fontsource-variable/inter";
 import "./style.css";
 
@@ -25,6 +29,7 @@ const routes = [
   { path: "/users", name: "Users", icon: Users, page: UserList },
   { path: "/kiosks", name: "Kiosks", icon: Monitor, page: Kiosks },
   { path: "/payments", name: "Payments", icon: CreditCard, page: Payments },
+  { path: "/audit", name: "Audit log", icon: History, page: AuditLog },
   { path: "/pictures", name: "Profile pictures", icon: Image, page: Pictures },
 ];
 
@@ -53,16 +58,26 @@ function App() {
     main.current?.focus({ preventScroll: true });
   }, [location.pathname, signedIn]);
 
-  async function toggleSession() {
+  useEffect(() => {
+    function lost(event: Event) {
+      setError((event as CustomEvent<string>).detail);
+      setMenu(false);
+      session.refresh();
+    }
+    accessLost.addEventListener("lost", lost);
+    return () => accessLost.removeEventListener("lost", lost);
+  }, [session.refresh]);
+
+  async function toggleSession(credentials?: Credentials) {
     setBusy(true);
     setError("");
     try {
       if (signedIn) await admin.signOut();
-      else await admin.signIn();
+      else await admin.signIn(credentials);
       setMenu(false);
       session.refresh();
-    } catch {
-      setError("Couldn’t sign " + (signedIn ? "out" : "in") + ". Allow tab storage and try again.");
+    } catch (reason) {
+      setError(errorText(reason, "Couldn’t sign " + (signedIn ? "out" : "in") + ". Please try again."));
     } finally {
       setBusy(false);
     }
@@ -78,19 +93,53 @@ function App() {
           <Brand />
           <h1>Staff sign-in</h1>
           <p>Manage Sarawak Facial Gateway kiosks and review user activity.</p>
-          <div className="account">
-            <span className="avatar">DA</span>
-            <div>
-              Demo admin<small>Staff</small>
-            </div>
-            <ShieldCheck />
-          </div>
           {error && <p role="alert">{error}</p>}
-          <button className="primary" onClick={toggleSession} disabled={busy}>
-            {busy ? "Signing in…" : "Sign in as demo admin"}
-            <ArrowRight />
-          </button>
-          <p className="hint">Sample data only. Changes stay in this tab.</p>
+          {demo ? (
+            <>
+              <div className="account">
+                <span className="avatar">DA</span>
+                <div>
+                  Demo admin<small>Staff</small>
+                </div>
+                <ShieldCheck />
+              </div>
+              <button className="primary" onClick={() => toggleSession()} disabled={busy}>
+                {busy ? "Signing in…" : "Sign in as demo admin"} <ArrowRight />
+              </button>
+              <button
+                className="secondary"
+                onClick={() => toggleSession({ demoNonAdmin: true })}
+                disabled={busy}
+              >
+                Try non-admin account
+              </button>
+              <p className="hint">Sample data only. Changes stay in this tab.</p>
+            </>
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const fields = new FormData(event.currentTarget);
+                const login = String(fields.get("login"));
+                const password = String(fields.get("password"));
+                event.currentTarget.reset();
+                void toggleSession({ login, password });
+              }}
+            >
+              <label>
+                Staff email or identity number
+                <input name="login" type="password" autoComplete="username" required />
+              </label>
+              <label>
+                Password
+                <input name="password" type="password" autoComplete="current-password" required />
+              </label>
+              <button className="primary" disabled={busy}>
+                {busy ? "Signing in…" : "Sign in"}
+                <ArrowRight />
+              </button>
+            </form>
+          )}
         </section>
       </main>
     );
@@ -99,20 +148,21 @@ function App() {
     <>
       <nav aria-label="Admin menu">
         {routes.map(({ path, name, icon: Icon }) => (
-          <NavLink key={path} to={path} onClick={() => setMenu(false)}>
+          <NavLink aria-label={name} title={name} key={path} to={path} onClick={() => setMenu(false)}>
             <Icon />
-            {name}
+            <span>{name}</span>
           </NavLink>
         ))}
       </nav>
       <div className="account">
-        <span className="avatar">DA</span>
+        <span className="avatar">{demo ? "DA" : "AD"}</span>
         <div>
-          Demo admin<small>Staff</small>
+          {demo ? "Demo admin" : "Admin"}
+          <small>Staff</small>
         </div>
         <button
           className="icon"
-          onClick={toggleSession}
+          onClick={() => toggleSession()}
           disabled={busy}
           aria-label="Sign out"
           title="Sign out"
@@ -142,7 +192,7 @@ function App() {
       </aside>
       <div className="mobile-bar">
         <Brand />
-        <span className="demo">Demo data</span>
+        {demo && <span className="demo">Demo data</span>}
         <button className="icon" aria-label="Open menu" onClick={() => setMenu(true)}>
           <Menu />
         </button>

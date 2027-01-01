@@ -78,7 +78,7 @@ describe("Demo adapter", () => {
     for (const { date, sen } of data.daily) {
       expect(sen).toBe(
         payments
-          .filter((p) => p.status === "Completed" && dateKey(p.timestamp) === date)
+          .filter((p) => p.status === "Completed" && p.type === "purchase" && dateKey(p.timestamp) === date)
           .reduce((total, p) => total + p.sen, 0),
       );
     }
@@ -89,17 +89,77 @@ describe("Demo adapter", () => {
     const api = setup();
     await api.signIn();
     const users = await api.users();
-    expect(Object.keys(users[0]).sort()).toEqual(["enrolled", "id", "registered", "status"]);
+    expect(Object.keys(users[0]).sort()).toEqual(["enrolled", "hasPicture", "id", "registered", "status"]);
     expect(Object.keys((await api.payments())[0]).sort()).toEqual([
       "kiosk",
       "reference",
       "sen",
       "status",
       "timestamp",
+      "type",
     ]);
     for (const picture of await api.pictures()) {
       expect(users.some((u) => u.id === picture.userId)).toBe(true);
       expect(picture.src).toMatch(/^data:image\/svg\+xml/);
     }
+  });
+});
+
+describe("A1–A6 staff scenarios with demo records", () => {
+  it("A1 refuses non-admin access even from a previously signed-in tab", async () => {
+    const api = setup();
+    await api.signIn();
+    await expect(api.signIn({ demoNonAdmin: true })).rejects.toThrow("This account is not an admin.");
+    await expect(api.audit()).rejects.toThrow();
+    await expect(api.overview()).rejects.toThrow();
+  });
+  it("A2 counts reconcile with profiles, ledger and kiosk rows", async () => {
+    const api = setup();
+    await api.signIn();
+    const users = await api.users();
+    const summary = await api.overview();
+    expect(summary.activeUsers).toBe(users.filter((u) => u.status === "Active").length);
+    expect(summary.activeUsers + summary.suspendedUsers + summary.pendingUsers).toBe(users.length);
+    expect(summary.wallets).toBe(198);
+    expect(summary.transactions).toBe((await api.payments()).length);
+    expect(summary.active).toBe((await api.kiosks()).filter((k) => k.active).length);
+    expect(summary.collectedSen).toBe(
+      (await api.payments({ from: summary.today, type: "purchase", status: "Completed" })).reduce(
+        (total, p) => total + p.sen,
+        0,
+      ),
+    );
+  });
+  it("A3 suspension blocks demo kiosk eligibility and A6 records the change", async () => {
+    const api = setup();
+    await api.signIn();
+    const [active, pending] = await api.users();
+    expect(api.checkKioskPayment(active.id)).toBe("eligible");
+    await api.setUserStatus(active.id, "Suspended");
+    expect(api.checkKioskPayment(active.id)).toBe("account_unavailable");
+    expect((await api.audit())[0]).toMatchObject({
+      citizenId: active.id,
+      event: "ADMIN_PROFILE_STATE_CHANGED",
+    });
+    await api.setUserStatus(active.id, "Active");
+    expect(api.checkKioskPayment(active.id)).toBe("eligible");
+    await expect(api.setUserStatus(pending.id, "Active")).rejects.toThrow("profile_not_reactivatable");
+    expect(await api.avatar(pending.id)).toBeUndefined();
+  });
+  it("A4 updates coordinates in the refreshed demo locator, even before activation", async () => {
+    const api = setup();
+    await api.signIn();
+    const added = await api.saveKiosk(input);
+    expect(api.locatorRows()).toContainEqual(added);
+    await api.saveKiosk({ ...input, latitude: 2, longitude: 111 }, added.id);
+    expect(api.locatorRows().find((k) => k.id === added.id)).toMatchObject({ latitude: 2, longitude: 111 });
+  });
+  it("A5 includes the last day and can narrow seven transactions to five", async () => {
+    const api = setup();
+    await api.signIn();
+    const filters = { from: "2027-01-01", to: "2027-01-03", type: "purchase" } as const;
+    expect(await api.payments(filters)).toHaveLength(7);
+    expect(await api.payments({ ...filters, status: "Completed" })).toHaveLength(5);
+    expect(await api.payments({ ...filters, to: filters.from })).toHaveLength(7);
   });
 });

@@ -1,6 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { demo } from "./data";
+import { errorText } from "./data/errors";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle,
+  CircleCheck,
+  Clock3,
+  CirclePause,
+  CircleX,
   ChevronLeft,
   ChevronRight,
   Inbox,
@@ -10,28 +16,29 @@ import {
   X,
 } from "lucide-react";
 
-type Load<T> = { state: "loading" | "error" } | { state: "ready"; data: T };
+type Load<T> = { state: "loading" } | { state: "error"; reason: unknown } | { state: "ready"; data: T };
 export function useResource<T>(read: () => Promise<T>) {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Load<T>>({ state: "loading" });
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setResult({ state: "loading" });
     let current = true;
     read().then(
       (data) => {
         if (current) setResult({ state: "ready", data });
       },
-      () => {
-        if (current) setResult({ state: "error" });
+      (reason) => {
+        if (current) setResult({ state: "error", reason });
       },
     );
     return () => {
       current = false;
     };
   }, [read, revision]);
-  function refresh() {
+  const refresh = useCallback(() => {
     setResult({ state: "loading" });
     setRevision((v) => v + 1);
-  }
+  }, []);
   return { ...result, refresh };
 }
 
@@ -62,18 +69,33 @@ export function Empty({ children, clear }: { children: ReactNode; clear?: () => 
   );
 }
 export function Status({ text }: { text: string }) {
-  return <span className={"status " + text.toLowerCase()}>{text}</span>;
+  const Icon =
+    text === "Pending"
+      ? Clock3
+      : text === "Inactive"
+        ? CirclePause
+        : text === "Suspended" || text === "Failed"
+          ? CircleX
+          : CircleCheck;
+  return (
+    <span className={"status " + text.toLowerCase()}>
+      <Icon />
+      {text}
+    </span>
+  );
 }
 
 export function Page<T>({
   title,
   description,
   read,
+  before,
   children,
 }: {
   title: string;
   description: string | ((data: T) => string);
   read: () => Promise<T>;
+  before?: ReactNode;
   children: (data: T, refresh: () => void) => ReactNode;
 }) {
   const resource = useResource(read);
@@ -101,9 +123,10 @@ export function Page<T>({
             <RefreshCw />
             <span>Refresh</span>
           </button>
-          <span className="demo">Demo data</span>
+          {demo && <span className="demo">Demo data</span>}
         </div>
       </header>
+      {before}
       {resource.state === "ready" ? (
         children(resource.data, resource.refresh)
       ) : (
@@ -111,7 +134,10 @@ export function Page<T>({
           {resource.state === "loading" ? (
             <Loading label={"Loading " + title.toLowerCase()} />
           ) : (
-            <Failure retry={resource.refresh} label={"Couldn’t load " + title.toLowerCase() + "."} />
+            <Failure
+              retry={resource.refresh}
+              label={errorText(resource.reason, "Couldn’t load " + title.toLowerCase() + ".")}
+            />
           )}
         </section>
       )}
@@ -163,6 +189,7 @@ export function Collection<T>({
   rows,
   noun,
   placeholder,
+  search,
   searchText,
   status,
   options,
@@ -173,14 +200,17 @@ export function Collection<T>({
   rows: T[];
   noun: string;
   placeholder: string;
+  search?: { value: string; change: (value: string) => void };
   searchText: (row: T) => string;
   status?: (row: T) => string;
   options?: string[];
-  action?: ReactNode;
+  action?: ReactNode | ((rows: T[]) => ReactNode);
   size?: number;
   children: (rows: T[]) => ReactNode;
 }) {
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const query = search?.value ?? localQuery;
+  const setQuery = search?.change ?? setLocalQuery;
   const [filter, setFilter] = useState("");
   const [page, setPage] = useState(0);
   const match = query.trim().toLowerCase();
@@ -219,7 +249,7 @@ export function Collection<T>({
             ))}
           </select>
         )}
-        {action}
+        {typeof action === "function" ? action(results) : action}
       </div>
       {!rows.length ? (
         <Empty>No {noun} yet.</Empty>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { MapPin, Pencil, Plus } from "lucide-react";
 import { admin } from "./data";
+import { errorText } from "./data/errors";
 import type { Kiosk } from "./data/types";
 import { Collection, Modal, Page, Status } from "./shared";
 import { validate } from "./validate";
@@ -33,8 +34,8 @@ function KioskList({ kiosks }: { kiosks: Kiosk[] }) {
       if (adding) setRevision((v) => v + 1);
       setAction(undefined);
       setNotice(saved.name + " " + message);
-    } catch {
-      setError("Couldn’t save the kiosk. Check tab storage and try again.");
+    } catch (reason) {
+      setError(errorText(reason, "Couldn’t save the kiosk. Please try again."));
     } finally {
       setBusy(false);
     }
