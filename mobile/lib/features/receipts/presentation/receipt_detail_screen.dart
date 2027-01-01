@@ -7,10 +7,11 @@ import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_map_card.dart';
 import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
+import 'package:sfg_mobile/features/receipts/presentation/widgets/receipt_print_reveal.dart';
 
 /// Screen 14 (Receipt detail): single-pin map from the receipt's own coordinates,
 /// or "Location not recorded" when missing.
-class ReceiptDetailScreen extends StatelessWidget {
+class ReceiptDetailScreen extends StatefulWidget {
   const ReceiptDetailScreen({
     super.key,
     required this.receiptId,
@@ -21,9 +22,32 @@ class ReceiptDetailScreen extends StatelessWidget {
   final TileProvider? tileProvider;
 
   @override
-  Widget build(BuildContext context) {
-    final repo = context.read<ReceiptRepository>();
+  State<ReceiptDetailScreen> createState() => _ReceiptDetailScreenState();
+}
 
+class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
+  late Future<ReceiptRecord?> _receiptFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _receiptFuture = context.read<ReceiptRepository>().getReceiptById(
+      widget.receiptId,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant ReceiptDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.receiptId != widget.receiptId) {
+      _receiptFuture = context.read<ReceiptRepository>().getReceiptById(
+        widget.receiptId,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SfgDoorwayScaffold(
       headerHeight: 132,
       title: 'Receipt',
@@ -35,7 +59,7 @@ class ReceiptDetailScreen extends StatelessWidget {
         }
       },
       body: FutureBuilder<ReceiptRecord?>(
-        future: repo.getReceiptById(receiptId),
+        future: _receiptFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Padding(
@@ -53,144 +77,150 @@ class ReceiptDetailScreen extends StatelessWidget {
             );
           }
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'MYR ${receipt.amountMyr.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 40,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.4,
-                  color: receipt.isCredit ? AppColors.green : AppColors.ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                receipt.merchantName,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.greenSoft,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SfgIcon(
-                        'check-circle',
-                        size: 16,
-                        color: AppColors.green,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        receipt.status,
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.green,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (receipt.hasCoordinates) ...[
-                SfgMapCard(
-                  latitude: receipt.latitude!,
-                  longitude: receipt.longitude!,
-                  label: receipt.merchantName,
-                  tileProvider: tileProvider,
-                  height: 180,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Paid here. The pin stays where the payment was made, even if the kiosk moves later.',
+          return ReceiptPrintReveal(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'MYR ${receipt.amountMyr.toStringAsFixed(2)}',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 13,
-                    height: 18 / 13,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.slate,
+                    fontSize: 40,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1.4,
+                    color: receipt.isCredit ? AppColors.green : AppColors.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-              ] else if (receipt.type != 'topup') ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.tintSoft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.peach),
+                const SizedBox(height: 6),
+                Text(
+                  receipt.merchantName,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
                   ),
-                  child: const Row(
-                    children: [
-                      SfgIcon('map-pin', size: 18, color: AppColors.lintel),
-                      SizedBox(width: 8),
-                      Text(
-                        'Location not recorded',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.ink,
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.greenSoft,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SfgIcon(
+                          'check-circle',
+                          size: 16,
+                          color: AppColors.green,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Text(
+                          receipt.status,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.green,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (receipt.hasCoordinates) ...[
+                  SfgMapCard(
+                    latitude: receipt.latitude!,
+                    longitude: receipt.longitude!,
+                    label: receipt.merchantName,
+                    tileProvider: widget.tileProvider,
+                    height: 180,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Paid here. The pin stays where the payment was made, even if the kiosk moves later.',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13,
+                      height: 18 / 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.slate,
+                    ),
+                  ),
+                ] else if (receipt.type != 'topup') ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.tintSoft,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.peach),
+                    ),
+                    child: const Row(
+                      children: [
+                        SfgIcon('map-pin', size: 18, color: AppColors.lintel),
+                        SizedBox(width: 8),
+                        Text(
+                          'Location not recorded',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: Column(
+                      children: [
+                        _DetailRow(
+                          label: 'Date',
+                          value: receipt.issuedAt.toIso8601String(),
+                        ),
+                        const Divider(),
+                        _DetailRow(
+                          label: 'Method',
+                          value: _formatMethod(receipt),
+                        ),
+                        if (receipt.kioskId != null &&
+                            receipt.kioskId!.isNotEmpty) ...[
+                          const Divider(),
+                          _DetailRow(label: 'Kiosk', value: receipt.kioskId!),
+                        ],
+                        const Divider(),
+                        _DetailRow(
+                          label: 'Reference',
+                          value: receipt.reference,
+                        ),
+                        const Divider(),
+                        _DetailRow(
+                          label: 'Balance after',
+                          value:
+                              'MYR ${receipt.balanceAfter.toStringAsFixed(2)}',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  child: Column(
-                    children: [
-                      _DetailRow(
-                        label: 'Date',
-                        value: receipt.issuedAt.toIso8601String(),
-                      ),
-                      const Divider(),
-                      _DetailRow(
-                        label: 'Method',
-                        value: _formatMethod(receipt),
-                      ),
-                      if (receipt.kioskId != null &&
-                          receipt.kioskId!.isNotEmpty) ...[
-                        const Divider(),
-                        _DetailRow(label: 'Kiosk', value: receipt.kioskId!),
-                      ],
-                      const Divider(),
-                      _DetailRow(label: 'Reference', value: receipt.reference),
-                      const Divider(),
-                      _DetailRow(
-                        label: 'Balance after',
-                        value: 'MYR ${receipt.balanceAfter.toStringAsFixed(2)}',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           );
         },
       ),
