@@ -2,9 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
-import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
+import 'package:sfg_mobile/features/auth/presentation/widgets/hero_doorway_widget.dart';
 
-/// Screen 2 (Welcome): orange top with `hero-doorway`, overlapping white sheet.
+/// Screen 2 (Welcome): orange top with animated doorway, overlapping white sheet.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -28,12 +28,7 @@ class WelcomeScreen extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.fromLTRB(20, topInset + 16, 20, 36),
                   child: const Center(
-                    child: SfgArt(
-                      'hero-doorway',
-                      width: 228,
-                      semanticLabel:
-                          'Doorway with a face in the opening and six PIN dots',
-                    ),
+                    child: SizedBox(width: 228, child: HeroDoorwayWidget()),
                   ),
                 ),
               ],
@@ -70,7 +65,7 @@ class WelcomeScreen extends StatelessWidget {
                           const SizedBox(height: 28),
                           FilledButton(
                             key: const Key('welcome_register_button'),
-                            onPressed: () => context.go('/register'),
+                            onPressed: () => context.push('/register'),
                             child: const Text('Create account'),
                           ),
                           const SizedBox(height: 12),

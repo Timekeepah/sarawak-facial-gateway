@@ -56,7 +56,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _goWelcome() {
-    context.go('/welcome');
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/welcome');
+    }
   }
 
   void _submit() {

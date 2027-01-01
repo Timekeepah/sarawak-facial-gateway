@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/router/app_shell.dart';
+import 'package:sfg_mobile/app/router/door_walk_transition.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_state.dart';
@@ -116,7 +117,11 @@ class AppRouter {
         ),
         GoRoute(
           path: '/register',
-          builder: (context, state) => const RegisterScreen(),
+          pageBuilder: (context, state) => buildDoorWalkRegisterPage(
+            context: context,
+            state: state,
+            child: const RegisterScreen(),
+          ),
         ),
         GoRoute(
           path: '/onboarding/face',
