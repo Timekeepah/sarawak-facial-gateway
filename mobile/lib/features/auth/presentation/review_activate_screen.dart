@@ -1,12 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
-import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
+import 'package:sfg_mobile/core/widgets/sfg_stepper.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_state.dart';
 
+/// Screen 13 (Sign-up, Review — step 5 of 5).
 class ReviewActivateScreen extends StatefulWidget {
   const ReviewActivateScreen({super.key});
 
@@ -19,100 +21,105 @@ class _ReviewActivateScreenState extends State<ReviewActivateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Review and activate')),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tokens.maxFormWidth),
-            child: BlocBuilder<AuthBloc, AuthState>(
-              builder: (context, state) {
-                final user = state.user;
-                return ListView(
-                  padding: EdgeInsets.all(tokens.spaceLg),
-                  children: [
-                    Text(
-                      'Ready to activate',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    SizedBox(height: tokens.spaceSm),
-                    Text(
-                      'Review your account setup before turning on wallet access.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    SizedBox(height: tokens.spaceLg),
-                    Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(tokens.spaceMd),
-                        child: Column(
-                          children: [
-                            _ReviewRow(
-                              label: 'Full name',
-                              value: user?.displayName ?? '—',
-                            ),
-                            const Divider(),
-                            _ReviewRow(
-                              label: 'IC number',
-                              value: user?.icNumberMasked ?? '—',
-                            ),
-                            const Divider(),
-                            const _ReviewRow(
-                              label: 'Face enrolment',
-                              value: '3 poses accepted',
-                            ),
-                            const Divider(),
-                            const _ReviewRow(
-                              label: 'Payment PIN',
-                              value: 'Saved and hidden',
-                            ),
-                            const Divider(),
-                            const _ReviewRow(
-                              label: 'Protection',
-                              value: 'Face + PIN',
-                            ),
-                          ],
+    return SfgDoorwayScaffold(
+      headerHeight: 150,
+      title: 'Review',
+      body: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, state) {
+          final user = state.user;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SfgOnboardingStepper(currentStep: 5),
+              const SizedBox(height: 20),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Column(
+                    children: [
+                      _ReviewRow(
+                        label: 'Name',
+                        value: user?.displayName ?? '—',
+                      ),
+                      const Divider(),
+                      _ReviewRow(
+                        label: 'IC number',
+                        value: user?.icNumberMasked ?? '—',
+                      ),
+                      const Divider(),
+                      const _ReviewRow(
+                        label: 'Face enrolment',
+                        value: '3 positions accepted',
+                      ),
+                      const Divider(),
+                      const _ReviewRow(
+                        label: 'Payment PIN',
+                        value: 'Created and hidden',
+                      ),
+                      const Divider(),
+                      const _ReviewRow(label: 'Pays with', value: 'Face + PIN'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              InkWell(
+                key: const Key('review_terms_checkbox'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _acceptedTerms = !_acceptedTerms),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: Checkbox(
+                          value: _acceptedTerms,
+                          onChanged: (value) {
+                            setState(() => _acceptedTerms = value ?? false);
+                          },
                         ),
                       ),
-                    ),
-                    SizedBox(height: tokens.spaceMd),
-                    Card(
-                      child: CheckboxListTile(
-                        key: const Key('review_terms_checkbox'),
-                        value: _acceptedTerms,
-                        onChanged: (value) {
-                          setState(() => _acceptedTerms = value ?? false);
-                        },
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: const Text(
-                          'I confirm these details and understand this is a '
-                          'university prototype.',
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'I confirm these details are correct.',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.ink,
+                          ),
                         ),
-                      ),
-                    ),
-                    if (state.errorMessage != null) ...[
-                      SizedBox(height: tokens.spaceMd),
-                      SfgStatusBanner(
-                        tone: SfgStatusTone.error,
-                        message: state.errorMessage!,
                       ),
                     ],
-                    SizedBox(height: tokens.spaceXl),
-                    FilledButton(
-                      key: const Key('review_activate_button'),
-                      onPressed: _acceptedTerms
-                          ? () => context.read<AuthBloc>().add(
-                              const AuthActivateRequested(),
-                            )
-                          : null,
-                      child: const Text('Activate my account'),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
+                  ),
+                ),
+              ),
+              if (state.errorMessage != null) ...[
+                const SizedBox(height: 16),
+                SfgStatusBanner(
+                  tone: SfgStatusTone.error,
+                  message: state.errorMessage!,
+                ),
+              ],
+              const SizedBox(height: 24),
+              FilledButton(
+                key: const Key('review_activate_button'),
+                onPressed: _acceptedTerms
+                    ? () => context.read<AuthBloc>().add(
+                        const AuthActivateRequested(),
+                      )
+                    : null,
+                child: const Text('Activate account'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -127,16 +134,26 @@ class _ReviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.grey500)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              color: AppColors.slate,
+            ),
+          ),
+          const SizedBox(width: 12),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
               style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
                 color: AppColors.ink,
                 fontWeight: FontWeight.w700,
               ),

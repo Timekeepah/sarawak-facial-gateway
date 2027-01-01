@@ -2,11 +2,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
-import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
+import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/receipts/bloc/receipts_cubit.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
 
+/// Screens 10 (Receipts) and 11 (Receipts empty).
 class ReceiptsScreen extends StatelessWidget {
   const ReceiptsScreen({super.key});
 
@@ -14,23 +16,18 @@ class ReceiptsScreen extends StatelessWidget {
     ('all', 'All'),
     ('purchase', 'Payments'),
     ('topup', 'Top-ups'),
-    ('transfer_out', 'Sent'),
-    ('transfer_in', 'Received'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Receipts'),
-        actions: [
-          IconButton(
-            tooltip: 'Sync receipts',
-            icon: const Icon(Icons.sync),
-            onPressed: () => context.read<ReceiptsCubit>().syncReceipts(),
-          ),
-        ],
+    return SfgDoorwayScaffold(
+      headerHeight: 132,
+      title: 'Receipts',
+      trailing: IconButton(
+        tooltip: 'Sync receipts',
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        onPressed: () => context.read<ReceiptsCubit>().syncReceipts(),
+        icon: const Icon(Icons.sync, color: AppColors.paper),
       ),
       body: BlocBuilder<ReceiptsCubit, ReceiptsState>(
         builder: (context, state) {
@@ -47,94 +44,205 @@ class ReceiptsScreen extends StatelessWidget {
           }
 
           final visible = state.filteredReceipts;
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
-              child: ListView(
-                padding: EdgeInsets.all(tokens.spaceMd),
-                children: [
-                  if (state.isOffline) ...[
-                    const SfgStatusBanner(
-                      key: Key('receipts_offline_banner'),
-                      tone: SfgStatusTone.info,
-                      icon: Icons.cloud_off_outlined,
-                      message: ReceiptLoadResult.offlineBannerMessage,
-                    ),
-                    SizedBox(height: tokens.spaceMd),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.isOffline) ...[
+                const SfgStatusBanner(
+                  key: Key('receipts_offline_banner'),
+                  tone: SfgStatusTone.offline,
+                  message: ReceiptLoadResult.offlineBannerMessage,
+                ),
+                const SizedBox(height: 16),
+              ],
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _filters.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      _FilterChip(
+                        label: _filters[i].$2,
+                        selected: state.selectedType == _filters[i].$1,
+                        onTap: () => context.read<ReceiptsCubit>().setFilter(
+                          _filters[i].$1,
+                        ),
+                      ),
+                    ],
                   ],
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final filter in _filters) ...[
-                          ChoiceChip(
-                            label: Text(filter.$2),
-                            selected: state.selectedType == filter.$1,
-                            onSelected: (_) => context
-                                .read<ReceiptsCubit>()
-                                .setFilter(filter.$1),
-                          ),
-                          SizedBox(width: tokens.spaceSm),
-                        ],
-                      ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (visible.isEmpty)
+                SfgListStateView.empty(
+                  artName: 'empty-door-closed',
+                  message: 'No receipts yet',
+                  subtitle:
+                      'Your first kiosk payment or top-up will show up here.',
+                  messageKey: const Key('receipts_empty_text'),
+                  actionLabel: 'Find a kiosk',
+                  onAction: () => context.go('/kiosks'),
+                )
+              else
+                for (var i = 0; i < visible.length; i++) ...[
+                  _ReceiptRow(
+                    receipt: visible[i],
+                    onTap: () => context.go('/receipts/${visible[i].id}'),
+                  ),
+                  if (i < visible.length - 1)
+                    const Divider(color: AppColors.grey200),
+                ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.lintel : AppColors.paper,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? AppColors.lintel : AppColors.grey500,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: selected ? AppColors.paper : AppColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptRow extends StatelessWidget {
+  const _ReceiptRow({required this.receipt, required this.onTap});
+
+  final ReceiptRecord receipt;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isTopUp = receipt.type == 'topup';
+    final placeText = (receipt.merchantLocation?.trim().isNotEmpty ?? false)
+        ? receipt.merchantLocation!.trim()
+        : 'Location not recorded';
+
+    return InkWell(
+      key: Key('receipt_item_${receipt.id}'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.tint,
+              ),
+              alignment: Alignment.center,
+              child: SfgIcon(
+                receipt.isCredit ? 'arrow-in' : 'arrow-out',
+                size: 20,
+                color: AppColors.lintel,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    receipt.merchantName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
                     ),
                   ),
-                  SizedBox(height: tokens.spaceMd),
-                  if (visible.isEmpty)
-                    const SfgListStateView.empty(
-                      icon: Icons.receipt_long_outlined,
-                      message: 'No receipts yet.',
-                      messageKey: Key('receipts_empty_text'),
-                    )
-                  else
-                    for (final receipt in visible)
-                      Padding(
-                        padding: EdgeInsets.only(bottom: tokens.spaceSm),
-                        child: Card(
-                          child: ListTile(
-                            key: Key('receipt_item_${receipt.id}'),
-                            onTap: () => context.go('/receipts/${receipt.id}'),
-                            leading: CircleAvatar(
-                              backgroundColor: receipt.isCachedOffline
-                                  ? tokens.successContainer
-                                  : tokens.infoContainer,
-                              child: Icon(
-                                receipt.isCachedOffline
-                                    ? Icons.offline_pin_outlined
-                                    : Icons.cloud_outlined,
-                                color: receipt.isCachedOffline
-                                    ? tokens.success
-                                    : tokens.info,
-                              ),
-                            ),
-                            title: Text(
-                              receipt.merchantName,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            subtitle: Text(
-                              '${receipt.reference} · ${receipt.isCachedOffline ? 'Cached offline' : 'Online only'}',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: Text(
-                              'MYR ${receipt.amountMyr.toStringAsFixed(2)}',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: receipt.isCredit
-                                        ? tokens.success
-                                        : AppColors.ink,
-                                  ),
+                  const SizedBox(height: 2),
+                  if (!isTopUp)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SfgIcon(
+                          'map-pin',
+                          size: 14,
+                          color: AppColors.slate,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            placeText,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              color: AppColors.slate,
                             ),
                           ),
                         ),
+                      ],
+                    )
+                  else
+                    Text(
+                      receipt.reference,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: AppColors.slate,
                       ),
+                    ),
                 ],
               ),
             ),
-          );
-        },
+            const SizedBox(width: 12),
+            Text(
+              'MYR ${receipt.amountMyr.toStringAsFixed(2)}',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: receipt.isCredit ? AppColors.green : AppColors.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,53 +1,55 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
-import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
+import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 
-/// Shown when `profile_state == 'suspended'`. Exposes no account data.
+/// Screen 16 (Suspended): `suspended-door.svg`, exact contract wording, Sign out.
 class SuspendedScreen extends StatelessWidget {
   const SuspendedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tokens.maxFormWidth),
-            child: Padding(
-              padding: EdgeInsets.all(tokens.spaceLg),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Icon(Icons.block_outlined, color: tokens.error, size: 56),
-                  SizedBox(height: tokens.spaceLg),
-                  Text(
-                    AuthRepository.suspendedMessage,
-                    key: const Key('suspended_message_text'),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  SizedBox(height: tokens.spaceXxl),
-                  FilledButton(
-                    key: const Key('suspended_signout_button'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.ink,
-                    ),
-                    onPressed: () => context.read<AuthBloc>().add(
-                      const AuthSignOutRequested(),
-                    ),
-                    child: const Text('Sign out'),
-                  ),
-                ],
-              ),
+    return SfgDoorwayScaffold(
+      headerHeight: 150,
+      title: 'Account suspended',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 16),
+          const Center(
+            child: SfgArt(
+              'suspended-door',
+              width: 200,
+              semanticLabel: 'Closed door with a padlock: account suspended',
             ),
           ),
-        ),
+          const SizedBox(height: 24),
+          const Text(
+            AuthRepository.suspendedMessage,
+            key: Key('suspended_message_text'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 22,
+              height: 28 / 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 36),
+          FilledButton(
+            key: const Key('suspended_signout_button'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
+            onPressed: () =>
+                context.read<AuthBloc>().add(const AuthSignOutRequested()),
+            child: const Text('Sign out'),
+          ),
+        ],
       ),
     );
   }

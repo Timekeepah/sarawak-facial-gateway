@@ -157,7 +157,8 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: '/kiosks',
-                  builder: (context, state) => const KiosksScreen(),
+                  builder: (context, state) =>
+                      KiosksScreen(tileProvider: mapTileProvider),
                   routes: [
                     GoRoute(
                       path: ':id',

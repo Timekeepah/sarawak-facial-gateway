@@ -77,7 +77,7 @@ void main() {
     );
 
     // First capture refused by PAD_REJECT -> stays on front pose.
-    expect(find.text('Look straight'), findsOneWidget);
+    expect(find.text('Look straight at the camera'), findsOneWidget);
     final captureBtn = find.byKey(const Key('face_scan_capture_button'));
     await _tapVisible(tester, captureBtn);
     expect(
@@ -87,7 +87,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Look straight'), findsOneWidget);
+    expect(find.text('Look straight at the camera'), findsOneWidget);
 
     // Accept front, right, left.
     for (var i = 0; i < 3; i++) {

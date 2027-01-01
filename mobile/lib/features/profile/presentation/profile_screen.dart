@@ -6,14 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
 import 'package:sfg_mobile/app/config/server_address_store.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
-import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_clipper.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
+import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
+import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/profile/bloc/profile_cubit.dart';
 import 'package:sfg_mobile/features/profile/data/media_picker_service.dart';
 import 'package:sfg_mobile/features/profile/presentation/server_address_dialog.dart';
 
+/// Screen 12 (Profile): flat `#EA580C` header 250 with arch photo frame (`84x98`)
+/// and camera badge, overlapping white sheet with 56 dp action rows.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, this.onVersionLongPress});
 
@@ -43,6 +48,7 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _showAvatarSheet(BuildContext context) async {
     final source = await showModalBottomSheet<AvatarMediaSource>(
       context: context,
+      barrierColor: const Color(0x99171717),
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Column(
@@ -50,14 +56,22 @@ class ProfileScreen extends StatelessWidget {
           children: [
             ListTile(
               key: const Key('avatar_source_camera'),
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const SfgIcon(
+                'camera',
+                size: 22,
+                color: AppColors.lintel,
+              ),
               title: const Text('Take a photo'),
               onTap: () =>
                   Navigator.of(sheetContext).pop(AvatarMediaSource.camera),
             ),
             ListTile(
               key: const Key('avatar_source_gallery'),
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const SfgIcon(
+                'image',
+                size: 22,
+                color: AppColors.lintel,
+              ),
               title: const Text('Choose from gallery'),
               onTap: () =>
                   Navigator.of(sheetContext).pop(AvatarMediaSource.gallery),
@@ -77,6 +91,7 @@ class ProfileScreen extends StatelessWidget {
   ) async {
     final updated = await showDialog<String>(
       context: context,
+      barrierColor: const Color(0x99171717),
       builder: (_) => _EditNameDialog(initialName: initialName),
     );
     if (updated != null && updated.isNotEmpty && context.mounted) {
@@ -86,208 +101,305 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: BlocBuilder<ProfileCubit, ProfileState>(
-        builder: (context, state) {
-          if (state.isLoading && state.profile == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final profile = state.profile;
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  tokens.spaceXl,
-                  tokens.spaceSm,
-                  tokens.spaceXl,
-                  tokens.spaceXxl,
+    AccountState? accountState;
+    try {
+      accountState = context.watch<AuthBloc>().state.user?.accountState;
+    } catch (_) {
+      accountState = null;
+    }
+
+    return BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) {
+        final profile = state.profile;
+        final statusText = accountState == AccountState.suspended
+            ? AuthRepository.suspendedMessage
+            : accountState == AccountState.active
+            ? 'Active account'
+            : null;
+
+        return SfgDoorwayScaffold(
+          headerHeight: 250,
+          headerCenterWidget: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomRight,
+            children: [
+              Container(
+                width: 84,
+                height: 98,
+                decoration: const BoxDecoration(
+                  color: AppColors.tint,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(42)),
                 ),
-                children: [
-                  if (profile != null)
-                    Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(tokens.spaceXl),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                InkWell(
-                                  key: const Key('profile_avatar_button'),
-                                  borderRadius: BorderRadius.circular(999),
-                                  onTap: () => _showAvatarSheet(context),
-                                  child: CircleAvatar(
-                                    radius: 30,
-                                    backgroundColor: AppColors.orange100,
-                                    backgroundImage: profile.avatarBytes != null
-                                        ? MemoryImage(profile.avatarBytes!)
-                                        : null,
-                                    child: profile.avatarBytes == null
-                                        ? Text(
-                                            _initials(profile.displayName),
-                                            style: const TextStyle(
-                                              color: AppColors.orange900,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 18,
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                ),
-                                SizedBox(width: tokens.spaceMd),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        profile.displayName,
-                                        key: const Key('profile_name_text'),
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge,
-                                      ),
-                                      SizedBox(height: tokens.spaceXs),
-                                      Text(
-                                        profile.icNumberMasked,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  key: const Key('profile_edit_name_button'),
-                                  tooltip: 'Edit name',
-                                  icon: const Icon(Icons.edit_outlined),
-                                  onPressed: () => _showEditNameDialog(
-                                    context,
-                                    profile.displayName,
-                                  ),
-                                ),
-                              ],
+                child: ClipPath(
+                  clipper: const SfgArchClipper(),
+                  child: profile?.avatarBytes != null
+                      ? Image.memory(
+                          profile!.avatarBytes!,
+                          width: 84,
+                          height: 98,
+                          fit: BoxFit.cover,
+                        )
+                      : const SfgArt(
+                          'avatar-arch',
+                          width: 84,
+                          height: 98,
+                          fit: BoxFit.cover,
+                          semanticLabel: 'Profile picture placeholder',
+                        ),
+                ),
+              ),
+              Positioned(
+                right: -12,
+                bottom: -10,
+                child: GestureDetector(
+                  key: const Key('profile_avatar_button'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showAvatarSheet(context),
+                  child: const SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.paper,
+                        ),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: SfgIcon(
+                              'camera',
+                              size: 20,
+                              color: AppColors.lintel,
                             ),
-                            SizedBox(height: tokens.spaceMd),
-                            OutlinedButton.icon(
-                              onPressed: () => _showAvatarSheet(context),
-                              icon: const Icon(Icons.photo_camera_outlined),
-                              label: const Text('Update profile picture'),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  if (state.message != null) ...[
-                    SizedBox(height: tokens.spaceMd),
-                    SfgStatusBanner(
-                      tone: SfgStatusTone.success,
-                      message: state.message!,
-                    ),
-                  ],
-                  if (state.errorMessage != null) ...[
-                    SizedBox(height: tokens.spaceMd),
-                    SfgStatusBanner(
-                      tone: SfgStatusTone.error,
-                      message: state.errorMessage!,
-                      trailing: state.cameraDenied
-                          ? TextButton(
-                              onPressed: () => context
-                                  .read<ProfileCubit>()
-                                  .openMediaSettings(),
-                              child: const Text('Settings'),
-                            )
-                          : null,
-                    ),
-                  ],
-                  SizedBox(height: tokens.spaceLg),
-                  Card(
-                    child: Column(
-                      children: [
-                        ListTile(
-                          key: const Key('profile_data_storage_tile'),
-                          leading: const Icon(Icons.storage_outlined),
-                          title: const Text('Data and storage'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.push('/profile/data-storage'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          body: state.isLoading && profile == null
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.door),
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (profile != null) ...[
+                      Text(
+                        profile.displayName,
+                        key: const Key('profile_name_text'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 28,
+                          height: 32 / 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.7,
+                          color: AppColors.ink,
                         ),
-                        const Divider(),
-                        ListTile(
-                          key: const Key('profile_change_pin_tile'),
-                          leading: const Icon(Icons.pin_outlined),
-                          title: const Text('Change PIN'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.push('/profile/change-pin'),
-                        ),
-                        const Divider(),
-                        ListTile(
-                          key: const Key('profile_reenrol_face_tile'),
-                          leading: const Icon(Icons.face_retouching_natural),
-                          title: const Text('Re-enrol face'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.push('/profile/reenrol-face'),
-                        ),
-                        const Divider(),
-                        ListTile(
-                          key: const Key('profile_help_video_tile'),
-                          leading: const Icon(Icons.play_circle_outline),
-                          title: const Text('Help video'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.push('/profile/help'),
+                      ),
+                      if (statusText != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          statusText,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: accountState == AccountState.suspended
+                                ? AppColors.red
+                                : AppColors.green,
+                          ),
                         ),
                       ],
-                    ),
-                  ),
-                  SizedBox(height: tokens.spaceLg),
-                  FilledButton.icon(
-                    key: const Key('profile_signout_button'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.ink,
-                    ),
-                    onPressed: () => context.read<AuthBloc>().add(
-                      const AuthSignOutRequested(),
-                    ),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Log out'),
-                  ),
-                  SizedBox(height: tokens.spaceXl),
-                  GestureDetector(
-                    key: const Key('profile_version_label'),
-                    onLongPress: () => _handleVersionLongPress(context),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        'SFG Mobile v1.0.0',
+                      const SizedBox(height: 4),
+                      Text(
+                        profile.icNumberMasked,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.grey500,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          color: AppColors.slate,
+                        ),
+                      ),
+                    ],
+                    if (state.message != null) ...[
+                      const SizedBox(height: 16),
+                      SfgStatusBanner(
+                        tone: SfgStatusTone.success,
+                        message: state.message!,
+                      ),
+                    ],
+                    if (state.errorMessage != null) ...[
+                      const SizedBox(height: 16),
+                      SfgStatusBanner(
+                        tone: SfgStatusTone.error,
+                        message: state.errorMessage!,
+                        trailing: state.cameraDenied
+                            ? TextButton(
+                                onPressed: () => context
+                                    .read<ProfileCubit>()
+                                    .openMediaSettings(),
+                                child: const Text('Settings'),
+                              )
+                            : null,
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    _ProfileActionRow(
+                      rowKey: const Key('profile_edit_name_button'),
+                      svgIcon: 'pencil',
+                      label: 'Edit name',
+                      onTap: profile == null
+                          ? null
+                          : () => _showEditNameDialog(
+                              context,
+                              profile.displayName,
+                            ),
+                    ),
+                    const Divider(color: AppColors.grey200),
+                    _ProfileActionRow(
+                      svgIcon: 'camera',
+                      label: 'Change picture',
+                      onTap: () => _showAvatarSheet(context),
+                    ),
+                    const Divider(color: AppColors.grey200),
+                    _ProfileActionRow(
+                      rowKey: const Key('profile_data_storage_tile'),
+                      svgIcon: 'database',
+                      label: 'Where my data lives',
+                      onTap: () => context.push('/profile/data-storage'),
+                    ),
+                    const Divider(color: AppColors.grey200),
+                    _ProfileActionRow(
+                      rowKey: const Key('profile_change_pin_tile'),
+                      svgIcon: 'pin-keypad',
+                      label: 'Change PIN',
+                      onTap: () => context.push('/profile/change-pin'),
+                    ),
+                    const Divider(color: AppColors.grey200),
+                    _ProfileActionRow(
+                      rowKey: const Key('profile_reenrol_face_tile'),
+                      svgIcon: 'face-refresh',
+                      label: 'Re-enrol face',
+                      onTap: () => context.push('/profile/reenrol-face'),
+                    ),
+                    const Divider(color: AppColors.grey200),
+                    _ProfileActionRow(
+                      rowKey: const Key('profile_help_video_tile'),
+                      svgIcon: 'play',
+                      label: 'Help video',
+                      onTap: () => context.push('/profile/help'),
+                    ),
+                    const Divider(color: AppColors.grey200),
+                    _ProfileActionRow(
+                      rowKey: const Key('profile_signout_button'),
+                      svgIcon: 'sign-out',
+                      label: 'Sign out',
+                      isDestructive: true,
+                      onTap: () => context.read<AuthBloc>().add(
+                        const AuthSignOutRequested(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GestureDetector(
+                      key: const Key('profile_version_label'),
+                      onLongPress: () => _handleVersionLongPress(context),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          'SFG Mobile v1.0.0',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: AppColors.slate,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                  ],
+                ),
+        );
+      },
     );
   }
+}
 
-  String _initials(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
-    return parts.isEmpty ? 'SF' : parts;
+class _ProfileActionRow extends StatelessWidget {
+  const _ProfileActionRow({
+    this.rowKey,
+    required this.svgIcon,
+    required this.label,
+    required this.onTap,
+    this.isDestructive = false,
+  });
+
+  final Key? rowKey;
+  final String svgIcon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool isDestructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final fgColor = isDestructive ? AppColors.red : AppColors.ink;
+    final iconColor = isDestructive ? AppColors.red : AppColors.lintel;
+    final iconBg = isDestructive ? AppColors.redSoft : AppColors.tint;
+
+    return InkWell(
+      key: rowKey,
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: iconBg,
+                ),
+                alignment: Alignment.center,
+                child: SfgIcon(svgIcon, size: 20, color: iconColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: fgColor,
+                  ),
+                ),
+              ),
+              if (!isDestructive)
+                const SfgIcon(
+                  'chevron-right',
+                  size: 20,
+                  color: AppColors.slate,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -331,6 +443,7 @@ class _EditNameDialogState extends State<_EditNameDialog> {
         ),
         FilledButton(
           key: const Key('edit_name_save_button'),
+          style: FilledButton.styleFrom(minimumSize: const Size(96, 52)),
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
           child: const Text('Save'),
         ),

@@ -4,16 +4,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
-import 'package:sfg_mobile/app/theme/app_tokens.dart';
-import 'package:sfg_mobile/core/widgets/sfg_brand_mark.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_labeled_field.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
+import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_state.dart';
 import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
 import 'package:sfg_mobile/features/notifications/data/notification_permission_service.dart';
 
+/// Screen 8 (Home) and Screen 15 (Top-up bottom sheet).
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -59,13 +60,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
 
-    final tokens = context.tokens;
     await showDialog<void>(
       context: context,
+      barrierColor: const Color(0x99171717),
       builder: (dialogContext) {
         return AlertDialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(tokens.radiusXl),
+            borderRadius: BorderRadius.circular(24),
           ),
           title: const Text('Allow notifications'),
           content: const Text(
@@ -81,6 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             FilledButton(
               key: const Key('notif_perm_allow_button'),
+              style: FilledButton.styleFrom(minimumSize: const Size(112, 52)),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
                 unawaited(service.requestPermission());
@@ -98,6 +100,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _openTopUpSheet(BuildContext context) async {
     final amount = await showModalBottomSheet<double>(
       context: context,
+      barrierColor: const Color(0x99171717),
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => const _TopUpSheet(),
@@ -111,259 +114,270 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            SfgBrandMark(size: 34, inverted: true),
-            SizedBox(width: 12),
-            Flexible(
-              child: Text('SFG Wallet', overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            key: const Key('dashboard_notifications_button'),
-            tooltip: 'Notifications',
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () => context.push('/notifications'),
-          ),
-        ],
-      ),
-      body: BlocBuilder<DashboardBloc, DashboardState>(
-        builder: (context, state) {
-          final snapshot = state.snapshot;
-          if (state.status == DashboardStatus.loading && snapshot == null) {
-            return const SfgListStateView.loading(message: 'Loading wallet...');
-          }
-          if (snapshot == null) {
-            return SfgListStateView.error(
-              message: state.errorMessage ?? 'No dashboard data yet.',
-              onAction: () => context.read<DashboardBloc>().add(
-                const DashboardRefreshRequested(),
-              ),
-            );
-          }
+    final topInset = MediaQuery.paddingOf(context).top;
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              context.read<DashboardBloc>().add(
-                const DashboardRefreshRequested(),
-              );
-            },
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
-                child: ListView(
-                  padding: EdgeInsets.all(tokens.spaceMd),
+    return BlocBuilder<DashboardBloc, DashboardState>(
+      builder: (context, state) {
+        final snapshot = state.snapshot;
+        final greeting = snapshot == null
+            ? 'Hello.'
+            : 'Hello, ${snapshot.greetingName}.';
+
+        return Scaffold(
+          backgroundColor: AppColors.paper,
+          body: Column(
+            children: [
+              // Flat #EA580C header 300 dp with faint receding arches.
+              // Every word on orange is >= 19 dp bold.
+              Container(
+                constraints: BoxConstraints(minHeight: 272 + topInset),
+                width: double.infinity,
+                color: AppColors.door,
+                child: Stack(
                   children: [
-                    Text(
-                      'Hello, ${snapshot.greetingName}.',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    SizedBox(height: tokens.spaceXs),
-                    Text(
-                      'Your wallet updates live when you top up.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    SizedBox(height: tokens.spaceLg),
-                    _WalletCard(
-                      wallet: snapshot.wallet,
-                      balanceHidden: state.balanceHidden,
-                      formatMyr: _formatMyr,
-                      onToggleVisibility: () => context
-                          .read<DashboardBloc>()
-                          .add(const DashboardBalanceVisibilityToggled()),
-                      onTopUpPressed: () => _openTopUpSheet(context),
-                    ),
-                    SizedBox(height: tokens.spaceMd),
-                    Wrap(
-                      spacing: tokens.spaceSm,
-                      runSpacing: tokens.spaceSm,
-                      children: [
-                        ActionChip(
-                          avatar: const Icon(
-                            Icons.location_on_outlined,
-                            size: 18,
-                            color: AppColors.orange900,
-                          ),
-                          label: const Text('Nearest Kiosk'),
-                          onPressed: () => context.go('/kiosks'),
+                    const Positioned.fill(
+                      child: ExcludeSemantics(
+                        child: ClipRect(
+                          child: CustomPaint(painter: SfgHeaderArchesPainter()),
                         ),
-                        ActionChip(
-                          avatar: const Icon(
-                            Icons.receipt_long_outlined,
-                            size: 18,
-                            color: AppColors.orange900,
-                          ),
-                          label: const Text('Receipts'),
-                          onPressed: () => context.go('/receipts'),
-                        ),
-                        ActionChip(
-                          avatar: const Icon(
-                            Icons.notifications_outlined,
-                            size: 18,
-                            color: AppColors.orange900,
-                          ),
-                          label: const Text('Notifications'),
-                          onPressed: () => context.push('/notifications'),
-                        ),
-                      ],
+                      ),
                     ),
-                    SizedBox(height: tokens.spaceLg),
-                    Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(tokens.spaceMd),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Recent activity',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20, topInset + 12, 12, 20),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      greeting,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        color: AppColors.paper,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700,
+                                        height: 28 / 22,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    key: const Key(
+                                      'dashboard_notifications_button',
+                                    ),
+                                    tooltip: 'Notifications',
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
+                                    ),
+                                    onPressed: () =>
+                                        context.push('/notifications'),
+                                    icon: const SfgIcon(
+                                      'bell',
+                                      size: 24,
+                                      color: AppColors.paper,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 24),
+                              Row(
+                                children: [
+                                  const Text(
+                                    'Wallet balance',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      color: AppColors.paper,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
+                                      height: 24 / 19,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  if (snapshot != null)
+                                    IconButton(
+                                      tooltip: state.balanceHidden
+                                          ? 'Show balance'
+                                          : 'Hide balance',
+                                      constraints: const BoxConstraints(
+                                        minWidth: 48,
+                                        minHeight: 48,
+                                      ),
+                                      onPressed: () =>
+                                          context.read<DashboardBloc>().add(
+                                            const DashboardBalanceVisibilityToggled(),
+                                          ),
+                                      icon: SfgIcon(
+                                        state.balanceHidden ? 'eye' : 'eye-off',
+                                        size: 22,
+                                        color: AppColors.paper,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  snapshot == null
+                                      ? 'MYR —'
+                                      : state.balanceHidden
+                                      ? '${snapshot.wallet.currency} ••••••'
+                                      : _formatMyr(
+                                          snapshot.wallet.availableBalance,
+                                        ),
+                                  key: const Key('dashboard_balance_text'),
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    color: AppColors.paper,
+                                    fontSize: 48,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -1.9,
+                                    height: 56 / 48,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
-                                TextButton(
-                                  onPressed: () => context.go('/receipts'),
-                                  child: const Text('View all'),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: tokens.spaceSm),
-                            if (snapshot.recentActivity.isEmpty)
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: tokens.spaceMd,
-                                ),
-                                child: const SfgStatusBanner(
-                                  tone: SfgStatusTone.info,
-                                  icon: Icons.receipt_long_outlined,
-                                  message: 'No recent activity yet.',
-                                ),
-                              )
-                            else
-                              for (
-                                var i = 0;
-                                i < snapshot.recentActivity.length;
-                                i++
-                              )
-                                Column(
-                                  children: [
-                                    _ActivityTile(
-                                      item: snapshot.recentActivity[i],
-                                      formatMyr: _formatMyr,
+                              ),
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                width: 160,
+                                height: 52,
+                                child: FilledButton(
+                                  key: const Key('dashboard_topup_button'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.paper,
+                                    foregroundColor: AppColors.lintel,
+                                    minimumSize: const Size(160, 52),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
-                                    if (i < snapshot.recentActivity.length - 1)
-                                      const Divider(),
-                                  ],
+                                    textStyle: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  onPressed: snapshot == null
+                                      ? null
+                                      : () => _openTopUpSheet(context),
+                                  child: const Text('Top up'),
                                 ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _WalletCard extends StatelessWidget {
-  const _WalletCard({
-    required this.wallet,
-    required this.balanceHidden,
-    required this.formatMyr,
-    required this.onToggleVisibility,
-    required this.onTopUpPressed,
-  });
-
-  final WalletSummary wallet;
-  final bool balanceHidden;
-  final String Function(double) formatMyr;
-  final VoidCallback onToggleVisibility;
-  final VoidCallback onTopUpPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Container(
-      padding: EdgeInsets.all(tokens.spaceLg),
-      decoration: BoxDecoration(
-        color: AppColors.orange900,
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Flexible(
-                child: Text(
-                  'Available balance',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+              // White content sheet (28 dp top corners) seamlessly meeting #EA580C header.
+              Expanded(
+                child: ColoredBox(
+                  color: AppColors.door,
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: AppColors.paper,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _buildSheetBody(context, state),
                   ),
                 ),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                onPressed: onToggleVisibility,
-                child: Text(
-                  balanceHidden ? 'Show' : 'Hide',
-                  style: const TextStyle(
-                    decoration: TextDecoration.underline,
-                    decorationColor: AppColors.white,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              const Icon(
-                Icons.account_balance_wallet_outlined,
-                color: AppColors.white,
               ),
             ],
           ),
-          SizedBox(height: tokens.spaceSm),
-          Text(
-            balanceHidden
-                ? '${wallet.currency} ••••••'
-                : formatMyr(wallet.availableBalance),
-            key: const Key('dashboard_balance_text'),
-            style: Theme.of(context).textTheme.displaySmall
-                ?.copyWith(color: AppColors.white, fontWeight: FontWeight.w700),
-          ),
-          SizedBox(height: tokens.spaceXs),
-          const Text(
-            'Top-ups are simulated for this prototype.',
-            style: TextStyle(color: AppColors.orange50, fontSize: 14),
-          ),
-          SizedBox(height: tokens.spaceLg),
-          FilledButton(
-            key: const Key('dashboard_topup_button'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.white,
-              foregroundColor: AppColors.orange900,
+        );
+      },
+    );
+  }
+
+  Widget _buildSheetBody(BuildContext context, DashboardState state) {
+    final snapshot = state.snapshot;
+    if (state.status == DashboardStatus.loading && snapshot == null) {
+      return const SfgListStateView.loading(message: 'Loading wallet...');
+    }
+    if (snapshot == null) {
+      return SfgListStateView.error(
+        message: state.errorMessage ?? 'No dashboard data yet.',
+        onAction: () => context.read<DashboardBloc>().add(
+          const DashboardRefreshRequested(),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColors.door,
+      onRefresh: () async {
+        context.read<DashboardBloc>().add(const DashboardRefreshRequested());
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Recent activity',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            height: 26 / 20,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => context.go('/receipts'),
+                        child: const Text('View all'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (snapshot.recentActivity.isEmpty)
+                    const SfgStatusBanner(
+                      tone: SfgStatusTone.info,
+                      svgIcon: 'tab-receipts',
+                      message: 'No recent activity yet.',
+                    )
+                  else
+                    for (
+                      var i = 0;
+                      i < snapshot.recentActivity.length;
+                      i++
+                    ) ...[
+                      _ActivityTile(
+                        item: snapshot.recentActivity[i],
+                        formatMyr: _formatMyr,
+                        onTap: () => context.go('/receipts'),
+                      ),
+                      if (i < snapshot.recentActivity.length - 1)
+                        const Divider(color: AppColors.grey200),
+                    ],
+                ],
+              ),
             ),
-            onPressed: onTopUpPressed,
-            child: const Text('Top up wallet'),
           ),
         ],
       ),
@@ -379,9 +393,9 @@ class _TopUpSheet extends StatefulWidget {
 }
 
 class _TopUpSheetState extends State<_TopUpSheet> {
-  static const List<int> _presets = [10, 20, 50, 100, 200];
+  static const List<int> _presets = [20, 50, 100, 200, 500];
   final TextEditingController _customController = TextEditingController();
-  double _selectedAmount = 10;
+  double _selectedAmount = 20;
   String? _error;
 
   @override
@@ -390,11 +404,14 @@ class _TopUpSheetState extends State<_TopUpSheet> {
     super.dispose();
   }
 
+  double? get _activeAmount {
+    final customText = _customController.text.trim();
+    return customText.isEmpty ? _selectedAmount : double.tryParse(customText);
+  }
+
   void _confirm() {
     final customText = _customController.text.trim();
-    final amount = customText.isEmpty
-        ? _selectedAmount
-        : double.tryParse(customText);
+    final amount = _activeAmount;
     if (amount == null || amount < 1 || amount > 5000) {
       setState(() => _error = 'Enter an amount from MYR 1.00 to MYR 5,000.00.');
       return;
@@ -409,41 +426,70 @@ class _TopUpSheetState extends State<_TopUpSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
+    final displayAmount = _activeAmount;
+    final buttonLabel = displayAmount != null && displayAmount >= 1
+        ? 'Top up MYR ${displayAmount.toStringAsFixed(2)}'
+        : 'Top up';
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        tokens.spaceLg,
+        20,
         0,
-        tokens.spaceLg,
-        MediaQuery.viewInsetsOf(context).bottom + tokens.spaceLg,
+        20,
+        MediaQuery.viewInsetsOf(context).bottom + 24,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Top up wallet',
-              style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Top up wallet',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const SfgIcon('close', size: 22, color: AppColors.ink),
+                ),
+              ],
             ),
-            SizedBox(height: tokens.spaceXs),
-            Text(
-              'Simulated top-up (no bank or card connected).',
-              style: Theme.of(context).textTheme.bodyMedium,
+            const SizedBox(height: 4),
+            const Text(
+              'Top-up is simulated in this prototype. No bank or card is used.',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                height: 20 / 14,
+                color: AppColors.slate,
+              ),
             ),
-            SizedBox(height: tokens.spaceMd),
+            const SizedBox(height: 16),
             Wrap(
-              spacing: tokens.spaceSm,
-              runSpacing: tokens.spaceSm,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final preset in _presets)
-                  ChoiceChip(
+                  _AmountPresetButton(
                     key: Key('topup_preset_$preset'),
-                    label: Text('MYR $preset'),
+                    label: 'MYR $preset',
                     selected:
                         _customController.text.trim().isEmpty &&
                         _selectedAmount == preset.toDouble(),
-                    onSelected: (_) {
+                    onTap: () {
                       setState(() {
                         _selectedAmount = preset.toDouble();
                         _customController.clear();
@@ -453,26 +499,26 @@ class _TopUpSheetState extends State<_TopUpSheet> {
                   ),
               ],
             ),
-            SizedBox(height: tokens.spaceMd),
+            const SizedBox(height: 16),
             SfgLabeledField(
-              label: 'Or enter custom amount (MYR)',
+              label: 'Other amount, MYR 1 to 5,000',
               fieldKey: const Key('topup_custom_field'),
               controller: _customController,
-              hintText: '10.00',
+              hintText: '20.00',
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
               onChanged: (_) => setState(() => _error = null),
             ),
             if (_error != null) ...[
-              SizedBox(height: tokens.spaceSm),
+              const SizedBox(height: 10),
               SfgStatusBanner(tone: SfgStatusTone.error, message: _error!),
             ],
-            SizedBox(height: tokens.spaceLg),
+            const SizedBox(height: 20),
             FilledButton(
               key: const Key('topup_confirm_button'),
               onPressed: _confirm,
-              child: const Text('Confirm top up'),
+              child: Text(buttonLabel),
             ),
           ],
         ),
@@ -481,62 +527,133 @@ class _TopUpSheetState extends State<_TopUpSheet> {
   }
 }
 
-class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({required this.item, required this.formatMyr});
+class _AmountPresetButton extends StatelessWidget {
+  const _AmountPresetButton({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final DashboardActivityItem item;
-  final String Function(double) formatMyr;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final prefix = item.isCredit ? '+' : '−';
-    final color = item.isCredit ? tokens.success : AppColors.ink;
-    final badgeBg = item.isCredit
-        ? tokens.successContainer
-        : tokens.warningContainer;
-    final badgeFg = item.isCredit ? tokens.success : tokens.warning;
+    return Material(
+      color: selected ? AppColors.lintel : AppColors.paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected ? AppColors.lintel : AppColors.grey500,
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: selected ? AppColors.paper : AppColors.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: tokens.spaceSm),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: badgeBg,
-            child: Icon(
-              item.isCredit
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
-              color: badgeFg,
-              size: 18,
-            ),
-          ),
-          SizedBox(width: tokens.spaceSm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(fontWeight: FontWeight.w600),
+class _ActivityTile extends StatelessWidget {
+  const _ActivityTile({
+    required this.item,
+    required this.formatMyr,
+    required this.onTap,
+  });
+
+  final DashboardActivityItem item;
+  final String Function(double) formatMyr;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final prefix = item.isCredit ? '+' : '−';
+    final amountColor = item.isCredit ? AppColors.green : AppColors.ink;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 68),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.tint,
                 ),
-                Text(
-                  '${item.occurredAt.year}-${item.occurredAt.month.toString().padLeft(2, '0')}-${item.occurredAt.day.toString().padLeft(2, '0')}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                alignment: Alignment.center,
+                child: SfgIcon(
+                  item.isCredit ? 'arrow-in' : 'arrow-out',
+                  size: 20,
+                  color: AppColors.lintel,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${item.occurredAt.year}-${item.occurredAt.month.toString().padLeft(2, '0')}-${item.occurredAt.day.toString().padLeft(2, '0')}',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.slate,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '$prefix${formatMyr(item.amount)}',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: amountColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
-          SizedBox(width: tokens.spaceSm),
-          Text(
-            '$prefix${formatMyr(item.amount)}',
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: color, fontWeight: FontWeight.w700),
-          ),
-        ],
+        ),
       ),
     );
   }

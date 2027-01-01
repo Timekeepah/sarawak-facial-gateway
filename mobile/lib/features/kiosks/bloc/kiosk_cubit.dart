@@ -9,6 +9,8 @@ class KioskState extends Equatable {
     this.kiosks = const [],
     this.nearest,
     this.locationAvailable = false,
+    this.userLatitude,
+    this.userLongitude,
     this.locationHint,
     this.searchQuery = '',
     this.errorMessage,
@@ -18,6 +20,8 @@ class KioskState extends Equatable {
   final List<KioskLocation> kiosks;
   final KioskLocation? nearest;
   final bool locationAvailable;
+  final double? userLatitude;
+  final double? userLongitude;
   final String? locationHint;
   final String searchQuery;
   final String? errorMessage;
@@ -42,6 +46,9 @@ class KioskState extends Equatable {
     KioskLocation? nearest,
     bool clearNearest = false,
     bool? locationAvailable,
+    double? userLatitude,
+    double? userLongitude,
+    bool clearUserLocation = false,
     String? locationHint,
     bool clearHint = false,
     String? searchQuery,
@@ -53,6 +60,12 @@ class KioskState extends Equatable {
       kiosks: kiosks ?? this.kiosks,
       nearest: clearNearest ? null : (nearest ?? this.nearest),
       locationAvailable: locationAvailable ?? this.locationAvailable,
+      userLatitude: clearUserLocation
+          ? null
+          : (userLatitude ?? this.userLatitude),
+      userLongitude: clearUserLocation
+          ? null
+          : (userLongitude ?? this.userLongitude),
       locationHint: clearHint ? null : (locationHint ?? this.locationHint),
       searchQuery: searchQuery ?? this.searchQuery,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
@@ -65,6 +78,8 @@ class KioskState extends Equatable {
     kiosks,
     nearest,
     locationAvailable,
+    userLatitude,
+    userLongitude,
     locationHint,
     searchQuery,
     errorMessage,
@@ -126,6 +141,8 @@ class KioskCubit extends Cubit<KioskState> {
             nearest: nearest,
             clearNearest: nearest == null,
             locationAvailable: true,
+            userLatitude: lat,
+            userLongitude: lng,
             clearHint: true,
           ),
         );
@@ -136,6 +153,7 @@ class KioskCubit extends Cubit<KioskState> {
             kiosks: rawKiosks,
             clearNearest: true,
             locationAvailable: false,
+            clearUserLocation: true,
             locationHint: hint,
           ),
         );

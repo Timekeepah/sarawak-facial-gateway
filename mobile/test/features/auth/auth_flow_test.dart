@@ -136,12 +136,14 @@ void main() {
       await tester.tap(finishBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('set_pin_field')), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('set_pin_field')), '482917');
-      await tester.enterText(
-        find.byKey(const Key('set_pin_confirm_field')),
-        '482917',
-      );
+      expect(find.byKey(const Key('set_pin_dots')), findsOneWidget);
+      for (final digit in ['4', '8', '2', '9', '1', '7']) {
+        await _tapVisible(tester, find.byKey(Key('pin_key_$digit')));
+      }
+      await _tapVisible(tester, find.byKey(const Key('set_pin_submit_button')));
+      for (final digit in ['4', '8', '2', '9', '1', '7']) {
+        await _tapVisible(tester, find.byKey(Key('pin_key_$digit')));
+      }
       await _tapVisible(tester, find.byKey(const Key('set_pin_submit_button')));
 
       // Review & activate -> Dashboard (active).
@@ -201,7 +203,7 @@ void main() {
     await tester.pumpWidget(SfgApp(dependencies: deps));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('set_pin_field')), findsOneWidget);
+    expect(find.byKey(const Key('set_pin_dots')), findsOneWidget);
   });
 
   testWidgets('resumes pending_review user directly at Review screen', (

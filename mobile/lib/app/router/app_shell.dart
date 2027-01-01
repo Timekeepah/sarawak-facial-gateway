@@ -1,8 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 
-/// Responsive navigation shell: bottom bar below 600 dp, labelled rail from 600 dp.
+/// Responsive navigation shell: 76 dp white bottom bar below 600 dp with
+/// SVG icons and 56x32 `#FFEDD5` active pill; labelled rail from 600 dp.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -32,28 +35,52 @@ class AppShell extends StatelessWidget {
               labelType: NavigationRailLabelType.all,
               destinations: const [
                 NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
+                  icon: SfgIcon('tab-home', size: 24, color: AppColors.slate),
+                  selectedIcon: SfgIcon(
+                    'tab-home',
+                    size: 24,
+                    color: AppColors.lintel,
+                  ),
                   label: Text('Home'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.location_on_outlined),
-                  selectedIcon: Icon(Icons.location_on),
+                  icon: SfgIcon('tab-kiosks', size: 24, color: AppColors.slate),
+                  selectedIcon: SfgIcon(
+                    'tab-kiosks',
+                    size: 24,
+                    color: AppColors.lintel,
+                  ),
                   label: Text('Kiosks'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.receipt_long_outlined),
-                  selectedIcon: Icon(Icons.receipt_long),
+                  icon: SfgIcon(
+                    'tab-receipts',
+                    size: 24,
+                    color: AppColors.slate,
+                  ),
+                  selectedIcon: SfgIcon(
+                    'tab-receipts',
+                    size: 24,
+                    color: AppColors.lintel,
+                  ),
                   label: Text('Receipts'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
+                  icon: SfgIcon(
+                    'tab-profile',
+                    size: 24,
+                    color: AppColors.slate,
+                  ),
+                  selectedIcon: SfgIcon(
+                    'tab-profile',
+                    size: 24,
+                    color: AppColors.lintel,
+                  ),
                   label: Text('Profile'),
                 ),
               ],
             ),
-            const VerticalDivider(width: 1),
+            const VerticalDivider(width: 1, color: AppColors.grey200),
             Expanded(child: navigationShell),
           ],
         ),
@@ -62,33 +89,57 @@ class AppShell extends StatelessWidget {
 
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        key: const Key('app_bottom_nav'),
-        height: tokens.bottomBarHeight,
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _onDestinationSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.location_on_outlined),
-            selectedIcon: Icon(Icons.location_on),
-            label: 'Kiosks',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Receipts',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.paper,
+          border: Border(top: BorderSide(color: AppColors.grey200)),
+        ),
+        child: NavigationBar(
+          key: const Key('app_bottom_nav'),
+          height: tokens.bottomBarHeight,
+          backgroundColor: AppColors.paper,
+          indicatorColor: AppColors.tint,
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: _onDestinationSelected,
+          destinations: const [
+            NavigationDestination(
+              icon: SfgIcon('tab-home', size: 24, color: AppColors.slate),
+              selectedIcon: SfgIcon(
+                'tab-home',
+                size: 24,
+                color: AppColors.lintel,
+              ),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: SfgIcon('tab-kiosks', size: 24, color: AppColors.slate),
+              selectedIcon: SfgIcon(
+                'tab-kiosks',
+                size: 24,
+                color: AppColors.lintel,
+              ),
+              label: 'Kiosks',
+            ),
+            NavigationDestination(
+              icon: SfgIcon('tab-receipts', size: 24, color: AppColors.slate),
+              selectedIcon: SfgIcon(
+                'tab-receipts',
+                size: 24,
+                color: AppColors.lintel,
+              ),
+              label: 'Receipts',
+            ),
+            NavigationDestination(
+              icon: SfgIcon('tab-profile', size: 24, color: AppColors.slate),
+              selectedIcon: SfgIcon(
+                'tab-profile',
+                size: 24,
+                color: AppColors.lintel,
+              ),
+              label: 'Profile',
+            ),
+          ],
+        ),
       ),
     );
   }

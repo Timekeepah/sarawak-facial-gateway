@@ -11,6 +11,7 @@ import 'package:sfg_mobile/features/auth/presentation/login_screen.dart';
 import 'package:sfg_mobile/features/auth/presentation/register_screen.dart';
 import 'package:sfg_mobile/features/auth/presentation/review_activate_screen.dart';
 import 'package:sfg_mobile/features/auth/presentation/set_pin_screen.dart';
+import 'package:sfg_mobile/features/auth/presentation/splash_screen.dart';
 import 'package:sfg_mobile/features/auth/presentation/suspended_screen.dart';
 import 'package:sfg_mobile/features/auth/presentation/welcome_screen.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
@@ -130,7 +131,7 @@ Widget _wrapScreen({
 }
 
 void main() {
-  for (final size in const [Size(360, 800), Size(600, 900)]) {
+  for (final size in const [Size(360, 800), Size(411, 890), Size(600, 900)]) {
     testWidgets(
       'all screens render with zero overflow at ${size.width.toInt()}x${size.height.toInt()}',
       (tester) async {
@@ -182,6 +183,7 @@ void main() {
         await notificationsCubit.loadNotifications();
 
         final screens = <String, Widget>{
+          'SplashScreen': const SplashScreen(),
           'WelcomeScreen': const WelcomeScreen(),
           'LoginScreen': const LoginScreen(),
           'RegisterScreen': const RegisterScreen(),
@@ -196,7 +198,7 @@ void main() {
           'ReviewActivateScreen': const ReviewActivateScreen(),
           'SuspendedScreen': const SuspendedScreen(),
           'DashboardScreen': const DashboardScreen(),
-          'KiosksScreen': const KiosksScreen(),
+          'KiosksScreen': KiosksScreen(tileProvider: FakeTileProvider()),
           'KioskDetailScreen': KioskDetailScreen(
             kioskId: 'SFG-KIOSK-001',
             tileProvider: FakeTileProvider(),

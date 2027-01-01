@@ -1,64 +1,77 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Brand and semantic color tokens shared with the SFG web admin.
+/// Brand and semantic color tokens matching `BUILDER_NOTE.md` ("receding doorways").
 ///
-/// Every foreground/background pair documented below passes WCAG AA (4.5:1).
+/// Rule for orange: white on [door] (`#EA580C`) is 3.56:1 — large text only
+/// (`>= 19 dp` bold). Small text sits on [paper] or [tint]/[tintSoft] using
+/// [ink], [slate], or [lintel] (all >= 4.5:1).
 abstract final class AppColors {
-  /// Header background, pressed primary, links, secondary buttons, and
-  /// selected/pending/warning foreground.
-  static const Color orange900 = Color(0xFF9A3412);
+  /// Header background, primary button fill, and face-scan corner brackets (`#EA580C`).
+  static const Color door = Color(0xFFEA580C);
 
-  /// Primary button background (white text on `#C2410C` passes 4.5:1).
-  static const Color orange800 = Color(0xFFC2410C);
+  /// Links, small headings, active tab icon & label, step circle, selected chip,
+  /// and icon colour on tint (`#C2410C`, 5.18:1 on white).
+  static const Color lintel = Color(0xFFC2410C);
 
-  /// Decoration only — never place white text on `#EA580C`.
-  static const Color orange600 = Color(0xFFEA580C);
+  /// Door step and shadow in illustrations only (`#9A3412`).
+  static const Color lintelDark = Color(0xFF9A3412);
 
-  /// Decoration only — never place white text on `#F97316`.
-  static const Color orange500 = Color(0xFFF97316);
+  /// Icon circles, active tab pill, and avatar frame (`#FFEDD5`).
+  static const Color tint = Color(0xFFFFEDD5);
 
-  /// Soft decorative border tint.
-  static const Color orange100 = Color(0xFFFFEDD5);
+  /// Selected list row, offline banner, and stylised map background (`#FFF7ED`).
+  static const Color tintSoft = Color(0xFFFFF7ED);
 
-  /// Selected, pending, and warning container background.
-  static const Color orange50 = Color(0xFFFFF7ED);
+  /// Banner border and disabled button fill (`#FED7AA`).
+  static const Color peach = Color(0xFFFED7AA);
 
-  /// Cards and inverted text/icons on dark surfaces.
-  static const Color white = Color(0xFFFFFFFF);
+  /// Pages and overlapping content sheets (`#FFFFFF`).
+  static const Color paper = Color(0xFFFFFFFF);
 
-  /// Main text (`#171717`).
+  /// Primary text (`#171717`, 17.93:1 on white).
   static const Color ink = Color(0xFF171717);
 
-  /// Secondary text and disabled foreground (`#4B5563`).
-  static const Color grey700 = Color(0xFF4B5563);
+  /// Secondary text and inactive icons (`#4B5563`, 7.56:1 on white).
+  static const Color slate = Color(0xFF4B5563);
 
-  /// Input border (`#6B7280`).
+  /// Placeholder text and field/chip/step borders (`#6B7280`, 4.83:1 on white).
   static const Color grey500 = Color(0xFF6B7280);
 
-  /// Divider and hairline card border (`#D1D5DB`).
+  /// Hairline divider and card edges (`#D1D5DB`).
   static const Color grey300 = Color(0xFFD1D5DB);
 
-  /// Disabled container background (`#E5E7EB`).
+  /// Bottom tab top rule and subtle edges (`#E5E7EB`).
   static const Color grey200 = Color(0xFFE5E7EB);
 
-  /// Default page background (`#F3F4F6`).
+  /// Keypad key background (`#F3F4F6`).
   static const Color grey100 = Color(0xFFF3F4F6);
 
-  /// Success foreground (`#047857`) on [greenSoft].
+  /// Top-up amount and done state (`#047857`, 5.48:1 on white).
   static const Color green = Color(0xFF047857);
 
-  /// Success container (`#ECFDF5`).
+  /// Success status chip container (`#ECFDF5`, 5.21:1 with [green]).
   static const Color greenSoft = Color(0xFFECFDF5);
 
-  /// Error foreground (`#B91C1C`) on [redSoft].
+  /// Sign-out action and error text (`#B91C1C`, 6.47:1 on white).
   static const Color red = Color(0xFFB91C1C);
 
-  /// Error container (`#FEF2F2`).
+  /// Error banner container (`#FEF2F2`, 5.91:1 with [red]).
   static const Color redSoft = Color(0xFFFEF2F2);
 
-  /// Offline and information foreground (`#1D4ED8`) on [blueSoft].
+  /// User position dot on map and info accent (`#1D4ED8`).
   static const Color blue = Color(0xFF1D4ED8);
 
-  /// Offline and information container (`#EFF6FF`).
+  /// Soft info container (`#EFF6FF`).
   static const Color blueSoft = Color(0xFFEFF6FF);
+
+  // Compatibility aliases kept for existing references across screens/tests.
+  static const Color orange900 = lintelDark;
+  static const Color orange800 = lintel;
+  static const Color orange600 = door;
+  static const Color orange500 = Color(0xFFF97316);
+  static const Color orange200 = peach;
+  static const Color orange100 = tint;
+  static const Color orange50 = tintSoft;
+  static const Color white = paper;
+  static const Color grey700 = slate;
 }

@@ -1,86 +1,105 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
-import 'package:sfg_mobile/app/theme/app_tokens.dart';
-import 'package:sfg_mobile/core/widgets/sfg_brand_mark.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
+import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 
+/// Screen 2 (Welcome): orange top with `hero-doorway`, overlapping white sheet.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
+    final topInset = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tokens.maxFormWidth),
-            child: ListView(
-              padding: EdgeInsets.all(tokens.spaceLg),
+      backgroundColor: AppColors.paper,
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            height: 330 + topInset,
+            color: AppColors.door,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Container(
-                  padding: EdgeInsets.all(tokens.spaceLg),
-                  decoration: BoxDecoration(
-                    color: AppColors.orange900,
-                    borderRadius: BorderRadius.circular(tokens.radiusLg),
+                const ExcludeSemantics(
+                  child: CustomPaint(painter: SfgHeaderArchesPainter()),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, topInset + 16, 20, 36),
+                  child: const Center(
+                    child: SfgArt(
+                      'hero-doorway',
+                      width: 228,
+                      semanticLabel:
+                          'Doorway with a face in the opening and six PIN dots',
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SfgBrandMark(size: 56, inverted: true),
-                      SizedBox(height: tokens.spaceLg),
-                      const Text(
-                        'SARAWAK FACIAL GATEWAY',
-                        style: TextStyle(
-                          color: AppColors.orange50,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      SizedBox(height: tokens.spaceSm),
-                      const Text(
-                        'Your wallet, identified by face and protected by PIN.',
-                        style: TextStyle(
-                          color: AppColors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: tokens.spaceLg),
-                Text(
-                  'Check your balance, browse nearby kiosks, save receipts '
-                  'offline, and manage your account in one place.',
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                SizedBox(height: tokens.spaceLg),
-                FilledButton(
-                  key: const Key('welcome_login_button'),
-                  onPressed: () => context.go('/login'),
-                  child: const Text('Log in'),
-                ),
-                SizedBox(height: tokens.spaceMd),
-                OutlinedButton(
-                  key: const Key('welcome_register_button'),
-                  onPressed: () => context.go('/register'),
-                  child: const Text('Create an account'),
-                ),
-                SizedBox(height: tokens.spaceLg),
-                Text(
-                  'University prototype. Top-ups are simulated and no bank or '
-                  'government identity system is connected.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-        ),
+          Expanded(
+            child: Transform.translate(
+              offset: const Offset(0, -28),
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: AppColors.paper,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Pay with your face and your PIN.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 26,
+                              height: 30 / 26,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.65,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          FilledButton(
+                            key: const Key('welcome_register_button'),
+                            onPressed: () => context.go('/register'),
+                            child: const Text('Create account'),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            key: const Key('welcome_login_button'),
+                            onPressed: () => context.go('/login'),
+                            child: const Text('Log in'),
+                          ),
+                          const SizedBox(height: 20),
+                          const Text(
+                            'Face scan needs your consent. A PIN is always required.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              height: 18 / 13,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.slate,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -170,7 +170,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('sfg_map_pin')), findsOneWidget);
-      expect(find.text('Where this payment was made'), findsOneWidget);
+      expect(
+        find.text(
+          'Paid here. The pin stays where the payment was made, even if the kiosk moves later.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

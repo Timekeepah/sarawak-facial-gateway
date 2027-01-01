@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
-import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
+import 'package:sfg_mobile/core/widgets/sfg_stepper.dart';
+import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/face_scan/bloc/face_scan_bloc.dart';
 import 'package:sfg_mobile/features/face_scan/bloc/face_scan_event.dart';
 import 'package:sfg_mobile/features/face_scan/bloc/face_scan_state.dart';
@@ -13,6 +15,7 @@ import 'package:sfg_mobile/features/face_scan/data/face_scan_messages.dart';
 import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
 import 'package:sfg_mobile/features/face_scan/presentation/camera_capture_controller.dart';
 
+/// Screens 5 (Consent), 6 (Face scan), and 17 (Face scan error).
 class FaceScanScreen extends StatefulWidget {
   const FaceScanScreen({
     super.key,
@@ -109,8 +112,7 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-
+    final isReenrol = widget.purpose == BiometricPurpose.reenrol;
     return BlocProvider<FaceScanBloc>.value(
       value: _bloc,
       child: PopScope(
@@ -124,90 +126,77 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
             widget.onCancel?.call();
           }
         },
-        child: Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              key: const Key('face_scan_back_button'),
-              tooltip: 'Back',
-              icon: const Icon(Icons.arrow_back),
-              onPressed: _handleCancel,
-            ),
-            title: Text(
-              widget.purpose == BiometricPurpose.reenrol
-                  ? 'Re-enrol face'
-                  : 'Face enrolment',
-            ),
-          ),
-          body: BlocConsumer<FaceScanBloc, FaceScanState>(
-            listener: (context, state) {
-              if (state.stage == FaceScanStage.capturing &&
-                  !_cameraInitialized &&
-                  !_initializingCamera) {
-                unawaited(_ensureCameraReady());
-              }
-              if (state.stage == FaceScanStage.completed) {
-                widget.onCompleted();
-              }
-              if (state.requiresSignIn) {
-                widget.onSessionExpired?.call();
-              }
-            },
-            builder: (context, state) {
-              return SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: tokens.maxContentWidth,
-                    ),
-                    child: switch (state.stage) {
-                      FaceScanStage.consent => _ConsentView(
-                        tokens: tokens,
-                        accepted: state.consentAccepted,
-                        feedbackMessage: state.feedbackMessage,
-                        onToggle: (value) =>
-                            _bloc.add(FaceScanConsentToggled(accepted: value)),
-                        onStart: () =>
-                            _bloc.add(FaceScanStarted(purpose: widget.purpose)),
-                      ),
-                      FaceScanStage.starting => const _CenteredStatus(
-                        message: 'Starting secure face session…',
-                      ),
-                      FaceScanStage.completing => const _CenteredStatus(
-                        message: 'Securing encrypted face template…',
-                      ),
-                      FaceScanStage.completed => const _CenteredStatus(
-                        message: 'Face enrolment complete.',
-                      ),
-                      FaceScanStage.error => _ErrorView(
-                        tokens: tokens,
-                        message:
-                            state.feedbackMessage ??
-                            FaceScanMessages.serviceUnavailableMessage,
-                        requiresSignIn: state.requiresSignIn,
-                        onRetry: state.requiresSignIn
-                            ? (widget.onSessionExpired ?? _handleCancel)
-                            : () => _bloc.add(const FaceScanRestartRequested()),
-                      ),
-                      FaceScanStage.capturing ||
-                      FaceScanStage.uploading ||
-                      FaceScanStage.readyToComplete => _CaptureView(
-                        tokens: tokens,
-                        state: state,
-                        camera: _camera,
-                        cameraInitialized: _cameraInitialized,
-                        initializingCamera: _initializingCamera,
-                        cameraError: _cameraError,
-                        onCapture: _capturePose,
-                        onOpenSettings: _camera.openSettings,
-                        onComplete: () => _bloc.add(const FaceScanCompleted()),
-                        onRetryCamera: _ensureCameraReady,
-                      ),
-                    },
-                  ),
+        child: BlocConsumer<FaceScanBloc, FaceScanState>(
+          listener: (context, state) {
+            if (state.stage == FaceScanStage.capturing &&
+                !_cameraInitialized &&
+                !_initializingCamera) {
+              unawaited(_ensureCameraReady());
+            }
+            if (state.stage == FaceScanStage.completed) {
+              widget.onCompleted();
+            }
+            if (state.requiresSignIn) {
+              widget.onSessionExpired?.call();
+            }
+          },
+          builder: (context, state) {
+            final title = switch (state.stage) {
+              FaceScanStage.consent => isReenrol ? 'Re-enrol face' : 'Consent',
+              _ => isReenrol ? 'Re-enrol face' : 'Face scan',
+            };
+
+            return SfgDoorwayScaffold(
+              headerHeight: 150,
+              title: title,
+              backKey: const Key('face_scan_back_button'),
+              onBack: _handleCancel,
+              body: switch (state.stage) {
+                FaceScanStage.consent => _ConsentView(
+                  showStepper: !isReenrol,
+                  accepted: state.consentAccepted,
+                  feedbackMessage: state.feedbackMessage,
+                  onToggle: (value) =>
+                      _bloc.add(FaceScanConsentToggled(accepted: value)),
+                  onStart: () =>
+                      _bloc.add(FaceScanStarted(purpose: widget.purpose)),
                 ),
-              );
-            },
-          ),
+                FaceScanStage.starting => const _CenteredStatus(
+                  message: 'Starting secure face session…',
+                ),
+                FaceScanStage.completing => const _CenteredStatus(
+                  message: 'Securing encrypted face template…',
+                ),
+                FaceScanStage.completed => const _CenteredStatus(
+                  message: 'Face enrolment complete.',
+                ),
+                FaceScanStage.error => _ErrorView(
+                  message:
+                      state.feedbackMessage ??
+                      FaceScanMessages.serviceUnavailableMessage,
+                  requiresSignIn: state.requiresSignIn,
+                  onRetry: state.requiresSignIn
+                      ? (widget.onSessionExpired ?? _handleCancel)
+                      : () => _bloc.add(const FaceScanRestartRequested()),
+                ),
+                FaceScanStage.capturing ||
+                FaceScanStage.uploading ||
+                FaceScanStage.readyToComplete => _CaptureView(
+                  showStepper: !isReenrol,
+                  state: state,
+                  camera: _camera,
+                  cameraInitialized: _cameraInitialized,
+                  initializingCamera: _initializingCamera,
+                  cameraError: _cameraError,
+                  onCapture: _capturePose,
+                  onOpenSettings: _camera.openSettings,
+                  onComplete: () => _bloc.add(const FaceScanCompleted()),
+                  onRetryCamera: _ensureCameraReady,
+                  onCancel: _handleCancel,
+                ),
+              },
+            );
+          },
         ),
       ),
     );
@@ -216,14 +205,14 @@ class _FaceScanScreenState extends State<FaceScanScreen> {
 
 class _ConsentView extends StatelessWidget {
   const _ConsentView({
-    required this.tokens,
+    required this.showStepper,
     required this.accepted,
     required this.feedbackMessage,
     required this.onToggle,
     required this.onStart,
   });
 
-  final AppTokens tokens;
+  final bool showStepper;
   final bool accepted;
   final String? feedbackMessage;
   final ValueChanged<bool> onToggle;
@@ -231,64 +220,132 @@ class _ConsentView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.all(tokens.spaceXl),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (showStepper) ...[
+          const SfgOnboardingStepper(currentStep: 2),
+          const SizedBox(height: 20),
+        ],
+        const _ConsentRow(
+          svgIcon: 'camera',
+          text: 'Camera frames are sent to the SFG face service to identify you at participating kiosks.',
+        ),
+        const SizedBox(height: 12),
+        const _ConsentRow(
+          svgIcon: 'shield-check',
+          text: 'We use an encrypted numeric face template, never a permanent camera picture.',
+        ),
+        const SizedBox(height: 12),
+        const _ConsentRow(
+          svgIcon: 'face-refresh',
+          text: 'Re-enrolment replaces the active template; earlier versions may remain stored.',
+        ),
+        const SizedBox(height: 16),
         Container(
-          padding: EdgeInsets.all(tokens.spaceXl),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.orange50,
-            borderRadius: BorderRadius.circular(tokens.radiusLg),
-            border: Border.all(color: AppColors.orange100),
+            color: AppColors.tintSoft,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.peach),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.verified_user_outlined,
-                color: AppColors.orange800,
-                size: 32,
-              ),
-              SizedBox(height: tokens.spaceMd),
-              Text(
-                'Before we open your camera',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              SizedBox(height: tokens.spaceSm),
-              const Text(
-                FaceScanMessages.consentText,
-                key: Key('face_scan_consent_text'),
-                style: TextStyle(
-                  color: AppColors.ink,
-                  height: 1.5,
-                  fontSize: 15,
-                ),
-              ),
-            ],
+          child: const Text(
+            FaceScanMessages.consentText,
+            key: Key('face_scan_consent_text'),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              color: AppColors.ink,
+              fontSize: 13,
+              height: 19 / 13,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
-        SizedBox(height: tokens.spaceLg),
-        Card(
-          child: CheckboxListTile(
-            key: const Key('face_scan_consent_checkbox'),
-            value: accepted,
-            onChanged: (value) => onToggle(value ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
-            title: const Text(
-              'I understand and agree to create an encrypted face template.',
-              style: TextStyle(fontWeight: FontWeight.w600),
+        const SizedBox(height: 16),
+        InkWell(
+          key: const Key('face_scan_consent_checkbox'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => onToggle(!accepted),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Checkbox(
+                    value: accepted,
+                    onChanged: (value) => onToggle(value ?? false),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'I agree to face enrolment for SFG.',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 15,
+                      height: 22 / 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
         if (feedbackMessage != null) ...[
-          SizedBox(height: tokens.spaceMd),
-          _GuidanceBanner(message: feedbackMessage!, tokens: tokens),
+          const SizedBox(height: 14),
+          SfgStatusBanner(
+            key: const Key('face_scan_feedback_banner'),
+            tone: SfgStatusTone.error,
+            message: feedbackMessage!,
+          ),
         ],
-        SizedBox(height: tokens.spaceXl),
+        const SizedBox(height: 20),
         FilledButton(
           key: const Key('face_scan_consent_continue'),
           onPressed: accepted ? onStart : null,
-          child: const Text('Agree and open camera'),
+          child: const Text('Agree and continue'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConsentRow extends StatelessWidget {
+  const _ConsentRow({required this.svgIcon, required this.text});
+
+  final String svgIcon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.tint,
+          ),
+          alignment: Alignment.center,
+          child: SfgIcon(svgIcon, size: 20, color: AppColors.lintel),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 15,
+              height: 22 / 15,
+              color: AppColors.ink,
+            ),
+          ),
         ),
       ],
     );
@@ -297,7 +354,7 @@ class _ConsentView extends StatelessWidget {
 
 class _CaptureView extends StatelessWidget {
   const _CaptureView({
-    required this.tokens,
+    required this.showStepper,
     required this.state,
     required this.camera,
     required this.cameraInitialized,
@@ -307,9 +364,10 @@ class _CaptureView extends StatelessWidget {
     required this.onOpenSettings,
     required this.onComplete,
     required this.onRetryCamera,
+    required this.onCancel,
   });
 
-  final AppTokens tokens;
+  final bool showStepper;
   final FaceScanState state;
   final CameraCaptureController camera;
   final bool cameraInitialized;
@@ -319,118 +377,179 @@ class _CaptureView extends StatelessWidget {
   final Future<void> Function() onOpenSettings;
   final VoidCallback onComplete;
   final VoidCallback onRetryCamera;
+  final VoidCallback onCancel;
+
+  String _poseInstruction(FacePose pose) {
+    return switch (pose) {
+      FacePose.front => 'Look straight at the camera',
+      FacePose.right => 'Turn your head slightly right',
+      FacePose.left => 'Turn your head slightly left',
+    };
+  }
+
+  String _poseArtName(FacePose pose) {
+    return switch (pose) {
+      FacePose.front => 'pose-front',
+      FacePose.right => 'pose-right',
+      FacePose.left => 'pose-left',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final pose = state.currentPose;
     final isUploading = state.stage == FaceScanStage.uploading;
     final isReadyToComplete = state.stage == FaceScanStage.readyToComplete;
+    final hasError = state.feedbackMessage != null;
 
-    return ListView(
-      padding: EdgeInsets.all(tokens.spaceLg),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: tokens.spaceSm,
-          runSpacing: tokens.spaceSm,
-          children: [
-            for (final item in FacePose.requiredOrder)
-              _PoseStatusChip(
-                pose: item,
-                accepted: state.acceptedPoses.contains(item.id),
-                active: !isReadyToComplete && item == pose,
-              ),
-          ],
-        ),
-        SizedBox(height: tokens.spaceMd),
-        Text(
-          isReadyToComplete ? 'All 3 positions accepted' : pose.label,
-          key: const Key('face_scan_pose_title'),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        SizedBox(height: tokens.spaceXs),
-        Text(
-          isReadyToComplete
-              ? 'Finish below to seal and save your encrypted template.'
-              : pose.instruction,
-          key: const Key('face_scan_pose_instruction'),
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        SizedBox(height: tokens.spaceLg),
+        if (showStepper) ...[
+          const SfgOnboardingStepper(currentStep: 3),
+          const SizedBox(height: 16),
+        ],
+        // Camera frame: dark #171717, radius 22, camera-guide.svg overlay,
+        // red 4 dp outline on error (screen 17).
         Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tokens.maxFacePreviewWidth),
-            child: AspectRatio(
-              aspectRatio: 3 / 4,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(tokens.radiusLg),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (initializingCamera)
-                      const ColoredBox(
-                        color: AppColors.ink,
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.white,
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Container(
+              height: 210,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.ink,
+                borderRadius: BorderRadius.circular(22),
+                border: hasError
+                    ? Border.all(color: AppColors.red, width: 4)
+                    : null,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (initializingCamera)
+                    const Center(
+                      child: CircularProgressIndicator(color: AppColors.paper),
+                    )
+                  else if (cameraInitialized)
+                    camera.buildPreview()
+                  else
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const SfgIcon(
+                            'camera',
+                            size: 32,
+                            color: AppColors.paper,
                           ),
-                        ),
-                      )
-                    else if (cameraInitialized)
-                      camera.buildPreview()
-                    else
-                      ColoredBox(
-                        color: AppColors.ink,
-                        child: Padding(
-                          padding: EdgeInsets.all(tokens.spaceLg),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          const SizedBox(height: 8),
+                          Text(
+                            cameraError ??
+                                FaceScanMessages.byCode['CAMERA_ERROR']!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              color: AppColors.paper,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
                             children: [
-                              const Icon(
-                                Icons.no_photography_outlined,
-                                color: AppColors.white,
-                                size: 40,
-                              ),
-                              SizedBox(height: tokens.spaceMd),
-                              Text(
-                                cameraError ??
-                                    FaceScanMessages.byCode['CAMERA_ERROR']!,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: AppColors.white),
-                              ),
-                              SizedBox(height: tokens.spaceMd),
-                              Wrap(
-                                spacing: tokens.spaceSm,
-                                runSpacing: tokens.spaceSm,
-                                children: [
-                                  OutlinedButton(
-                                    onPressed: onRetryCamera,
-                                    child: const Text('Retry'),
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(96, 48),
+                                  foregroundColor: AppColors.paper,
+                                  side: const BorderSide(
+                                    color: AppColors.paper,
                                   ),
-                                  if (camera.status ==
-                                      CameraInitStatus.permissionDenied)
-                                    FilledButton(
-                                      onPressed: () {
-                                        unawaited(onOpenSettings());
-                                      },
-                                      child: const Text('Open settings'),
-                                    ),
-                                ],
+                                ),
+                                onPressed: onRetryCamera,
+                                child: const Text('Retry'),
                               ),
+                              if (camera.status ==
+                                  CameraInitStatus.permissionDenied)
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(120, 48),
+                                  ),
+                                  onPressed: () {
+                                    unawaited(onOpenSettings());
+                                  },
+                                  child: const Text('Settings'),
+                                ),
                             ],
                           ),
-                        ),
+                        ],
                       ),
-                    const IgnorePointer(
-                      child: CustomPaint(painter: _FaceGuideOverlayPainter()),
                     ),
-                  ],
-                ),
+                  const ExcludeSemantics(
+                    child: IgnorePointer(
+                      child: Center(child: SfgArt('camera-guide', height: 186)),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        // Three calm pose cards: Front, Right, Left.
+        Row(
+          children: [
+            for (var i = 0; i < FacePose.requiredOrder.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: _PoseCard(
+                  pose: FacePose.requiredOrder[i],
+                  artName: _poseArtName(FacePose.requiredOrder[i]),
+                  accepted: state.acceptedPoses.contains(
+                    FacePose.requiredOrder[i].id,
+                  ),
+                  active:
+                      !isReadyToComplete && FacePose.requiredOrder[i] == pose,
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          isReadyToComplete
+              ? 'All 3 positions accepted'
+              : _poseInstruction(pose),
+          key: const Key('face_scan_pose_title'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 20,
+            height: 26 / 20,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          isReadyToComplete
+              ? 'Finish below to seal and save your encrypted template.'
+              : 'Hold still in good light.',
+          key: const Key('face_scan_pose_instruction'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            height: 20 / 14,
+            color: AppColors.slate,
+          ),
+        ),
         if (isUploading) ...[
-          SizedBox(height: tokens.spaceMd),
+          const SizedBox(height: 14),
           const SfgStatusBanner(
             tone: SfgStatusTone.warning,
             message: 'Checking face and liveness...',
@@ -438,100 +557,123 @@ class _CaptureView extends StatelessWidget {
             showProgress: true,
           ),
         ],
-        if (state.feedbackMessage != null) ...[
-          SizedBox(height: tokens.spaceMd),
-          _GuidanceBanner(message: state.feedbackMessage!, tokens: tokens),
+        if (hasError) ...[
+          const SizedBox(height: 14),
+          SfgStatusBanner(
+            key: const Key('face_scan_feedback_banner'),
+            tone: SfgStatusTone.error,
+            message: state.feedbackMessage!,
+          ),
         ],
-        SizedBox(height: tokens.spaceLg),
+        const SizedBox(height: 20),
         if (isReadyToComplete)
-          FilledButton.icon(
+          FilledButton(
             key: const Key('face_scan_complete_button'),
             onPressed: onComplete,
-            icon: const Icon(Icons.check_circle_outline),
-            label: const Text('Finish face enrolment'),
+            child: const Text('Finish face enrolment'),
           )
         else
-          FilledButton.icon(
+          FilledButton(
             key: const Key('face_scan_capture_button'),
             onPressed: isUploading || !cameraInitialized ? null : onCapture,
-            icon: const Icon(Icons.camera_alt_outlined),
-            label: Text('Capture ${pose.shortLabel.toLowerCase()}'),
+            child: Text(
+              hasError
+                  ? 'Capture again'
+                  : 'Capture ${pose.shortLabel.toLowerCase()}',
+            ),
           ),
+        const SizedBox(height: 4),
+        TextButton(onPressed: onCancel, child: const Text('Cancel scan')),
       ],
     );
   }
 }
 
-class _PoseStatusChip extends StatelessWidget {
-  const _PoseStatusChip({
+class _PoseCard extends StatelessWidget {
+  const _PoseCard({
     required this.pose,
+    required this.artName,
     required this.accepted,
     required this.active,
   });
 
   final FacePose pose;
+  final String artName;
   final bool accepted;
   final bool active;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
     final bg = accepted
-        ? tokens.successContainer
+        ? AppColors.greenSoft
         : active
-        ? tokens.warningContainer
-        : tokens.disabledContainer;
-    final fg = accepted
-        ? tokens.success
+        ? AppColors.tintSoft
+        : AppColors.paper;
+    final borderColor = accepted
+        ? AppColors.green
         : active
-        ? tokens.warning
-        : tokens.disabled;
+        ? AppColors.door
+        : AppColors.grey300;
+    final borderWidth = active ? 3.0 : 1.5;
+    final labelColor = accepted
+        ? AppColors.green
+        : active
+        ? AppColors.lintel
+        : AppColors.slate;
 
-    return Chip(
-      backgroundColor: bg,
-      side: BorderSide(color: fg.withValues(alpha: active ? 0.6 : 0.2)),
-      avatar: Icon(
-        accepted
-            ? Icons.check_circle
-            : active
-            ? Icons.radio_button_checked
-            : Icons.circle_outlined,
-        size: 16,
-        color: fg,
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor, width: borderWidth),
       ),
-      label: Text(
-        pose.shortLabel,
-        style: TextStyle(color: fg, fontWeight: FontWeight.w700),
+      child: Column(
+        children: [
+          Stack(
+            alignment: Alignment.topRight,
+            children: [
+              SfgArt(artName, height: 52),
+              if (accepted)
+                Container(
+                  width: 18,
+                  height: 18,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.green,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.check,
+                    size: 12,
+                    color: AppColors.paper,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            pose.shortLabel,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: labelColor,
+            ),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _GuidanceBanner extends StatelessWidget {
-  const _GuidanceBanner({required this.message, required this.tokens});
-
-  final String message;
-  final AppTokens tokens;
-
-  @override
-  Widget build(BuildContext context) {
-    return SfgStatusBanner(
-      key: const Key('face_scan_feedback_banner'),
-      tone: SfgStatusTone.error,
-      message: message,
     );
   }
 }
 
 class _ErrorView extends StatelessWidget {
   const _ErrorView({
-    required this.tokens,
     required this.message,
     required this.requiresSignIn,
     required this.onRetry,
   });
 
-  final AppTokens tokens;
   final String message;
   final bool requiresSignIn;
   final VoidCallback onRetry;
@@ -539,19 +681,24 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.all(tokens.spaceLg),
+      padding: const EdgeInsets.symmetric(vertical: 32),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.error_outline, color: tokens.error, size: 48),
-          SizedBox(height: tokens.spaceMd),
+          const Center(child: SfgIcon('alert', size: 48, color: AppColors.red)),
+          const SizedBox(height: 16),
           Text(
             message,
             key: const Key('face_scan_error_message'),
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
-          SizedBox(height: tokens.spaceLg),
+          const SizedBox(height: 24),
           FilledButton(
             key: const Key('face_scan_retry_button'),
             onPressed: onRetry,
@@ -570,56 +717,24 @@ class _CenteredStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(message, textAlign: TextAlign.center),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 64),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(color: AppColors.door),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
       ),
     );
   }
-}
-
-/// Static upright oval guide with a dark outer outline and white inner outline.
-///
-/// No moving animations or status overlays are drawn over the face.
-class _FaceGuideOverlayPainter extends CustomPainter {
-  const _FaceGuideOverlayPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final ovalRect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height * 0.48),
-      width: size.width * 0.64,
-      height: size.height * 0.66,
-    );
-    final scrimPath = Path()
-      ..addRect(Offset.zero & size)
-      ..addOval(ovalRect)
-      ..fillType = PathFillType.evenOdd;
-    canvas.drawPath(scrimPath, Paint()..color = const Color(0x66171717));
-    canvas.drawOval(
-      ovalRect,
-      Paint()
-        ..color = AppColors.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5.5,
-    );
-    canvas.drawOval(
-      ovalRect,
-      Paint()
-        ..color = AppColors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

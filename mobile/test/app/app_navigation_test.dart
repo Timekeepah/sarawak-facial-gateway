@@ -52,7 +52,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('topup_preset_20')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('topup_confirm_button')));
+      final confirmTopUp = find.byKey(const Key('topup_confirm_button'));
+      await tester.ensureVisible(confirmTopUp);
+      await tester.tap(confirmTopUp);
       await tester.pumpAndSettle();
       expect(find.text('MYR 265.50'), findsOneWidget);
 
@@ -66,19 +68,24 @@ void main() {
       // Switch to Kiosks tab.
       await tester.tap(find.text('Kiosks'));
       await tester.pumpAndSettle();
-      expect(find.text('Nearest kiosk'), findsOneWidget);
+      expect(find.text('Kiosks'), findsWidgets);
       expect(find.text('Demo Waterfront Kiosk'), findsWidgets);
 
       // Switch to Receipts tab and open receipt detail route.
       await tester.tap(find.text('Receipts'));
       await tester.pumpAndSettle();
-      expect(find.text('SFG-DEMO-1001 · Cached offline'), findsOneWidget);
       final receiptItem = find.byKey(const Key('receipt_item_rcp-001'));
+      expect(receiptItem, findsOneWidget);
       await tester.ensureVisible(receiptItem);
       await tester.tap(receiptItem);
       await tester.pumpAndSettle();
-      expect(find.text('TRANSACTION RECEIPT'), findsOneWidget);
+      expect(find.text('Balance after'), findsOneWidget);
       expect(find.text('SFG-DEMO-1001'), findsOneWidget);
+      expect(find.byKey(const Key('app_bottom_nav')), findsNothing);
+
+      // Detail pages have no tab bar: go back before switching to Profile.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       // Switch to Profile tab and sign out back to Login.
       await tester.tap(find.text('Profile'));

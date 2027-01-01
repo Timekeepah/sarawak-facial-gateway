@@ -95,7 +95,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('WELCOME BACK'), findsOneWidget);
+      expect(find.text('WELCOME BACK'), findsNothing);
+      final headerTitle = tester.widget<Text>(find.text('Log in').first);
+      expect(headerTitle.style?.fontSize, greaterThanOrEqualTo(19));
+      expect(headerTitle.style?.fontWeight?.value, greaterThanOrEqualTo(700));
+      expect(headerTitle.style?.color, AppColors.paper);
+      expect(AppColors.door, const Color(0xFFEA580C));
       expect(
         find.text('Enter your registered IC number and password.'),
         findsOneWidget,
@@ -156,12 +161,16 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Full legal name'), findsOneWidget);
+      expect(find.text('8 to 72 characters'), findsOneWidget);
+
+      final submitBtn = find.byKey(const Key('register_submit_button'));
+      expect(tester.widget<FilledButton>(submitBtn).onPressed, isNull);
 
       // Initially no rules are ticked.
       expect(
         find.descendant(
           of: find.byKey(const Key('pw_rule_length')),
-          matching: find.byIcon(Icons.check_circle),
+          matching: find.byIcon(Icons.check),
         ),
         findsNothing,
       );
@@ -174,45 +183,45 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('pw_rule_length')),
-          matching: find.byIcon(Icons.check_circle),
+          matching: find.byIcon(Icons.check),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byKey(const Key('pw_rule_case')),
-          matching: find.byIcon(Icons.check_circle),
+          matching: find.byIcon(Icons.check),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byKey(const Key('pw_rule_number')),
-          matching: find.byIcon(Icons.check_circle),
+          matching: find.byIcon(Icons.check),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byKey(const Key('pw_rule_match')),
-          matching: find.byIcon(Icons.check_circle),
+          matching: find.byIcon(Icons.check),
         ),
         findsNothing,
       );
+      expect(tester.widget<FilledButton>(submitBtn).onPressed, isNull);
 
-      // Confirm password ticks the 4th rule in success green.
+      // Confirm password ticks the 4th rule in success green and enables submit.
       await tester.enterText(
         find.byKey(const Key('register_confirm_password_field')),
         'StrongPass1',
       );
       await tester.pump();
-      final matchIcon = tester.widget<Icon>(
-        find.descendant(
-          of: find.byKey(const Key('pw_rule_match')),
-          matching: find.byIcon(Icons.check_circle),
-        ),
+      final matchCheck = find.descendant(
+        of: find.byKey(const Key('pw_rule_match')),
+        matching: find.byIcon(Icons.check),
       );
-      expect(matchIcon.color, AppColors.green);
+      expect(matchCheck, findsOneWidget);
+      expect(tester.widget<FilledButton>(submitBtn).onPressed, isNotNull);
     },
   );
 

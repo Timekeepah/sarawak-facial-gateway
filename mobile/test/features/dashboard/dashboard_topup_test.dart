@@ -39,9 +39,11 @@ void main() {
       await tester.tap(topUpButton);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('topup_preset_10')));
+      await tester.enterText(find.byKey(const Key('topup_custom_field')), '10');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('topup_confirm_button')));
+      final confirmBtn = find.byKey(const Key('topup_confirm_button'));
+      await tester.ensureVisible(confirmBtn);
+      await tester.tap(confirmBtn);
       await tester.pumpAndSettle();
 
       expect(find.text('MYR 255.50'), findsOneWidget);
