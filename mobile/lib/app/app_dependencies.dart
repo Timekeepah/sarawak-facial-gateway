@@ -117,9 +117,15 @@ class AppDependencies {
       currentUserIdProvider: () => client.auth.currentUser?.id,
     );
 
+    final profileRepo = SupabaseProfileRepository(client: client);
+
     return AppDependencies(
       config: config,
-      authRepository: SupabaseAuthRepository(client: client, localDb: db),
+      authRepository: SupabaseAuthRepository(
+        client: client,
+        localDb: db,
+        onSignOutCleanup: profileRepo.clearLocalDataForUser,
+      ),
       faceEnrolmentRepository: LiveFaceEnrolmentRepository(
         supabaseClient: client,
         apiClient: apiClient,
@@ -127,7 +133,7 @@ class AppDependencies {
       dashboardRepository: SupabaseDashboardRepository(client: client),
       kioskRepository: kioskRepo,
       locationService: GeolocatorLocationService(),
-      profileRepository: SupabaseProfileRepository(client: client),
+      profileRepository: profileRepo,
       mediaPickerService: ImagePickerMediaService(),
       receiptRepository: receiptRepo,
       notificationRepository: notificationRepo,

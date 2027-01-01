@@ -23,25 +23,34 @@ class SupabaseDashboardRepository implements DashboardRepository {
       throw const AppFailure('Sign in again to continue.', code: 'unauth');
     }
 
+    final profileFuture = _client
+        .from('profiles')
+        .select('full_name')
+        .eq('id', userId)
+        .single();
+    final walletRow = await _client
+        .from('wallets')
+        .select('id,balance,currency')
+        .eq('user_id', userId)
+        .isFilter('family_member_id', null)
+        .single();
+    final walletId = walletRow['id'] as String?;
+
     final results = await Future.wait<Object?>([
-      _client.from('profiles').select('full_name').eq('id', userId).single(),
-      _client
-          .from('wallets')
-          .select('balance,currency')
-          .eq('user_id', userId)
-          .isFilter('family_member_id', null)
-          .single(),
-      _client
-          .from('transactions')
-          .select('id,type,amount,merchant_name,created_at')
-          .isFilter('family_member_id', null)
-          .order('created_at', ascending: false)
-          .limit(5),
+      profileFuture,
+      walletId == null || walletId.isEmpty
+          ? Future<List<Object?>>.value(const [])
+          : _client
+                .from('transactions')
+                .select('id,type,amount,merchant_name,created_at')
+                .eq('wallet_id', walletId)
+                .isFilter('family_member_id', null)
+                .order('created_at', ascending: false)
+                .limit(5),
     ]);
 
     final profileRow = results[0]! as Map<String, Object?>;
-    final walletRow = results[1]! as Map<String, Object?>;
-    final txRows = (results[2]! as List<Object?>).cast<Map<String, Object?>>();
+    final txRows = (results[1]! as List<Object?>).cast<Map<String, Object?>>();
 
     final fullName = (profileRow['full_name'] as String? ?? 'Citizen').trim();
     final greetingName = fullName.split(' ').first;

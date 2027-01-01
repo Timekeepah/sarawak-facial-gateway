@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:sfg_mobile/features/dashboard/data/dashboard_repository.dart';
 
 sealed class DashboardEvent extends Equatable {
   const DashboardEvent();
@@ -26,4 +27,21 @@ final class DashboardTopUpSimulated extends DashboardEvent {
 
 final class DashboardBalanceVisibilityToggled extends DashboardEvent {
   const DashboardBalanceVisibilityToggled();
+}
+
+final class DashboardCleared extends DashboardEvent {
+  const DashboardCleared();
+}
+
+final class DashboardSnapshotReceived extends DashboardEvent {
+  const DashboardSnapshotReceived(this.snapshot);
+
+  final DashboardSnapshot snapshot;
+
+  @override
+  List<Object?> get props => [snapshot];
+}
+
+final class DashboardStreamErrored extends DashboardEvent {
+  const DashboardStreamErrored();
 }

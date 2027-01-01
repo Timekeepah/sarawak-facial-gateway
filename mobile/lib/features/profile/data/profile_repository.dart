@@ -75,4 +75,6 @@ abstract interface class ProfileRepository {
     required String newPin,
     required String newPinConfirm,
   });
+
+  Future<void> clearLocalDataForUser(String userId);
 }

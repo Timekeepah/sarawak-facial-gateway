@@ -194,6 +194,20 @@ class SfgLocalDb {
     );
   }
 
+  /// Removes all locally cached personal rows for [userId] on sign-out.
+  Future<void> deleteAllDataForUser(String userId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        'cached_profiles',
+        where: 'user_id = ?',
+        whereArgs: [userId],
+      );
+      await txn.delete('receipts', where: 'user_id = ?', whereArgs: [userId]);
+      await txn.delete('alerts', where: 'user_id = ?', whereArgs: [userId]);
+    });
+  }
+
   Future<void> upsertAlertForUser(
     String userId,
     Map<String, Object?> row,

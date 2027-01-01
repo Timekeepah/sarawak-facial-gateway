@@ -8,10 +8,15 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
 /// Live Supabase implementation of [AuthRepository] matching `CONTRACT.md` section 5.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository({required this._client, this._localDb});
+  SupabaseAuthRepository({
+    required this._client,
+    this._localDb,
+    this.onSignOutCleanup,
+  });
 
   final SupabaseClient _client;
   final SfgLocalDb? _localDb;
+  final Future<void> Function(String userId)? onSignOutCleanup;
   final StreamController<AuthUser?> _sessionController =
       StreamController<AuthUser?>.broadcast();
   AuthUser? _cachedUser;
@@ -269,7 +274,12 @@ class SupabaseAuthRepository implements AuthRepository {
     final previousUserId = _cachedUser?.id ?? _client.auth.currentUser?.id;
     if (previousUserId != null && previousUserId.isNotEmpty) {
       try {
-        await _localDb?.deleteCachedProfile(previousUserId);
+        await _localDb?.deleteAllDataForUser(previousUserId);
+      } catch (_) {
+        // Best-effort cleanup only.
+      }
+      try {
+        await onSignOutCleanup?.call(previousUserId);
       } catch (_) {
         // Best-effort cleanup only.
       }

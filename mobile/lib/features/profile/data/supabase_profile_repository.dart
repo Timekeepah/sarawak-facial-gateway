@@ -198,4 +198,16 @@ class SupabaseProfileRepository implements ProfileRepository {
     }
     return null;
   }
+
+  @override
+  Future<void> clearLocalDataForUser(String userId) async {
+    try {
+      final file = await _localAvatarFile(userId);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (_) {
+      // Best-effort cleanup only.
+    }
+  }
 }

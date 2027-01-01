@@ -73,7 +73,7 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
       ..add(const AuthSessionRequested());
     _dashboardBloc = DashboardBloc(
       dashboardRepository: deps.dashboardRepository,
-    )..add(const DashboardSubscriptionRequested());
+    );
     _kioskCubit = KioskCubit(
       kioskRepository: deps.kioskRepository,
       locationService: deps.locationService,
@@ -124,28 +124,36 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
         user != null &&
         user.accountState == AccountState.active) {
       if (_activeContentUserId != user.id) {
-        final switchingUsers =
-            _activeContentUserId != null && _activeContentUserId != user.id;
         _activeContentUserId = user.id;
+        _dashboardBloc.add(const DashboardCleared());
         _receiptsCubit.clear();
         _notificationsCubit.clear();
         _profileCubit.clear();
+        _dashboardBloc.add(const DashboardSubscriptionRequested());
         unawaited(_receiptsCubit.loadReceipts(userId: user.id));
         unawaited(_notificationsCubit.loadNotifications(userId: user.id));
         unawaited(_profileCubit.loadProfile(userId: user.id));
-        if (switchingUsers) {
-          _dashboardBloc.add(const DashboardRefreshRequested());
-        }
       }
       _startPollerIfEnabled(user.id);
     } else {
       _stopPoller();
+      final previousUserId = _activeContentUserId;
       if (!authState.isAuthenticated ||
           user?.accountState == AccountState.suspended) {
         _activeContentUserId = null;
+        _dashboardBloc.add(const DashboardCleared());
         _receiptsCubit.clear();
         _notificationsCubit.clear();
         _profileCubit.clear();
+        if (!authState.isAuthenticated &&
+            previousUserId != null &&
+            previousUserId.isNotEmpty) {
+          unawaited(
+            widget.dependencies.profileRepository.clearLocalDataForUser(
+              previousUserId,
+            ),
+          );
+        }
       }
     }
   }

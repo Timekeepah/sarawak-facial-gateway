@@ -75,31 +75,10 @@ class ProfileScreen extends StatelessWidget {
     BuildContext context,
     String initialName,
   ) async {
-    final controller = TextEditingController(text: initialName);
     final updated = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit name'),
-        content: TextField(
-          key: const Key('edit_name_field'),
-          controller: controller,
-          decoration: const InputDecoration(labelText: 'Full name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('edit_name_save_button'),
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _EditNameDialog(initialName: initialName),
     );
-    controller.dispose();
     if (updated != null && updated.isNotEmpty && context.mounted) {
       await context.read<ProfileCubit>().updateDisplayName(updated);
     }
@@ -309,5 +288,53 @@ class ProfileScreen extends StatelessWidget {
         .map((part) => part[0].toUpperCase())
         .join();
     return parts.isEmpty ? 'SF' : parts;
+  }
+}
+
+class _EditNameDialog extends StatefulWidget {
+  const _EditNameDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_EditNameDialog> createState() => _EditNameDialogState();
+}
+
+class _EditNameDialogState extends State<_EditNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit name'),
+      content: TextField(
+        key: const Key('edit_name_field'),
+        controller: _controller,
+        decoration: const InputDecoration(labelText: 'Full name'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('edit_name_save_button'),
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
+    );
   }
 }

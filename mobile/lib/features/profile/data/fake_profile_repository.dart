@@ -78,4 +78,7 @@ class FakeProfileRepository implements ProfileRepository {
       newPinConfirm: newPinConfirm,
     );
   }
+
+  @override
+  Future<void> clearLocalDataForUser(String userId) async {}
 }
