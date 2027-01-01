@@ -253,6 +253,19 @@ test("A2 dashboard, A3 confirmed suspension and reactivation, A6 audit trail", a
   await expect(page.locator("tbody tr").filter({ hasText: "USR-1248" })).toHaveCount(2);
 });
 
+test("A3 explains a refused reactivation when the account changed during confirmation", async ({ page }) => {
+  await page.goto("/#/users");
+  await signIn(page).click();
+  await button(page, "Suspend USR-1248").click();
+  await button(page, "Suspend").click();
+  await button(page, "Reactivate USR-1248").click();
+  // Simulate another operator restoring the account before this confirmation.
+  await page.evaluate(() => sessionStorage.removeItem("sfg-admin.demo.changes.v2"));
+  await button(page, "Reactivate").click();
+  await expect(page.getByRole("alert")).toContainText("This account can’t be reactivated.");
+  await expect(page.getByRole("dialog")).not.toContainText("profile_not_reactivatable");
+});
+
 test("A5 CSV matches filters on all pages, including both boundary dates", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/#/payments");

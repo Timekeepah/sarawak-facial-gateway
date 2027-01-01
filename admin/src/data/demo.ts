@@ -1,7 +1,7 @@
 import { validate } from "../validate";
 import { dateKey } from "../format";
 import { dailyPurchases, matches } from "./ledger";
-import { AdminError, denied } from "./errors";
+import { AdminError, denied, requestError } from "./errors";
 import type { AdminData, Audit, Kiosk, Payment, User } from "./types";
 
 const sites: [string, string, string, number, number][] = [
@@ -190,10 +190,10 @@ export function createDemo(storage: () => Storage) {
     },
     async setUserStatus(id, status) {
       const user = profiles().find((u) => u.id === id);
-      if (!user) throw new AdminError("profile_not_found");
-      if (status === "Suspended" && user.status !== "Active") throw new AdminError("profile_not_active");
+      if (!user) throw requestError("profile_not_found");
+      if (status === "Suspended" && user.status !== "Active") throw requestError("profile_not_active");
       if (status === "Active" && (user.status !== "Suspended" || !user.enrolled))
-        throw new AdminError("profile_not_reactivatable");
+        throw requestError("profile_not_reactivatable");
       const data = changes();
       data.states[id] = status;
       record(data, "ADMIN_PROFILE_STATE_CHANGED", id, null);

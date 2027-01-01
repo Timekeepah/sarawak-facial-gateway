@@ -182,7 +182,19 @@ describe("Supabase adapter with SDK responses only", () => {
     await api.setUserStatus("sample", "Suspended");
     expect(rpc).toHaveBeenCalledWith("sfg_admin_set_profile_state", { p_id: "sample", p_state: "suspended" });
     rpc.mockResolvedValueOnce({ data: null, error: { message: "profile_not_reactivatable" } });
-    await expect(api.setUserStatus("sample", "Active")).rejects.toThrow("profile_not_reactivatable");
+    await expect(api.setUserStatus("sample", "Active")).rejects.toThrow("This account can’t be reactivated.");
+  });
+  it("explains refused changes without exposing server messages", async () => {
+    const { api, login, rpc } = mock();
+    await login();
+    for (const [message, expected] of [
+      ["coordinates_required_for_active", "Add latitude and longitude"],
+      ["profile_not_active", "Only active accounts"],
+      ["unexpected database detail", "Request failed. Please try again."],
+    ]) {
+      rpc.mockResolvedValueOnce({ data: null, error: { message } });
+      await expect(api.setUserStatus("sample", "Suspended")).rejects.toThrow(expected);
+    }
   });
   it("A4 never switches off on edit and preserves coordinates when toggling", async () => {
     const { api, login, rpc } = mock();

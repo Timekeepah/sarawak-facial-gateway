@@ -143,7 +143,7 @@ describe("A1–A6 staff scenarios with demo records", () => {
     });
     await api.setUserStatus(active.id, "Active");
     expect(api.checkKioskPayment(active.id)).toBe("eligible");
-    await expect(api.setUserStatus(pending.id, "Active")).rejects.toThrow("profile_not_reactivatable");
+    await expect(api.setUserStatus(pending.id, "Active")).rejects.toThrow("This account can’t be reactivated.");
     expect(await api.avatar(pending.id)).toBeUndefined();
   });
   it("A4 updates coordinates in the refreshed demo locator, even before activation", async () => {

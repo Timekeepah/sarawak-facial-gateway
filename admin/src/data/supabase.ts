@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dateKey } from "../format";
 import { validate } from "../validate";
-import { AdminError, denied, expired, offline } from "./errors";
+import { AdminError, denied, expired, offline, requestError } from "./errors";
 import { dailyPurchases, interval } from "./ledger";
 import type { AdminData, Audit, Filters, Kiosk, Payment, TransactionType, User } from "./types";
 
@@ -55,18 +55,6 @@ const sen = (amount: number | string) => Math.round(Number(amount) * 100);
 const status = { pending: "Pending", failed: "Failed", completed: "Completed" } as const;
 // Redact unexpected identity numbers in free text, including formatted variants.
 const display = (text: string) => text.replace(/\d{6}[- ]?\d{2}[- ]?\d{4}/g, "••••");
-const knownErrors = new Set([
-  "invalid_state",
-  "profile_not_found",
-  "profile_not_active",
-  "profile_not_reactivatable",
-  "invalid_kiosk_id",
-  "invalid_kiosk_text",
-  "coordinates_incomplete",
-  "coordinates_out_of_range",
-  "coordinates_required_for_active",
-  "Invalid login credentials",
-]);
 
 // A client belongs to one sign-in attempt. No unverified client can serve a page.
 export function createSupabase(
@@ -106,9 +94,7 @@ export function createSupabase(
     }
     if (status === 0 || /fetch|network|connection|timeout/i.test(error.message))
       throw new AdminError(offline);
-    throw new AdminError(
-      knownErrors.has(error.message) ? error.message : "Request failed. Please try again.",
-    );
+    throw requestError(error.message);
   }
   function rpc<T>(name: string, args: Args = {}) {
     const client = current();
