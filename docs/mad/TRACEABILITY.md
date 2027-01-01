@@ -32,7 +32,7 @@ Sources: `MAD Group Assignment 2026.pdf` (sections 3, 4, 5) and the lecturer's c
 | Offline receipts | F5 | Flight-mode test above |
 | Pop-up notifications | F7 | Notification test above |
 | Face scan must work | F2 and contract section 6; tests T1 to T9 in `FACE_TEST_SHEET.md` | Live three-pose registration, then a kiosk identification and PIN payment. **Not yet tested**; the sheet must be filled in first |
-| Payment may stay a prototype | Kiosk payment uses the existing kiosk page and a demo wallet | Say so on screen: "prototype wallet, no real money" |
+| Payment may stay a prototype | Use the platform kiosk on 5501 and a demo wallet. The presentation on 5173 does not debit it | Say so on screen: "prototype wallet, no real money" |
 | Media (video) | F8 help video (optional, built last) | Play it from Help |
 | Image uploaded and retrieved; profile image storage; profile editable | F6, migration `mad_002` | As 3d above |
 | Show how data is stored | "Where my data lives" screen in Profile, and Storage plus tables shown in the Supabase dashboard | Open the screen, then the dashboard |
@@ -54,3 +54,6 @@ Sources: `MAD Group Assignment 2026.pdf` (sections 3, 4, 5) and the lecturer's c
 | F6, A1–A6 | Local owner rules, non-admin refusals and admin reads passed. | Real Storage upload, overwrite and signed URLs. Manually verify admin screens and CSV totals. |
 
 The baseline trusts pose labels. Only if Alep approves the face fix, test pose refusal, same-person enrolment and the kiosk turn request in section 6. The family's label-only shortcut remains an open risk outside mobile scope.
+
+
+**Payment integration check.** Both kiosk scripts expect `capture_status` immediately after identification. The separate face branch can return only `required_pose`. Before combining them for a demo, handle that reply first, prompt for the requested turn and send a second frame with the same session and nonce. Confirm identity only after the match response. Verify one debit and one receipt on the device.
