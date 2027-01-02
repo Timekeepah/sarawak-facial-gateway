@@ -172,6 +172,11 @@ function startScan(current) {
   };
   document.getElementById("cancel").addEventListener("click", cancel);
   window.addEventListener("pagehide", stopCamera, { once: true });
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    clearPayment();
+    location.replace("amount.html");
+  });
 }
 
 if (page === "confirm" && requireSetup()) {

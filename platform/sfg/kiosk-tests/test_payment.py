@@ -104,6 +104,18 @@ class PaymentTests(unittest.TestCase):
         self.page.wait_for_url("**/receipt.html")
         self.assertEqual(self.calls, ["session"] + ["identify"] * count + ["identity/confirm", "confirm"])
 
+    def test_restored_scan_returns_to_amount(self):
+        # Simulate a back/forward cache round trip even when Chromium disables it.
+        self.page.evaluate("""() => {
+            dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true}));
+            dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+        }""")
+        self.page.wait_for_url("**/amount.html")
+        self.assertFalse(self.page.evaluate("sessionStorage.getItem('sfg_payment_session')"))
+        self.private_scan()
+        self.start()
+        self.assertEqual(self.calls.count("session"), 2)
+
     def test_turn(self):
         self.capture({"required_pose": "right"})
         expect(self.page.locator("main")).to_contain_text("to the right", timeout=1200)
