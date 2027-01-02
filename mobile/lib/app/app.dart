@@ -132,6 +132,7 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
         _notificationsCubit.clear();
         _profileCubit.clear();
         _dashboardBloc.add(const DashboardSubscriptionRequested());
+        unawaited(_kioskCubit.loadKiosks());
         unawaited(_receiptsCubit.loadReceipts(userId: user.id));
         unawaited(_notificationsCubit.loadNotifications(userId: user.id));
         unawaited(_profileCubit.loadProfile(userId: user.id));

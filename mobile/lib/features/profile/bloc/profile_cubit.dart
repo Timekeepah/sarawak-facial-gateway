@@ -90,21 +90,23 @@ class ProfileCubit extends Cubit<ProfileState> {
     AvatarMediaSource source, {
     String? userId,
   }) async {
+    final gen = _generation;
+    final ownerUserId = userId ?? state.profile?.userId;
     try {
       final bytes = await _mediaPickerService.pickImageBytes(source);
-      if (bytes == null) {
+      if (bytes == null || isClosed || gen != _generation) {
         return;
       }
       final updated = await _profileRepository.uploadAvatarBytes(
         rawBytes: bytes,
-        userId: userId,
+        userId: ownerUserId,
       );
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(ProfileState(profile: updated, message: 'Profile picture saved.'));
     } on AppFailure catch (failure) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -115,7 +117,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         ),
       );
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(

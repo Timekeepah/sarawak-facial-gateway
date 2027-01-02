@@ -15,6 +15,13 @@ class KioskLocation extends Equatable {
   });
 
   factory KioskLocation.fromDbRow(Map<String, Object?> row) {
+    final rawActive = row['is_active'];
+    final isActive = switch (rawActive) {
+      bool value => value,
+      num value => value != 0,
+      String value => value.toLowerCase() == 'true' || value == '1',
+      _ => false,
+    };
     return KioskLocation(
       id: row['id'] as String? ?? '',
       name: row['kiosk_name'] as String? ?? '',
@@ -22,8 +29,7 @@ class KioskLocation extends Equatable {
       area: row['merchant_location'] as String? ?? '',
       latitude: (row['latitude'] as num?)?.toDouble() ?? 0,
       longitude: (row['longitude'] as num?)?.toDouble() ?? 0,
-      isActive:
-          (row['is_active'] as num?)?.toInt() == 1 || row['is_active'] == true,
+      isActive: isActive,
     );
   }
 
