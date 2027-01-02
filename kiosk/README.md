@@ -87,3 +87,25 @@ frontends/landing on personal Vercel and proxies `/api/*` to an external trusted
 Python host using the same Supabase project `<project-ref>`.
 
 See `deployment/README.md` for the evidence gate and remaining blockers.
+
+## Windows presentation setup
+
+Run these commands from the repository root in PowerShell with 64-bit Python
+and Node 22+. The launcher uses separate environments for the presentation
+kiosk and the platform API. Their dependency versions differ.
+
+```powershell
+py -3.10 -m venv kiosk/service/.venv
+& kiosk/service/.venv/Scripts/python.exe -m pip install -r kiosk/service/requirements.lock.txt -r biometric-core/requirements-biometric-core.lock.txt
+py -3.13 -m venv platform/sfg/.venv-main
+& platform/sfg/.venv-main/Scripts/python.exe -m pip install -r platform/sfg/api/requirements.txt -r platform/sfg/api/requirements-biometric.txt
+npm ci --prefix kiosk/web
+npm ci --prefix platform/sfg/web
+```
+
+Follow the local verification steps above for the models and local settings.
+The launcher reads the kiosk settings from the root `.env.local` and requires
+`BIOMETRIC_TEMPLATE_ENCRYPTION_KEY`. For hosted demo or production mode set
+`SUPABASE_PROJECT_REF=<project-ref>` there too. The platform uses its own
+[setup](../platform/sfg/README.md) and `platform/sfg/web/.env.local`.
+Keep both files private. Start with `.\run-demo.cmd`.

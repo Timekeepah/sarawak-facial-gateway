@@ -1,46 +1,66 @@
-# Sarawak Facial Gateway · MAD
+# Sarawak Facial Gateway (SFG)
 
-SFG is a student demo of face enrolment and PIN-authorised payments with a simulated wallet. It grew from the team's August SFG prototype. The [app contract](docs/mad/CONTRACT.md) and [demo checklist](docs/mad/TRACEABILITY.md) describe the assignment.
+**CSS3344 · Group 15**
 
-## Where to start
+SFG is a student payment demo that uses simulated money. Customers enrol their face, set a PIN and pay at a kiosk. The Android wallet shows the balance, nearby kiosks, payment alerts and saved receipts. Staff manage accounts and kiosks in a browser.
 
-| Folder | Purpose |
-| --- | --- |
-| `platform/sfg/api` and `platform/sfg/biometric` | FastAPI, face matching and the model package it loads |
-| `platform/sfg/web` and `platform/sfg/kiosk` | August citizen website and the merchant kiosk for the wallet demo |
-| `platform/sfg/supabase` | Registration function and the single ordered migration directory |
-| `kiosk/`, `biometric-core/`, `SFG_Registration_Core_v1/` | Separate presentation launcher, kiosk service and its two Python dependencies |
-| `docs/mad/` | Project plan, demo checks and scratch database tests |
+The face service, kiosk page and first database tables reuse the team's August 2026 prototype.
 
-The Flutter app and staff dashboard are on `mad/mobile` and `mad/admin`. This base doesn't include those directories yet.
+## Try the four parts
 
-## Run locally
+Start each section at the repository root. The samples run independently. Leave Supabase and face service settings unset and use invented details only.
 
-- **Wallet demo** — Follow [platform setup](platform/sfg/README.md) with Node 22+ and Python 3.13+. Configure an authorised test environment first. From `platform/sfg/`, run `python3 scripts/run_platform.py` or `run-sfg.cmd` on Windows. The website uses port 5500, the payment kiosk 5501 and the API 8000. Use the kiosk on **5501** to demonstrate a wallet debit and receipt.
-- **Presentation** — On a prepared Windows machine, `run-demo.cmd` starts the website and platform API plus the root kiosk on 5173 and its service on 8100. The default page creates a local demonstration receipt. It does not debit the wallet. Run one launcher at a time.
-- **Client branches** — With the relevant tree present, use `cd admin && npm ci && npm run dev` for the synthetic dashboard or `cd mobile && flutter pub get && flutter run` for the Flutter preview without hosted settings.
-- **Database checks** — From the root, run `bash docs/mad/db-tests/run_all.sh` with [these prerequisites](docs/mad/db-tests/README.md). See the [approval and undo table](docs/mad/DB_COMPARISON.md). Optional 010 must stay on hold while the website is supported.
+### 1. Android wallet · `mobile/`
 
-Keep credentials and model data outside Git. The separate face branch needs a kiosk that can prompt for a turn before it can be used for the payment demo.
+Use Flutter 3.50, JDK 17 and Android SDK 37. Start an emulator or connect an Android phone.
 
-### Windows presentation setup
-
-Run these commands from the repository root in PowerShell with 64-bit Python
-and Node 22+. The launcher uses separate environments for the presentation
-kiosk and the platform API. Their dependency versions differ.
-
-```powershell
-py -3.10 -m venv kiosk/service/.venv
-& kiosk/service/.venv/Scripts/python.exe -m pip install -r kiosk/service/requirements.lock.txt -r biometric-core/requirements-biometric-core.lock.txt
-py -3.13 -m venv platform/sfg/.venv-main
-& platform/sfg/.venv-main/Scripts/python.exe -m pip install -r platform/sfg/api/requirements.txt -r platform/sfg/api/requirements-biometric.txt
-npm ci --prefix kiosk/web
-npm ci --prefix platform/sfg/web
+```sh
+cd mobile
+flutter pub get
+flutter run
 ```
 
-Follow the [kiosk setup](kiosk/README.md) for the models and local settings.
-The launcher reads the kiosk settings from the root `.env.local` and requires
-`BIOMETRIC_TEMPLATE_ENCRYPTION_KEY`. For hosted demo or production mode set
-`SUPABASE_PROJECT_REF=<project-ref>` there too. The platform uses its own
-[setup](platform/sfg/README.md) and `platform/sfg/web/.env.local`.
-Keep both files private. Start with `.\run-demo.cmd`.
+Choose **Log in**, enter twelve zeros and use a throwaway password. Try adding MYR 10 to the starting MYR 245.50. Open **Receipts** to see the sample purchases. The preview uses a separate set of example receipts.
+
+To build the demo APK, run `flutter build apk --release` from `mobile/` after `flutter pub get`. The file is `mobile/build/app/outputs/flutter-apk/app-release.apk`. It uses Android debug signing for local installation.
+
+### 2. Staff dashboard · `admin/`
+
+Use Node.js 22.12+ or 24.
+
+```sh
+cd admin
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite and select **Sign in as demo admin**. Filter payments or edit a kiosk. Changes stay in that tab.
+
+### 3. Face and payment service · `platform/sfg/api/` and `platform/sfg/biometric/`
+
+Use Python 3.12 in a fresh virtual environment. The tests exercise registration, face capture and payments with sample accounts and simulated face results.
+
+```sh
+cd platform/sfg
+python -m pip install -r api/requirements.txt -r api/requirements-biometric.txt
+python -m pytest -q api/tests/test_flows.py api/tests/test_biometric_routes.py
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open the [API docs](http://127.0.0.1:8000/docs) and try `GET /health`. Stop the server with Ctrl+C.
+
+### 4. Payment kiosk · `platform/sfg/kiosk/`
+
+Use the same Python environment. The browser tests drive the kiosk through a head turn, identity confirmation and PIN entry using a simulated camera and payment replies.
+
+```sh
+cd platform/sfg
+python -m pip install playwright
+python -m playwright install chromium
+python -m unittest discover kiosk-tests
+python -m http.server 5501 --bind 127.0.0.1 --directory kiosk
+```
+
+Open the [kiosk setup page](http://127.0.0.1:5501/). A connected payment needs the [configured platform](platform/sfg/README.md), a kiosk key and a test account. The separate [presentation kiosk](kiosk/README.md) on port 5173 creates a local receipt without debiting the wallet.
+
+See the [app contract](docs/mad/CONTRACT.md), [demo checklist](docs/mad/TRACEABILITY.md) and [database guide](docs/mad/DB_COMPARISON.md). Keep credentials outside Git. Leave migration 010 on hold while the August website is in use.
