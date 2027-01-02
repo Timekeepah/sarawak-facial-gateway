@@ -67,8 +67,8 @@ class AppConfig {
         supabasePublishableKey.trim().isNotEmpty;
   }
 
-  /// Returns `true` only when a valid HTTP(S) face service URL is provided.
-  bool get hasFaceApiConfig => _isValidHttpUrl(faceApiBaseUrl);
+  /// Returns `true` only when a valid HTTPS face service URL on port 443 is provided.
+  bool get hasFaceApiConfig => isValidHttpsUrl(faceApiBaseUrl);
 
   static bool isValidHttpUrl(String value) => _isValidHttpUrl(value);
 
@@ -77,7 +77,8 @@ class AppConfig {
     return uri != null &&
         uri.scheme == 'https' &&
         uri.host.isNotEmpty &&
-        uri.userInfo.isEmpty;
+        uri.userInfo.isEmpty &&
+        (!uri.hasPort || uri.port == 443);
   }
 
   static bool _isValidHttpUrl(String value) {

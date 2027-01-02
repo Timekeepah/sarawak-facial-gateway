@@ -184,8 +184,10 @@ class BiometricApiClient {
         : rawBase;
     final parsed = Uri.tryParse('$normalized$path');
     if (parsed == null ||
-        !(parsed.scheme == 'http' || parsed.scheme == 'https') ||
-        parsed.host.isEmpty) {
+        parsed.scheme != 'https' ||
+        parsed.host.isEmpty ||
+        parsed.userInfo.isNotEmpty ||
+        (parsed.hasPort && parsed.port != 443)) {
       throw FaceScanException(FaceScanMessages.unreachable());
     }
     return parsed;

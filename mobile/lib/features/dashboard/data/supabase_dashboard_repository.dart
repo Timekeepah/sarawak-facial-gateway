@@ -87,6 +87,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
         .toList(growable: false);
 
     final snapshot = DashboardSnapshot(
+      userId: userId,
       greetingName: greetingName,
       wallet: WalletSummary(
         currency: walletRow['currency'] as String? ?? 'MYR',
