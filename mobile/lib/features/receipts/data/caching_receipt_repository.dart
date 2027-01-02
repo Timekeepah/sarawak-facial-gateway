@@ -32,6 +32,9 @@ class CachingReceiptRepository implements ReceiptRepository {
       final remote = await _remoteDataSource.fetchReceiptsForUser(
         resolvedUserId,
       );
+      if (_currentUserIdProvider() != resolvedUserId) {
+        return const ReceiptLoadResult(receipts: [], isOffline: false);
+      }
       await _localDb.replaceReceiptsForUser(
         resolvedUserId,
         remote.map((item) => item.toDbRow()).toList(growable: false),
@@ -60,6 +63,9 @@ class CachingReceiptRepository implements ReceiptRepository {
         isOffline: false,
       );
     } catch (_) {
+      if (_currentUserIdProvider() != resolvedUserId) {
+        return const ReceiptLoadResult(receipts: [], isOffline: true);
+      }
       final cachedRows = await _localDb.getReceiptsForUser(resolvedUserId);
       final cached = cachedRows
           .map(ReceiptRecord.fromDbRow)
