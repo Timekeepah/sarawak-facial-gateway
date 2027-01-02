@@ -2,9 +2,8 @@
 
 Contract boundaries enforced here:
 
-* The caller proves identity before a frame is read.
-* A frame is decoded, processed, and released inside one request. Nothing writes
-  an image anywhere.
+* Multipart input is bounded before parsing. Identity is checked before inference.
+* A frame is decoded, processed, and released inside one request.
 * Only canonical statuses and progress counters leave this tier. A template, an
   embedding, a score, or a candidate identity never appears in a response.
 * Face capture completes enrolment. It never authorizes anything; the PIN gate
@@ -19,10 +18,12 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, Header, Request, Response, UploadFile, status
 from pydantic import Field
 
+from .face_upload import FaceUploadRoute
 from ..contracts import (
     CaptureStatus,
     EnrolmentStatus,
     LivenessStatus,
+    MatchStatus,
     SessionRequest,
     StrictDto,
     TemplateStatus,
@@ -36,7 +37,7 @@ from ..services.template_sealer import TemplateSealError, seal_template_bundle
 
 LOGGER = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/biometric", tags=["biometric"])
+router = APIRouter(route_class=FaceUploadRoute, prefix="/biometric", tags=["biometric"])
 
 
 class BiometricSessionRequest(StrictDto):
@@ -142,6 +143,24 @@ def _persist_hosted_bundles(
     if not records:
         raise ApiError(422, "insufficient_templates", "Complete every required capture position.")
     persister = _persister(request)
+    engine = _engine(request)
+    if engine.requires_pose:
+        # Bind the exact generation about to be uploaded, including any retakes.
+        try:
+            poses = {
+                r.pose: engine.deserialize_protected_template(r.payload_base64, r.fingerprint_id)
+                for r in records
+            }
+        except CoreCVUnavailable:
+            raise ApiError(503, "models_unavailable", "Cannot check the captures.") from None
+        if set(poses) != {"front", "right", "left"}:
+            raise ApiError(422, "insufficient_templates", "Complete every required capture position.")
+        for side in ("right", "left"):
+            match, _ = engine.match_1_to_n(
+                poses[side], (("front", poses["front"]),), threshold=float(settings.sface_match_threshold)
+            )
+            if match is not MatchStatus.CONFIRMED:
+                raise ApiError(422, "identity_not_confirmed", "Retake all poses with the same person.")
     try:
         bundles = {}
         for record in records:
@@ -245,6 +264,9 @@ def capture_face(
             verdict.liveness_status.value if verdict.liveness_status else None,
         )
         return {**verdict.safe_payload(), **_progress(request, session)}
+
+    if engine.requires_pose and verdict.detected_pose != normalized_pose:
+        raise ApiError(422, "pose_mismatch", "Face the requested direction and try again.")
 
     template = verdict.protected_template_for_trusted_backend()
     try:

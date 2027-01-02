@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import secrets
 from decimal import Decimal
 
 from fastapi import APIRouter, File, Form, Header, Request, Response, UploadFile, status
 
+from .face_upload import FaceUploadRoute
 from ..contracts import (
     AuthorizationStatus,
     CaptureStatus,
@@ -28,7 +30,7 @@ from ..services.authorization import authorization_decision
 from ..services.supabase_kiosk import WalletCharge
 
 
-router = APIRouter(prefix="/pay", tags=["payment"])
+router = APIRouter(route_class=FaceUploadRoute, prefix="/pay", tags=["payment"])
 
 
 @router.post("/session")
@@ -132,6 +134,20 @@ def identify(
         if not citizen_id:
             session.status = "failed"
             raise ApiError(503, "real_kiosk_unavailable", "No safe identity match was confirmed.")
+        if getattr(request.app.state.corecv_engine, "requires_pose", False):
+            # Retain only the direction and subject, never a frame or probe.
+            if session.turn_challenge is None:
+                if verdict.detected_pose != "front":
+                    raise ApiError(422, "pose_mismatch", "Face forward and try again.")
+                direction = secrets.choice(("right", "left"))
+                session.turn_challenge = (direction, citizen_id)
+                return {"required_pose": direction}
+            direction, first_subject = session.turn_challenge
+            if first_subject != citizen_id:
+                session.status = "failed"
+                raise ApiError(403, "identity_not_confirmed", "Start another payment session.")
+            if verdict.detected_pose != direction:
+                raise ApiError(422, "pose_mismatch", "Face the requested direction and try again.")
         identity = request.app.state.supabase_kiosk.profile_identity(citizen_id)
         full_name = identity.full_name
         ic_number = identity.ic_number

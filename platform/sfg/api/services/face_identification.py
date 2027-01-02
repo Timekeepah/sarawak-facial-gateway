@@ -24,6 +24,7 @@ class FaceIdentificationResult:
     liveness_status: LivenessStatus | None
     match_status: MatchStatus | None
     citizen_id: str | None = None
+    detected_pose: str | None = None
 
     def __repr__(self) -> str:
         return (
@@ -118,6 +119,7 @@ class FaceIdentificationService:
             LivenessStatus.LIVE,
             match_status,
             citizen_id if match_status is MatchStatus.CONFIRMED else None,
+            verdict.detected_pose,
         )
 
 

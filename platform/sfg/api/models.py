@@ -93,6 +93,7 @@ class VerificationSession:
     matched_family_member: str | None = None
     pin_attempts: int = 0
     identify_frames: int = 0
+    turn_challenge: tuple[str, str] | None = field(default=None, repr=False)
     positions: set[str] = field(default_factory=set)
     verification_completed_at: datetime | None = None
 
