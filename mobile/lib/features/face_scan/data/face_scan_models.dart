@@ -41,15 +41,6 @@ enum FacePose {
   final String instruction;
 
   static const List<FacePose> requiredOrder = [front, right, left];
-
-  static FacePose? fromId(String id) {
-    for (final pose in values) {
-      if (pose.id == id) {
-        return pose;
-      }
-    }
-    return null;
-  }
 }
 
 class BiometricSession extends Equatable {

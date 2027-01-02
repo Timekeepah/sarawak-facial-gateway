@@ -61,17 +61,8 @@ abstract final class AppColors {
   /// User position dot on map and info accent (`#1D4ED8`).
   static const Color blue = Color(0xFF1D4ED8);
 
-  /// Soft info container (`#EFF6FF`).
-  static const Color blueSoft = Color(0xFFEFF6FF);
-
   // Compatibility aliases kept for existing references across screens/tests.
-  static const Color orange900 = lintelDark;
   static const Color orange800 = lintel;
   static const Color orange600 = door;
-  static const Color orange500 = Color(0xFFF97316);
-  static const Color orange200 = peach;
-  static const Color orange100 = tint;
-  static const Color orange50 = tintSoft;
   static const Color white = paper;
-  static const Color grey700 = slate;
 }

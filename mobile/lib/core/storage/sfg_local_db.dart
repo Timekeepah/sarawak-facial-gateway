@@ -221,15 +221,6 @@ class SfgLocalDb {
     return Map<String, Object?>.from(rows.first);
   }
 
-  Future<void> deleteCachedProfile(String userId) async {
-    final db = await database;
-    await db.delete(
-      'cached_profiles',
-      where: 'user_id = ?',
-      whereArgs: [userId],
-    );
-  }
-
   /// Removes all locally cached personal rows for [userId] on sign-out.
   Future<void> deleteAllDataForUser(String userId) async {
     _userWriteEpochs[userId] = (_userWriteEpochs[userId] ?? 0) + 1;

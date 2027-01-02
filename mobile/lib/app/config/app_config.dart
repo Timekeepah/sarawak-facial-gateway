@@ -70,8 +70,6 @@ class AppConfig {
   /// Returns `true` only when a valid HTTPS face service URL on port 443 is provided.
   bool get hasFaceApiConfig => isValidHttpsUrl(faceApiBaseUrl);
 
-  static bool isValidHttpUrl(String value) => _isValidHttpUrl(value);
-
   static bool isValidHttpsUrl(String value) {
     final uri = Uri.tryParse(value.trim());
     return uri != null &&
