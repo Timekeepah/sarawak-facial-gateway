@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sfg_mobile/core/models/app_failure.dart';
+import 'package:sfg_mobile/core/models/session_epoch.dart';
 import 'package:sfg_mobile/features/auth/data/auth_validators.dart';
 import 'package:sfg_mobile/features/profile/data/avatar_image_processor.dart';
 import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
@@ -14,10 +15,14 @@ class SupabaseProfileRepository implements ProfileRepository {
   SupabaseProfileRepository({
     required this._client,
     this._imageProcessor = const AvatarImageProcessor(),
+    this._sessionEpoch,
+    this._supportDirProvider,
   });
 
   final SupabaseClient _client;
   final AvatarImageProcessor _imageProcessor;
+  final SessionEpoch? _sessionEpoch;
+  final Future<Directory> Function()? _supportDirProvider;
 
   String _requireUserId(String? override) {
     final id = override ?? _client.auth.currentUser?.id;
@@ -30,6 +35,7 @@ class SupabaseProfileRepository implements ProfileRepository {
   @override
   Future<CitizenProfile> getProfile({String? userId}) async {
     final id = _requireUserId(userId);
+    final capturedEpoch = _sessionEpoch?.current;
     final row = await _client
         .from('profiles')
         .select('id,ic_number,full_name,enrolment_status,avatar_path')
@@ -55,7 +61,11 @@ class SupabaseProfileRepository implements ProfileRepository {
               .download(avatarPath);
           if (downloaded.isNotEmpty) {
             cachedBytes = downloaded;
-            await _saveLocalAvatar(id, downloaded);
+            await _saveLocalAvatar(
+              id,
+              downloaded,
+              expectedEpoch: capturedEpoch,
+            );
           }
         } catch (_) {
           // Offline or unavailable avatar download falls back to signedUrl / placeholder.
@@ -95,6 +105,7 @@ class SupabaseProfileRepository implements ProfileRepository {
     String? userId,
   }) async {
     final id = _requireUserId(userId);
+    final capturedEpoch = _sessionEpoch?.current;
     final jpegBytes = _imageProcessor.processToAvatarJpeg(rawBytes);
     final objectPath = '$id/avatar.jpg';
 
@@ -114,7 +125,7 @@ class SupabaseProfileRepository implements ProfileRepository {
         .update({'avatar_path': objectPath})
         .eq('id', id);
 
-    await _saveLocalAvatar(id, jpegBytes);
+    await _saveLocalAvatar(id, jpegBytes, expectedEpoch: capturedEpoch);
     String? signedUrl;
     try {
       signedUrl = await _client.storage
@@ -186,15 +197,38 @@ class SupabaseProfileRepository implements ProfileRepository {
   }
 
   Future<File> _localAvatarFile(String userId) async {
-    final dir = await getApplicationSupportDirectory();
+    final dir = await (_supportDirProvider ?? getApplicationSupportDirectory)();
     return File(p.join(dir.path, 'avatars', '${userId}_avatar.jpg'));
   }
 
-  Future<void> _saveLocalAvatar(String userId, Uint8List bytes) async {
+  bool _isAvatarWriteValid(String userId, int? expectedEpoch) {
+    if (_client.auth.currentUser?.id != userId) {
+      return false;
+    }
+    final epoch = _sessionEpoch;
+    return expectedEpoch == null ||
+        epoch == null ||
+        epoch.current == expectedEpoch;
+  }
+
+  Future<void> _saveLocalAvatar(
+    String userId,
+    Uint8List bytes, {
+    int? expectedEpoch,
+  }) async {
+    if (!_isAvatarWriteValid(userId, expectedEpoch)) {
+      return;
+    }
     try {
       final file = await _localAvatarFile(userId);
+      if (!_isAvatarWriteValid(userId, expectedEpoch)) {
+        return;
+      }
       await file.parent.create(recursive: true);
       await file.writeAsBytes(bytes, flush: true);
+      if (!_isAvatarWriteValid(userId, expectedEpoch) && await file.exists()) {
+        await file.delete();
+      }
     } catch (_) {
       // Local cache write is best-effort.
     }

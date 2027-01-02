@@ -93,17 +93,25 @@ class KioskCubit extends Cubit<KioskState> {
 
   final KioskRepository _kioskRepository;
   final LocationService _locationService;
+  int _loadGeneration = 0;
 
   Future<void> loadKiosks({double? latitude, double? longitude}) async {
+    final gen = ++_loadGeneration;
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
       final rawKiosks = await _kioskRepository.listKiosks();
+      if (isClosed || gen != _loadGeneration) {
+        return;
+      }
       double? lat = latitude;
       double? lng = longitude;
       String? hint;
 
       if (lat == null || lng == null) {
         final lookup = await _locationService.getCurrentLocation();
+        if (isClosed || gen != _loadGeneration) {
+          return;
+        }
         if (lookup.hasCoordinates) {
           lat = lookup.latitude;
           lng = lookup.longitude;
@@ -114,6 +122,9 @@ class KioskCubit extends Cubit<KioskState> {
         }
       }
 
+      if (isClosed || gen != _loadGeneration) {
+        return;
+      }
       if (lat != null && lng != null) {
         final sorted =
             rawKiosks
@@ -159,6 +170,9 @@ class KioskCubit extends Cubit<KioskState> {
         );
       }
     } catch (_) {
+      if (isClosed || gen != _loadGeneration) {
+        return;
+      }
       emit(
         state.copyWith(
           isLoading: false,

@@ -21,7 +21,9 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   final DashboardRepository _dashboardRepository;
   StreamSubscription<DashboardSnapshot>? _subscription;
   int _generation = 0;
+  String? _activeUserId;
   final Map<int, int> _inFlightRefreshes = <int, int>{};
+  final Set<DashboardSnapshot> _staleReturnedSnapshots = <DashboardSnapshot>{};
   int _nextRefreshId = 0;
 
   bool get _hasStaleInFlightRefresh =>
@@ -30,12 +32,19 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   Future<DashboardSnapshot> _runTrackedRefresh(int gen) async {
     final id = ++_nextRefreshId;
     _inFlightRefreshes[id] = gen;
+    DashboardSnapshot? result;
     try {
-      return await _dashboardRepository.refresh();
+      result = await _dashboardRepository.refresh();
+      return result;
     } finally {
       if (gen == _generation) {
         _inFlightRefreshes.remove(id);
       } else {
+        final stale = result;
+        if (stale != null) {
+          _staleReturnedSnapshots.add(stale);
+          Timer.run(() => _staleReturnedSnapshots.remove(stale));
+        }
         // Stale refresh may push into a shared broadcast stream right before
         // returning; keep the guard active through the microtask turn.
         scheduleMicrotask(() => _inFlightRefreshes.remove(id));
@@ -48,6 +57,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     final gen = ++_generation;
+    _activeUserId = event.userId;
     await _subscription?.cancel();
     _subscription = null;
     if (isClosed || gen != _generation) {
@@ -95,9 +105,31 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     }
     _subscription = _dashboardRepository.watchDashboard().listen(
       (snapshot) {
-        if (!isClosed && gen == _generation && !_hasStaleInFlightRefresh) {
-          add(DashboardSnapshotReceived(snapshot, generation: gen));
+        if (isClosed || gen != _generation) {
+          return;
         }
+        if (snapshot.userId != null && _activeUserId != null) {
+          if (snapshot.userId == _activeUserId) {
+            add(DashboardSnapshotReceived(snapshot, generation: gen));
+          }
+          return;
+        }
+        if (!_hasStaleInFlightRefresh) {
+          add(DashboardSnapshotReceived(snapshot, generation: gen));
+          return;
+        }
+        // Untagged stream updates may originate from a stale refresh that adds
+        // to the broadcast stream right before returning. Defer two microtasks
+        // so the stale refresh's finally block records it before we decide.
+        scheduleMicrotask(() {
+          scheduleMicrotask(() {
+            if (!isClosed &&
+                gen == _generation &&
+                !_staleReturnedSnapshots.contains(snapshot)) {
+              add(DashboardSnapshotReceived(snapshot, generation: gen));
+            }
+          });
+        });
       },
       onError: (_, _) {
         if (!isClosed && gen == _generation && !_hasStaleInFlightRefresh) {
@@ -112,6 +144,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) {
     if (event.generation != null && event.generation != _generation) {
+      return;
+    }
+    if (event.snapshot.userId != null &&
+        _activeUserId != null &&
+        event.snapshot.userId != _activeUserId) {
       return;
     }
     emit(
@@ -203,6 +240,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     _generation++;
+    _activeUserId = null;
     await _subscription?.cancel();
     _subscription = null;
     emit(const DashboardState());
@@ -211,6 +249,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   @override
   Future<void> close() async {
     _generation++;
+    _activeUserId = null;
     await _subscription?.cancel();
     _subscription = null;
     await super.close();

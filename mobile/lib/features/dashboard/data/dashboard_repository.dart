@@ -43,14 +43,16 @@ class DashboardSnapshot extends Equatable {
     required this.greetingName,
     required this.wallet,
     required this.recentActivity,
+    this.userId,
   });
 
   final String greetingName;
   final WalletSummary wallet;
   final List<DashboardActivityItem> recentActivity;
+  final String? userId;
 
   @override
-  List<Object?> get props => [greetingName, wallet, recentActivity];
+  List<Object?> get props => [greetingName, wallet, recentActivity, userId];
 }
 
 /// Reactive data-source contract for the citizen home dashboard.

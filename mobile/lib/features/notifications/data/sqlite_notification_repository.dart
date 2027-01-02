@@ -1,3 +1,4 @@
+import 'package:sfg_mobile/core/models/session_epoch.dart';
 import 'package:sfg_mobile/core/storage/sfg_local_db.dart';
 import 'package:sfg_mobile/features/notifications/data/notification_repository.dart';
 
@@ -8,10 +9,12 @@ class SqliteNotificationRepository implements NotificationRepository {
   SqliteNotificationRepository({
     required this._localDb,
     required this._currentUserIdProvider,
+    this._sessionEpoch,
   });
 
   final SfgLocalDb _localDb;
   final String? Function() _currentUserIdProvider;
+  final SessionEpoch? _sessionEpoch;
 
   String? _resolveUserId(String? userId) {
     final candidate = userId ?? _currentUserIdProvider();
@@ -63,12 +66,31 @@ class SqliteNotificationRepository implements NotificationRepository {
     if (userId.isEmpty || id.isEmpty) {
       return;
     }
-    await _localDb.upsertAlertForUser(userId, {
-      'id': id,
-      'title': title,
-      'body': body,
-      'created_at': createdAt.toUtc().toIso8601String(),
-      'is_read': 0,
-    });
+    final capturedEpoch = _sessionEpoch?.current;
+    final dbEpoch = _localDb.writeEpochForUser(userId);
+    bool isCurrent() {
+      if (_currentUserIdProvider() != userId) {
+        return false;
+      }
+      if (_localDb.writeEpochForUser(userId) != dbEpoch) {
+        return false;
+      }
+      final epoch = _sessionEpoch;
+      return epoch == null || epoch.current == capturedEpoch;
+    }
+
+    if (!isCurrent()) {
+      return;
+    }
+    await SfgLocalDb.runWithWriteGuard(
+      isCurrent,
+      () => _localDb.upsertAlertForUser(userId, {
+        'id': id,
+        'title': title,
+        'body': body,
+        'created_at': createdAt.toUtc().toIso8601String(),
+        'is_read': 0,
+      }),
+    );
   }
 }

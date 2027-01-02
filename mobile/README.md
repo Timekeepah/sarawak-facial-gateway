@@ -64,18 +64,19 @@ Never commit real Supabase URLs, keys, passwords, or `.env` files to Git. See `m
 
 - `SUPABASE_URL` — Supabase project base URL
 - `SUPABASE_PUBLISHABLE_KEY` — public publishable key
-- `FACE_API_BASE_URL` — trusted face service base URL (HTTPS tunnel or host)
+- `FACE_API_BASE_URL` — trusted face service base URL (HTTPS on port 443)
+- `FACE_API_ALLOWED_HOSTS` — optional comma-separated allowlisted hostnames for debug-only face service overrides
 - `APP_ENV` — environment label (defaults to `development`)
 
 When `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are omitted (or invalid), `main.dart` boots `AppDependencies.fake` so tests and UI previews run offline with synthetic data. When valid values are supplied, `main.dart` calls `Supabase.initialize` and boots `AppDependencies.live`.
 
-### Hidden "Server address" override
+### Hidden "Server address" override (debug builds only)
 
-To point an installed APK at a new face service URL without rebuilding:
+Release builds always use the compile-time `FACE_API_BASE_URL` and hide the override dialog. In debug builds only, to point at another approved face service host without rebuilding:
 
 1. Open the **Profile** tab.
 2. **Long-press** the version label (`SFG Mobile v1.0.0`) at the bottom.
-3. Enter the new `http://` or `https://` URL and tap **Save** (stored in Android Keystore via `flutter_secure_storage`). Tap **Reset** to return to the build-time `FACE_API_BASE_URL`.
+3. Enter an **`https://` URL on the default port (443)** whose host is in `FACE_API_ALLOWED_HOSTS` (or matches `FACE_API_BASE_URL`), then tap **Save** (stored in Android Keystore via `flutter_secure_storage`). Plain `http://`, userinfo, custom ports, unapproved hosts, and redirects are rejected. Tap **Reset** to return to the build-time `FACE_API_BASE_URL`.
 
 ## Commands
 

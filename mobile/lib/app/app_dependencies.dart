@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
 import 'package:sfg_mobile/app/config/server_address_store.dart';
+import 'package:sfg_mobile/core/models/session_epoch.dart';
 import 'package:sfg_mobile/core/storage/sfg_local_db.dart';
 import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/fake_auth_repository.dart';
@@ -99,6 +100,7 @@ class AppDependencies {
       allowOverride: !kReleaseMode,
     );
     final db = localDb ?? SfgLocalDb();
+    final sessionEpoch = SessionEpoch();
     final apiClient = BiometricApiClient(
       baseUrlResolver: resolver.resolve,
       accessTokenResolver: () async => client.auth.currentSession?.accessToken,
@@ -111,19 +113,25 @@ class AppDependencies {
       remoteDataSource: SupabaseReceiptRemoteDataSource(client: client),
       localDb: db,
       currentUserIdProvider: () => client.auth.currentUser?.id,
+      sessionEpoch: sessionEpoch,
     );
     final notificationRepo = SqliteNotificationRepository(
       localDb: db,
       currentUserIdProvider: () => client.auth.currentUser?.id,
+      sessionEpoch: sessionEpoch,
     );
 
-    final profileRepo = SupabaseProfileRepository(client: client);
+    final profileRepo = SupabaseProfileRepository(
+      client: client,
+      sessionEpoch: sessionEpoch,
+    );
 
     return AppDependencies(
       config: config,
       authRepository: SupabaseAuthRepository(
         client: client,
         localDb: db,
+        sessionEpoch: sessionEpoch,
         onSignOutCleanup: profileRepo.clearLocalDataForUser,
       ),
       faceEnrolmentRepository: LiveFaceEnrolmentRepository(

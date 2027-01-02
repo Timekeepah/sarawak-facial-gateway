@@ -9,7 +9,12 @@ sealed class DashboardEvent extends Equatable {
 }
 
 final class DashboardSubscriptionRequested extends DashboardEvent {
-  const DashboardSubscriptionRequested();
+  const DashboardSubscriptionRequested({this.userId});
+
+  final String? userId;
+
+  @override
+  List<Object?> get props => [userId];
 }
 
 final class DashboardRefreshRequested extends DashboardEvent {
