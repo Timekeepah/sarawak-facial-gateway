@@ -55,6 +55,7 @@ class CachingReceiptRepository implements ReceiptRepository {
                 merchantLocation: item.merchantLocation,
                 latitude: item.latitude,
                 longitude: item.longitude,
+                authMethod: item.authMethod,
                 issuedAt: item.issuedAt,
                 isCachedOffline: true,
               ),

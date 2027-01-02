@@ -28,6 +28,7 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
   Timer? _timer;
   DateTime? _lastSeenAt;
   final Set<String> _seenIds = <String>{};
+  final Set<String> _pendingIds = <String>{};
   int _notificationId = 100;
   int _runEpoch = 0;
   bool _running = false;
@@ -46,6 +47,7 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
       return;
     }
     final epoch = ++_runEpoch;
+    _pendingIds.clear();
     _running = true;
     _activeUserId = userId;
     WidgetsBinding.instance.addObserver(this);
@@ -70,6 +72,7 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
       }
       for (final item in result.receipts) {
         if (!_isCompleted(item)) {
+          _pendingIds.add(item.id);
           continue;
         }
         _seenIds.add(item.id);
@@ -90,7 +93,8 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
     });
   }
 
-  /// Checks once for transactions newer than [_lastSeenAt].
+  /// Checks once for newly completed transactions (including equal timestamps
+  /// and previously pending transactions that have since completed).
   Future<void> pollNow({String? userId}) async {
     final epoch = _runEpoch;
     final hasLifecycleGuard = _running || onBeforePoll != null;
@@ -130,18 +134,20 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
           return;
         }
         if (!_isCompleted(item)) {
+          _pendingIds.add(item.id);
           continue;
         }
         if (_seenIds.contains(item.id)) {
           continue;
         }
-        final isNewer =
-            _lastSeenAt == null || item.issuedAt.isAfter(_lastSeenAt!);
+        final wasPending = _pendingIds.remove(item.id);
+        final isNewOrEqual =
+            _lastSeenAt == null || !item.issuedAt.isBefore(_lastSeenAt!);
         _seenIds.add(item.id);
         if (_lastSeenAt == null || item.issuedAt.isAfter(_lastSeenAt!)) {
           _lastSeenAt = item.issuedAt;
         }
-        if (!_seeded || !isNewer) {
+        if (!_seeded || (!wasPending && !isNewOrEqual)) {
           continue;
         }
         String? title;
@@ -220,6 +226,7 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
 
   void stop() {
     _runEpoch++;
+    _pendingIds.clear();
     if (!_running) {
       return;
     }
