@@ -22,34 +22,67 @@ void main() {
       expect(await resolver.resolve(), 'https://default.example.com');
     });
 
-    test('validates, normalizes, persists, and resets override URL', () async {
-      final store = InMemoryServerAddressStore();
+    test(
+      'validates, normalizes, persists, and resets approved HTTPS override URL',
+      () async {
+        final store = InMemoryServerAddressStore();
+        final resolver = FaceApiEndpointResolver(
+          store: store,
+          defaultBaseUrl: 'https://default.example.com',
+          allowedOverrideHosts: const {'demo.example.app'},
+          allowOverride: true,
+        );
+
+        await expectLater(
+          () => resolver.saveOverride('ftp://invalid.example.com'),
+          throwsA(isA<ArgumentError>()),
+        );
+        await expectLater(
+          () => resolver.saveOverride('http://demo.example.app'),
+          throwsA(isA<ArgumentError>()),
+        );
+        await expectLater(
+          () => resolver.saveOverride('https://evil.example.net'),
+          throwsA(isA<ArgumentError>()),
+        );
+        await expectLater(
+          () => resolver.saveOverride('   '),
+          throwsA(isA<ArgumentError>()),
+        );
+        await expectLater(
+          () => resolver.saveOverride('no-scheme.example.com'),
+          throwsA(isA<ArgumentError>()),
+        );
+
+        final saved = await resolver.saveOverride(
+          'https://demo.example.app///',
+        );
+        expect(saved, 'https://demo.example.app');
+        expect(await store.readOverride(), 'https://demo.example.app');
+        expect(await resolver.resolve(), 'https://demo.example.app');
+
+        await resolver.resetToDefault();
+        expect(await store.readOverride(), isNull);
+        expect(await resolver.resolve(), 'https://default.example.com');
+      },
+    );
+
+    test('ignores stored overrides when allowOverride is false', () async {
+      final store = InMemoryServerAddressStore(
+        initialOverride: 'https://demo.example.app',
+      );
       final resolver = FaceApiEndpointResolver(
         store: store,
         defaultBaseUrl: 'https://default.example.com',
+        allowedOverrideHosts: const {'demo.example.app'},
+        allowOverride: false,
       );
 
-      await expectLater(
-        () => resolver.saveOverride('ftp://invalid.example.com'),
-        throwsA(isA<ArgumentError>()),
-      );
-      await expectLater(
-        () => resolver.saveOverride('   '),
-        throwsA(isA<ArgumentError>()),
-      );
-      await expectLater(
-        () => resolver.saveOverride('no-scheme.example.com'),
-        throwsA(isA<ArgumentError>()),
-      );
-
-      final saved = await resolver.saveOverride('https://demo.example.app///');
-      expect(saved, 'https://demo.example.app');
-      expect(await store.readOverride(), 'https://demo.example.app');
-      expect(await resolver.resolve(), 'https://demo.example.app');
-
-      await resolver.resetToDefault();
-      expect(await store.readOverride(), isNull);
       expect(await resolver.resolve(), 'https://default.example.com');
+      await expectLater(
+        () => resolver.saveOverride('https://demo.example.app'),
+        throwsA(isA<ArgumentError>()),
+      );
     });
   });
 
@@ -61,6 +94,7 @@ void main() {
         supabaseUrl: '',
         supabasePublishableKey: '',
         faceApiBaseUrl: 'https://build-default.example.com',
+        faceApiAllowedHosts: 'demo.ngrok-free.app',
         environment: 'test',
       );
       final authRepo = FakeAuthRepository();
@@ -116,12 +150,25 @@ void main() {
       await tester.tap(find.byKey(const Key('server_address_save_button')));
       await tester.pumpAndSettle();
       expect(
-        find.text('Enter a valid http:// or https:// address.'),
+        find.text('Enter an approved https:// server address.'),
         findsOneWidget,
       );
       expect(await store.readOverride(), isNull);
 
-      // Valid URL is normalized and persisted.
+      // Unapproved host is rejected too.
+      await tester.enterText(
+        find.byKey(const Key('server_address_field')),
+        'https://unapproved.example.org',
+      );
+      await tester.tap(find.byKey(const Key('server_address_save_button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter an approved https:// server address.'),
+        findsOneWidget,
+      );
+      expect(await store.readOverride(), isNull);
+
+      // Valid allowlisted HTTPS URL is normalized and persisted.
       await tester.enterText(
         find.byKey(const Key('server_address_field')),
         'https://demo.ngrok-free.app/',

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
 
@@ -52,28 +53,66 @@ class InMemoryServerAddressStore implements ServerAddressStore {
 
 /// Resolves the active face service base URL from secure storage override,
 /// falling back to the compile-time `--dart-define=FACE_API_BASE_URL` value.
+///
+/// In release builds ([allowOverride] == `false`), overrides are ignored so
+/// biometric traffic only goes to the built-in origin. In debug builds,
+/// overrides must use `https://`, contain no userInfo, and match either the
+/// built-in origin host or [allowedOverrideHosts].
 class FaceApiEndpointResolver {
   FaceApiEndpointResolver({
     required this._store,
     required this._defaultBaseUrl,
-  });
+    Set<String> allowedOverrideHosts = const <String>{},
+    this.allowOverride = !kReleaseMode,
+  }) : _allowedOverrideHosts = allowedOverrideHosts
+           .map((host) => host.trim().toLowerCase())
+           .where((host) => host.isNotEmpty)
+           .toSet();
 
   final ServerAddressStore _store;
   final String _defaultBaseUrl;
+  final Set<String> _allowedOverrideHosts;
+  final bool allowOverride;
 
   String get defaultBaseUrl => _normalize(_defaultBaseUrl);
+
+  Set<String> get _effectiveAllowedHosts {
+    final hosts = <String>{..._allowedOverrideHosts};
+    final normalizedDefault = defaultBaseUrl;
+    if (AppConfig.isValidHttpsUrl(normalizedDefault)) {
+      final defaultUri = Uri.tryParse(normalizedDefault);
+      if (defaultUri != null && defaultUri.host.isNotEmpty) {
+        hosts.add(defaultUri.host.toLowerCase());
+      }
+    }
+    return hosts;
+  }
+
+  bool _isApprovedOverride(String normalizedUrl) {
+    if (!AppConfig.isValidHttpsUrl(normalizedUrl)) {
+      return false;
+    }
+    final uri = Uri.tryParse(normalizedUrl);
+    if (uri == null || uri.host.isEmpty) {
+      return false;
+    }
+    return _effectiveAllowedHosts.contains(uri.host.toLowerCase());
+  }
 
   static String _normalize(String raw) {
     final trimmed = raw.trim();
     return trimmed.replaceFirst(RegExp(r'/+$'), '');
   }
 
-  /// Returns the normalized override if valid, otherwise the build default.
+  /// Returns the normalized override if allowed and approved, otherwise the build default.
   Future<String> resolve() async {
+    if (!allowOverride) {
+      return defaultBaseUrl;
+    }
     final stored = await _store.readOverride();
     if (stored != null) {
       final normalized = _normalize(stored);
-      if (AppConfig.isValidHttpUrl(normalized)) {
+      if (_isApprovedOverride(normalized)) {
         return normalized;
       }
     }
@@ -82,9 +121,14 @@ class FaceApiEndpointResolver {
 
   /// Validates and persists a new face service override URL.
   Future<String> saveOverride(String rawUrl) async {
+    if (!allowOverride) {
+      throw ArgumentError(
+        'Server address override is disabled in release builds.',
+      );
+    }
     final normalized = _normalize(rawUrl);
-    if (!AppConfig.isValidHttpUrl(normalized)) {
-      throw ArgumentError('Enter a valid http:// or https:// address.');
+    if (!_isApprovedOverride(normalized)) {
+      throw ArgumentError('Enter an approved https:// server address.');
     }
     await _store.writeOverride(normalized);
     return normalized;

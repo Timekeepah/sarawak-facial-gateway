@@ -148,14 +148,15 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
         _receiptsCubit.clear();
         _notificationsCubit.clear();
         _profileCubit.clear();
-        if (!authState.isAuthenticated &&
-            previousUserId != null &&
-            previousUserId.isNotEmpty) {
-          unawaited(
-            widget.dependencies.profileRepository.clearLocalDataForUser(
-              previousUserId,
-            ),
-          );
+        if (!authState.isAuthenticated) {
+          unawaited(widget.dependencies.localNotificationService.cancelAll());
+          if (previousUserId != null && previousUserId.isNotEmpty) {
+            unawaited(
+              widget.dependencies.profileRepository.clearLocalDataForUser(
+                previousUserId,
+              ),
+            );
+          }
         }
       }
     }

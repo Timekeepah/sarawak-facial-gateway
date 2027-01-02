@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,9 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback? onVersionLongPress;
 
   void _handleVersionLongPress(BuildContext context) {
+    if (kReleaseMode) {
+      return;
+    }
     final overrideCallback = onVersionLongPress;
     if (overrideCallback != null) {
       overrideCallback();
@@ -38,6 +42,8 @@ class ProfileScreen extends StatelessWidget {
           context,
           store: store,
           defaultBaseUrl: config.faceApiBaseUrl,
+          allowedOverrideHosts: config.parsedAllowedFaceHosts,
+          allowOverride: !kReleaseMode,
         ),
       );
     } catch (_) {

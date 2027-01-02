@@ -29,6 +29,7 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
   DateTime? _lastSeenAt;
   final Set<String> _seenIds = <String>{};
   int _notificationId = 100;
+  int _runEpoch = 0;
   bool _running = false;
   bool _seeded = false;
   String? _activeUserId;
@@ -36,17 +37,20 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
   /// Whether the poller is currently active.
   bool get isRunning => _running;
 
+  bool _isStale(int epoch) => !_running || epoch != _runEpoch;
+
   /// Begins polling; seeds baseline from current rows so historical items do
   /// not spam notifications on launch.
   Future<void> start({String? userId}) async {
     if (_running) {
       return;
     }
+    final epoch = ++_runEpoch;
     _running = true;
     _activeUserId = userId;
     WidgetsBinding.instance.addObserver(this);
-    await _seedBaseline(userId: userId);
-    if (!_running) {
+    await _seedBaseline(userId: userId, epoch: epoch);
+    if (_isStale(epoch)) {
       return;
     }
     _scheduleTimer(userId: userId);
@@ -55,12 +59,15 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
   bool _isCompleted(ReceiptRecord item) =>
       item.status.trim().toUpperCase() == 'COMPLETED';
 
-  Future<void> _seedBaseline({String? userId}) async {
+  Future<void> _seedBaseline({String? userId, required int epoch}) async {
     if (_seeded) {
       return;
     }
     try {
       final result = await _receiptRepository.loadReceipts(userId: userId);
+      if (_isStale(epoch)) {
+        return;
+      }
       for (final item in result.receipts) {
         if (!_isCompleted(item)) {
           continue;
@@ -85,10 +92,17 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
 
   /// Checks once for transactions newer than [_lastSeenAt].
   Future<void> pollNow({String? userId}) async {
-    final resolvedUserId = userId ?? _activeUserId;
+    final epoch = _runEpoch;
+    final hasLifecycleGuard = _running || onBeforePoll != null;
     if (onBeforePoll != null) {
+      if (_isStale(epoch)) {
+        return;
+      }
       try {
         final allowed = await onBeforePoll!();
+        if (_isStale(epoch)) {
+          return;
+        }
         if (!allowed) {
           stop();
           return;
@@ -97,17 +111,24 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
         // Keep running on transient check errors.
       }
     }
-    if (!_running && onBeforePoll != null) {
+    if (hasLifecycleGuard && _isStale(epoch)) {
       return;
     }
 
+    final resolvedUserId = userId ?? _activeUserId;
     try {
       final result = await _receiptRepository.loadReceipts(
         userId: resolvedUserId,
       );
+      if (hasLifecycleGuard && _isStale(epoch)) {
+        return;
+      }
       final ordered = [...result.receipts]
         ..sort((a, b) => a.issuedAt.compareTo(b.issuedAt));
       for (final item in ordered) {
+        if (hasLifecycleGuard && _isStale(epoch)) {
+          return;
+        }
         if (!_isCompleted(item)) {
           continue;
         }
@@ -142,6 +163,9 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
         final alertRepo = notificationRepository;
         final ownerId = resolvedUserId ?? item.userId;
         if (alertRepo != null && ownerId.isNotEmpty) {
+          if (hasLifecycleGuard && _isStale(epoch)) {
+            return;
+          }
           try {
             await alertRepo.recordAlert(
               userId: ownerId,
@@ -150,12 +174,18 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
               body: body,
               createdAt: item.issuedAt,
             );
+            if (hasLifecycleGuard && _isStale(epoch)) {
+              return;
+            }
             onAlertRecorded?.call();
           } catch (_) {
             // Do not prevent local pop-up or next alert.
           }
         }
 
+        if (hasLifecycleGuard && _isStale(epoch)) {
+          return;
+        }
         try {
           await _notificationService.show(
             id: _notificationId++,
@@ -189,6 +219,7 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
   }
 
   void stop() {
+    _runEpoch++;
     if (!_running) {
       return;
     }

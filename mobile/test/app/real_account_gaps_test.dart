@@ -77,6 +77,9 @@ class _ThrowingLocalNotificationService implements LocalNotificationService {
   }) async {
     throw StateError('Notification permission denied by OS');
   }
+
+  @override
+  Future<void> cancelAll() async {}
 }
 
 class _CountingFakeAuthRepository extends FakeAuthRepository {
