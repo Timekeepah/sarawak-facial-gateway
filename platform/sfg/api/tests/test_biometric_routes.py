@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from api.config import Settings
 from api.main import create_app
+from api.tests.conftest import SAMPLE_IC
 from api.services.biometric_core import CoreCVBiometricEngine
 from api.services.template_store import EncryptedTemplateStore
 
@@ -364,9 +365,9 @@ def test_a_native_api_mode_session_is_accepted_without_the_supabase_verifier(
 
     client: TestClient = biometric["client"]
     registration = client.post("/auth/register", json={
-        "ic": "000101130000",
+        "ic": SAMPLE_IC,
         "full_name": "Aisyah Rahman",
-        "email": "citizen-000101130000@example.com",
+        "email": "citizen-fixture@example.com",
         "password": "Str0ngPassw0rd",
         "password_confirm": "Str0ngPassw0rd",
     })

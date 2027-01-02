@@ -129,14 +129,14 @@ def test_profile_identity_is_read_only_for_the_matched_citizen() -> None:
     trusted, _ = client(
         FakeResponse(
             200,
-            {"citizen_id": CITIZEN, "full_name": "Mock Citizen", "ic_number": "010101010101"},
+            {"citizen_id": CITIZEN, "full_name": "Mock Citizen", "ic_number": "000000000101"},
         )
     )
 
     assert trusted.profile_identity(CITIZEN) == CitizenIdentity(
         citizen_id=CITIZEN,
         full_name="Mock Citizen",
-        ic_number="010101010101",
+        ic_number="000000000101",
     )
 
 

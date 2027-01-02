@@ -11,7 +11,7 @@ This snapshot reflects the project through the `2026-08-24 09:08:51 MYT` real ki
 The only workspace for this project is:
 
 ```text
-C:\Users\Kal Victus\Documents\SFG2
+<repository>/platform
 └── sfg                         The whole project: web platform, API, database, kiosk client,
                                 the vendored frozen biometric core, and documentation
 ```
@@ -347,7 +347,7 @@ Before making changes:
 
 While working:
 
-- Stay inside `C:\Users\Kal Victus\Documents\SFG2\sfg`. Everything now lives there, including the frozen core at `sfg/biometric`, whose internals stay unedited.
+- Stay inside `platform/sfg`. Everything now lives there, including the frozen core at `sfg/biometric`, whose internals stay unedited.
 - Preserve unrelated changes. Never use `git reset --hard`, destructive checkout, broad deletion, or cleanup of untracked files.
 - Do not delete or replace working flows merely because a reference document proposes another design.
 - Make focused changes and test them in proportion to risk.

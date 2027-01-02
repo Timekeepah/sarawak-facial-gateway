@@ -34,7 +34,7 @@ class FakeRegistrationCore:
     def scan_ic(self, image_bytes: bytes, media_type: str):
         assert image_bytes.startswith(b"\x89PNG")
         assert media_type == "image/png"
-        return {"full_name": "ALICE TAN", "ic": "900101-01-1234", "requires_confirmation": True}
+        return {"full_name": "ALICE TAN", "ic": "000000-00-1234", "requires_confirmation": True}
 
 
 class FakeRegistrationRepository:
@@ -96,7 +96,7 @@ def test_ocr_returns_only_confirmable_candidates(template_cipher):
     assert response.status_code == 200
     assert response.json() == {
         "full_name": "ALICE TAN",
-        "ic": "900101-01-1234",
+        "ic": "000000-00-1234",
         "requires_confirmation": True,
     }
 
@@ -106,13 +106,13 @@ def test_confirmed_ocr_details_map_to_profile_but_not_citizen_id(template_cipher
 
     response = client.post(
         "/api/registration/details",
-        json={"full_name": "ALICE TAN", "ic": "900101011234"},
+        json={"full_name": "ALICE TAN", "ic": "000000001234"},
         headers=_auth_headers(),
     )
 
     assert response.status_code == 204
     assert repository.details == [
-        ("00000000-0000-0000-0000-000000000001", "ALICE TAN", "900101011234")
+        ("00000000-0000-0000-0000-000000000001", "ALICE TAN", "000000001234")
     ]
 
 

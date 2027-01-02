@@ -61,7 +61,7 @@ async def test_edge_adapter_supports_registration_pin_and_audit(edge):
     encrypted = EncryptedTemplate(b"cipher", b"123456789012", {"template_shape": [1, 128]})
 
     await adapter.grant_consent("citizen-1")
-    await adapter.confirm_identity_details("citizen-1", "Alice Tan", "900101011234")
+    await adapter.confirm_identity_details("citizen-1", "Alice Tan", "000000001234")
     assert await adapter.save_protected_template("citizen-1", encrypted, "sfg-aesgcm-v1") == "template-1"
     await adapter.set_pin_and_complete("citizen-1", "826419")
     assert await adapter.verify("citizen-1", "826419") is True

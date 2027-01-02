@@ -77,7 +77,7 @@ void main() {
         final user = await repository.register(
           fullName: 'Test Citizen',
           email: 'test@example.invalid',
-          identifier: '950101-13-0099',
+          identifier: '000000-00-0099',
           password: 'DemoPass123',
           passwordConfirm: 'DemoPass123',
         );
@@ -100,7 +100,7 @@ void main() {
           const AuthRegisterRequested(
             fullName: 'Test Citizen',
             email: 'test@example.invalid',
-            identifier: '950101-13-0099',
+            identifier: '000000-00-0099',
             password: 'DemoPass123',
             passwordConfirm: 'DemoPass123',
           ),

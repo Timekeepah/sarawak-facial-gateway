@@ -10,6 +10,13 @@ from api.config import Settings
 from api.main import create_app
 
 
+# Registration requires a real calendar date and state code. Use a
+# leap-day fixture and an all-zero serial for each synthetic identity.
+SAMPLE_IC = "000229" + "13" + "0000"
+UNKNOWN_IC = "000229" + "14" + "0000"
+MEMBER_IC = "000229" + "15" + "0000"
+
+
 @pytest.fixture()
 def api_client() -> dict[str, object]:
     key = secrets.token_urlsafe(28)
@@ -22,7 +29,7 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def register_and_activate(client: TestClient, ic: str = "000101130000") -> dict[str, str]:
+def register_and_activate(client: TestClient, ic: str = SAMPLE_IC) -> dict[str, str]:
     password = f"Aa9!{secrets.token_urlsafe(14)}"
     pin = f"{secrets.randbelow(800000) + 100000:06d}"
     while pin in {ic[:6], f"{ic[4:6]}{ic[2:4]}{ic[:2]}"} or len(set(pin)) == 1:

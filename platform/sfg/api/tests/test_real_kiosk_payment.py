@@ -48,7 +48,7 @@ class ScriptedFaceIdentification:
 
 class ScriptedTrustedBackend:
     def __init__(self) -> None:
-        self.identity = CitizenIdentity(CITIZEN, "Mock Citizen", "010101010101")
+        self.identity = CitizenIdentity(CITIZEN, "Mock Citizen", "000000000101")
         self.accepted_pin = PIN
         self.pin_checks: list[tuple[str, str]] = []
         self.charges: list[tuple[str, str, Decimal, str]] = []

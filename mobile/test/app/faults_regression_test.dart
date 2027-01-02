@@ -208,7 +208,7 @@ void main() {
         const userA = AuthUser(
           id: 'user-a',
           displayName: 'Alice Demo',
-          icNumber: '900101135001',
+          icNumber: '000000005001',
           icNumberMasked: '••••••-••-5001',
           email: 'alice@example.invalid',
           accountState: AccountState.active,
@@ -216,7 +216,7 @@ void main() {
         const userB = AuthUser(
           id: 'user-b',
           displayName: 'Bob Demo',
-          icNumber: '900101135002',
+          icNumber: '000000005002',
           icNumberMasked: '••••••-••-5002',
           email: 'bob@example.invalid',
           accountState: AccountState.active,
@@ -234,7 +234,7 @@ void main() {
             'user_id': 'user-a',
             'display_name': 'Alice Demo',
             'email': 'alice@example.invalid',
-            'ic_number': '900101135001',
+            'ic_number': '000000005001',
             'ic_number_masked': '••••••-••-5001',
             'profile_state': 'active',
             'enrolment_status': 'ENROLMENT_COMPLETED',
@@ -266,8 +266,8 @@ void main() {
         final authRepo = FakeAuthRepository(
           initialUser: userA,
           seededAccounts: {
-            '900101135001': (password: 'Pass1234', user: userA),
-            '900101135002': (password: 'Pass5678', user: userB),
+            '000000005001': (password: 'Pass1234', user: userA),
+            '000000005002': (password: 'Pass5678', user: userB),
           },
         );
 
@@ -346,7 +346,7 @@ void main() {
         activeUserId = 'user-b';
         await tester.enterText(
           find.byKey(const Key('login_ic_field')),
-          '900101-13-5002',
+          '000000-00-5002',
         );
         await tester.enterText(
           find.byKey(const Key('login_password_field')),

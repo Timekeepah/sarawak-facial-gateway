@@ -434,7 +434,7 @@ void main() {
             'user_id': 'u1',
             'display_name': 'Alice',
             'email': 'alice@example.invalid',
-            'ic_number': '010203040506',
+            'ic_number': '000000000506',
             'ic_number_masked': '****-**-0506',
             'profile_state': 'active',
             'enrolment_status': 'enrolled',
@@ -579,7 +579,7 @@ void main() {
       const user = AuthUser(
         id: 'u-alert',
         displayName: 'Demo Citizen',
-        icNumber: '900101135555',
+        icNumber: '000000005555',
         icNumberMasked: '••••••-••-5555',
         email: 'demo@example.invalid',
         accountState: AccountState.active,

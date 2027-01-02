@@ -178,7 +178,7 @@ void main() {
         initialUser: const AuthUser(
           id: 'u1',
           displayName: 'Demo',
-          icNumber: '900101135555',
+          icNumber: '000000005555',
           icNumberMasked: '••••••-••-5555',
           email: 'demo@example.invalid',
           accountState: AccountState.pendingPin,
@@ -372,7 +372,7 @@ void main() {
     const signedIn = AuthUser(
       id: 'demo-user-9',
       displayName: 'Aina Rahman',
-      icNumber: '950505139999',
+      icNumber: '000000009999',
       icNumberMasked: '••••••-••-9999',
       email: 'aina@example.invalid',
       accountState: AccountState.active,

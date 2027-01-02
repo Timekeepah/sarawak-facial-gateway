@@ -8,9 +8,9 @@ from sfg_registration_core.ic_parser import extract_ic_candidates, normalize_mal
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
-        ("900101011234", "900101-01-1234"),
-        ("900101-01-1234", "900101-01-1234"),
-        ("IC: 900101 01 1234", "900101-01-1234"),
+        ("000000001234", "000000-00-1234"),
+        ("000000-00-1234", "000000-00-1234"),
+        ("IC: 000000 00 1234", "000000-00-1234"),
     ],
 )
 def test_normalize_valid_synthetic_ic(source: str, expected: str) -> None:
@@ -26,25 +26,25 @@ def test_malformed_or_incomplete_ic_is_not_fabricated(source: str) -> None:
 
 
 def test_ambiguous_multiple_ic_candidates_return_null() -> None:
-    result = extract_ic_candidates(["IC 900101-01-1234", "NO 910202-02-2345"])
+    result = extract_ic_candidates(["IC 000000-00-1234", "NO 000000-00-2345"])
 
     assert result.ic is None
 
 
 def test_labelled_synthetic_name_and_ic_are_extracted() -> None:
-    result = extract_ic_candidates(["NAME: ALICE TAN", "IC: 900101-01-1234"])
+    result = extract_ic_candidates(["NAME: ALICE TAN", "IC: 000000-00-1234"])
 
     assert result.full_name == "ALICE TAN"
-    assert result.ic == "900101-01-1234"
+    assert result.ic == "000000-00-1234"
     assert result.requires_confirmation is True
 
 
 def test_unlabelled_or_insufficient_name_evidence_returns_null() -> None:
-    assert extract_ic_candidates(["ALICE TAN", "900101-01-1234"]).full_name is None
-    assert extract_ic_candidates(["NAME:", "IC: 900101-01-1234"]).full_name is None
+    assert extract_ic_candidates(["ALICE TAN", "000000-00-1234"]).full_name is None
+    assert extract_ic_candidates(["NAME:", "IC: 000000-00-1234"]).full_name is None
 
 
 def test_ambiguous_labelled_names_return_null() -> None:
-    result = extract_ic_candidates(["NAME: ALICE TAN", "NAMA: BOB LIM", "IC: 900101-01-1234"])
+    result = extract_ic_candidates(["NAME: ALICE TAN", "NAMA: BOB LIM", "IC: 000000-00-1234"])
 
     assert result.full_name is None

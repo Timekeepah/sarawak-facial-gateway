@@ -97,7 +97,7 @@ void main() {
       );
       await tester.enterText(
         find.byKey(const Key('register_ic_field')),
-        '950101-13-1234',
+        '000000-00-1234',
       );
       await tester.enterText(
         find.byKey(const Key('register_password_field')),
@@ -167,7 +167,7 @@ void main() {
       initialUser: const AuthUser(
         id: 'susp-1',
         displayName: 'Suspended Demo',
-        icNumber: '900101130001',
+        icNumber: '000000000001',
         icNumberMasked: '••••••-••-0001',
         accountState: AccountState.suspended,
       ),
@@ -192,7 +192,7 @@ void main() {
       initialUser: const AuthUser(
         id: 'pin-1',
         displayName: 'Pending Pin Demo',
-        icNumber: '900101130002',
+        icNumber: '000000000002',
         icNumberMasked: '••••••-••-0002',
         accountState: AccountState.pendingPin,
       ),
@@ -213,7 +213,7 @@ void main() {
       initialUser: const AuthUser(
         id: 'rev-1',
         displayName: 'Pending Review Demo',
-        icNumber: '900101130003',
+        icNumber: '000000000003',
         icNumberMasked: '••••••-••-0003',
         accountState: AccountState.pendingReview,
       ),

@@ -17,9 +17,9 @@ reset role;
 select pg_temp.check_true((select api_key_hash='PROVISION_BEFORE_ACTIVATION' from kiosks), 'kiosk hash preserved');
 \echo == R1 re-enrolment needs a NEW scan
 insert into public.profiles(id,ic_number,full_name,email,pin_hash,enrolment_status,consent_status,profile_state) values
- ('00000000-0000-0000-0000-0000000000f6','900101015551','Reenrol Stale','u6@x.test','h','ENROLMENT_COMPLETED','CONSENT_GRANTED','active'),
- ('00000000-0000-0000-0000-0000000000f7','900101015552','Mixed Gen','u7@x.test',null,'ENROLMENT_STARTED','CONSENT_GRANTED','pending_face'),
- ('00000000-0000-0000-0000-0000000000f8','900101015553','Reenrol Fresh','u8@x.test','h','ENROLMENT_COMPLETED','CONSENT_GRANTED','active');
+ ('00000000-0000-0000-0000-0000000000f6','000000005551','Reenrol Stale','u6@x.test','h','ENROLMENT_COMPLETED','CONSENT_GRANTED','active'),
+ ('00000000-0000-0000-0000-0000000000f7','000000005552','Mixed Gen','u7@x.test',null,'ENROLMENT_STARTED','CONSENT_GRANTED','pending_face'),
+ ('00000000-0000-0000-0000-0000000000f8','000000005553','Reenrol Fresh','u8@x.test','h','ENROLMENT_COMPLETED','CONSENT_GRANTED','active');
 insert into private.sfg_biometric_templates(citizen_id,encrypted_payload,nonce,compatibility_fingerprint,encryption_version,capture_pose,generation_id,created_at)
 select u, decode(repeat('ab',600),'hex'), decode(repeat('cd',12),'hex'), '{}'::jsonb, 'sfg-aesgcm-v1', p, g, now() - interval '1 hour'
 from (values ('00000000-0000-0000-0000-0000000000f6'::uuid,'front','11111111-1111-1111-1111-111111111111'::uuid),('00000000-0000-0000-0000-0000000000f6','right','11111111-1111-1111-1111-111111111111'),('00000000-0000-0000-0000-0000000000f6','left','11111111-1111-1111-1111-111111111111'),

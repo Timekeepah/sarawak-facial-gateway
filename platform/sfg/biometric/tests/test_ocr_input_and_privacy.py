@@ -64,7 +64,7 @@ def test_declared_media_must_match_bytes() -> None:
 
 class CandidateBackend:
     def scan(self, image_bytes: bytes, *, media_type: str) -> dict[str, object]:
-        return {"full_name": "ALICE TAN", "ic": "900101-01-1234", "requires_confirmation": True}
+        return {"full_name": "ALICE TAN", "ic": "000000-00-1234", "requires_confirmation": True}
 
 
 def test_ordinary_logs_do_not_expose_candidate_or_image(caplog: pytest.LogCaptureFixture) -> None:

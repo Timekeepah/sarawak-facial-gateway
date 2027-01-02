@@ -3,8 +3,8 @@
 \pset pager off
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000a1','admin@x.test'),('00000000-0000-0000-0000-0000000000b2','u1@x.test'),('00000000-0000-0000-0000-0000000000c3','u2@x.test');
 insert into public.profiles(id,ic_number,full_name,email,pin_hash,enrolment_status,consent_status,profile_state) values
- ('00000000-0000-0000-0000-0000000000b2','900101015555','User One','u1@x.test','h','ENROLMENT_COMPLETED','CONSENT_GRANTED','active'),
- ('00000000-0000-0000-0000-0000000000c3','900101016666','User Two','u2@x.test',null,'ENROLMENT_STARTED','CONSENT_GRANTED','pending_pin');
+ ('00000000-0000-0000-0000-0000000000b2','000000005555','User One','u1@x.test','h','ENROLMENT_COMPLETED','CONSENT_GRANTED','active'),
+ ('00000000-0000-0000-0000-0000000000c3','000000006666','User Two','u2@x.test',null,'ENROLMENT_STARTED','CONSENT_GRANTED','pending_pin');
 insert into public.admin_users(user_id) values ('00000000-0000-0000-0000-0000000000a1');
 -- Reuse the existing kiosk seed. The active account needs three synthetic pose rows.
 insert into private.sfg_biometric_templates(citizen_id,encrypted_payload,nonce,compatibility_fingerprint,encryption_version,capture_pose,generation_id)
