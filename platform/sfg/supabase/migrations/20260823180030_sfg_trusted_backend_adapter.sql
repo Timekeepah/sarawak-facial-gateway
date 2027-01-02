@@ -1,5 +1,5 @@
 -- sfg_trusted_backend_adapter
--- RECOVERED 2026-08-24 from the live SFG project (ref oxpvsblgjrvfbrbaluxp),
+-- RECOVERED 2026-08-24 from the live SFG project (ref <project-ref>),
 -- applied there originally at 2026-08-23 18:00:30 UTC but never committed to
 -- this repository. Function bodies reconstructed from pg_get_functiondef;
 -- end state is equivalent to the live schema.

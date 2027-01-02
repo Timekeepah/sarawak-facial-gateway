@@ -45,7 +45,7 @@ exact public origin; wildcard CORS is rejected.
 
 1. Register a consented demo citizen through the teammate platform.
 2. Confirm the trusted backend maps the citizen, compatible encrypted template,
-   and approved PIN verifier into Supabase project `oxpvsblgjrvfbrbaluxp`.
+   and approved PIN verifier into Supabase project `<project-ref>`.
 3. Open `/kiosk` on the public HTTPS origin and grant camera permission.
 4. Capture the same participant; prove the exact frozen core matches the same
    enrolled population and advances to PIN only.

@@ -16,7 +16,7 @@ from api.services.supabase_kiosk import (
 )
 
 
-URL = "https://oxpvsblgjrvfbrbaluxp.supabase.co"
+URL = "https://project.example.invalid"
 SECRET = "sb_secret_test_only_never_real"
 CITIZEN = "11111111-2222-3333-4444-555555555555"
 TEMPLATE = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"

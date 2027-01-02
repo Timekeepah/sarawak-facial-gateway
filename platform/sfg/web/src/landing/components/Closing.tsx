@@ -1,4 +1,4 @@
-import { PLATFORM_URL, CTA_LABEL, CONTACT } from '../lib/site'
+import { PLATFORM_URL, CTA_LABEL } from '../lib/site'
 import './sections.css'
 
 const METRICS: Array<[string, string]> = [
@@ -77,12 +77,6 @@ export function Footer() {
             {CTA_LABEL}
           </a>
         </nav>
-
-        <div className="footer__contact">
-          <b>Contact us</b>
-          <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>
-          <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-        </div>
 
         <div className="footer__refs">
           <b>Sources</b>

@@ -41,11 +41,14 @@ npm run build
 ```
 
 For the local UI, run the API and Vite server in separate terminals after setting
-only the canonical names in `config/kiosk.env.example`:
+the local values in `config/kiosk.env.example`. For `APP_ENV=demo` or
+`production`, also set `SUPABASE_PROJECT_REF=<project-ref>` in the service
+environment. Use the approved 20-character project identifier without a URL.
+The service requires it for both the Edge adapter and user verification.
 
 ```powershell
 $env:PYTHONPATH = 'kiosk/service;biometric-core/src'
-& kiosk/service/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir kiosk/service --host 127.0.0.1 --port 8000
+& kiosk/service/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir kiosk/service --host 127.0.0.1 --port 8100
 
 Set-Location kiosk/web
 npm run dev -- --host 127.0.0.1
@@ -81,6 +84,6 @@ origin must expose `/`, `/registration`, and `/kiosk`; HTTPS supplies browser
 camera permission. Attempt A may host FastAPI only if an actual personal-scope
 preview proves the native frozen stack reliable. Otherwise Attempt B keeps the
 frontends/landing on personal Vercel and proxies `/api/*` to an external trusted
-Python host using the same Supabase project `oxpvsblgjrvfbrbaluxp`.
+Python host using the same Supabase project `<project-ref>`.
 
 See `deployment/README.md` for the evidence gate and remaining blockers.

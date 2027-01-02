@@ -18,7 +18,7 @@ def _optional_int(name: str) -> int | None:
 @dataclass(frozen=True, slots=True)
 class Settings:
     app_env: str = "development"
-    api_base_url: str = "http://127.0.0.1:8000"
+    api_base_url: str = "http://127.0.0.1:8100"
     public_app_url: str = "http://127.0.0.1:5173"
     cors_allowed_origins: tuple[str, ...] = ("http://127.0.0.1:5173",)
     log_level: str = "INFO"
@@ -43,7 +43,7 @@ class Settings:
             raise ValueError("CORS_ALLOWED_ORIGINS_WILDCARD_FORBIDDEN")
         return cls(
             app_env=os.getenv("APP_ENV", "development"),
-            api_base_url=os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),
+            api_base_url=os.getenv("API_BASE_URL", "http://127.0.0.1:8100"),
             public_app_url=os.getenv("PUBLIC_APP_URL", "http://127.0.0.1:5173"),
             cors_allowed_origins=origins,
             log_level=os.getenv("LOG_LEVEL", "INFO").upper(),

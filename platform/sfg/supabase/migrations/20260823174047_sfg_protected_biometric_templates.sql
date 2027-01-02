@@ -1,5 +1,5 @@
 -- sfg_protected_biometric_templates
--- RECOVERED 2026-08-24 from the live SFG project (ref oxpvsblgjrvfbrbaluxp),
+-- RECOVERED 2026-08-24 from the live SFG project (ref <project-ref>),
 -- applied there originally at 2026-08-23 17:40:47 UTC but never committed to
 -- this repository. Reconstructed from pg catalog introspection; end state is
 -- byte-equivalent to the live schema. Zero rows existed at recovery time.

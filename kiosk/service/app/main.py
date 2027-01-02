@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -21,8 +23,6 @@ from .settings import Settings
 from .supabase_edge_adapter import EdgeSessionRepository, SupabaseEdgeAdapter
 
 
-SUPABASE_PROJECT_URL = "https://oxpvsblgjrvfbrbaluxp.supabase.co"
-EDGE_ADAPTER_URL = f"{SUPABASE_PROJECT_URL}/functions/v1/sfg-backend-adapter"
 APPROVED_ENCRYPTION_VERSION = "sfg-aesgcm-v1"
 
 
@@ -96,6 +96,13 @@ def create_app(
     return app
 
 
+def project_url() -> str:
+    ref = os.environ.get("SUPABASE_PROJECT_REF", "").strip()
+    if not re.fullmatch(r"[a-z0-9]{20}", ref):
+        raise ValueError("SUPABASE_PROJECT_REF_REQUIRED_OR_INVALID")
+    return f"https://{ref}.supabase.co"
+
+
 def create_production_app(
     settings: Settings | None = None,
     *,
@@ -112,7 +119,7 @@ def create_production_app(
         raise ValueError("BIOMETRIC_TEMPLATE_ENCRYPTION_KEY_REQUIRED")
 
     edge = edge_adapter or SupabaseEdgeAdapter(
-        EDGE_ADAPTER_URL,
+        f"{project_url()}/functions/v1/sfg-backend-adapter",
         resolved.biometric_template_encryption_key,
         approved_encryption_version=APPROVED_ENCRYPTION_VERSION,
     )
@@ -132,7 +139,7 @@ def create_production_app(
 
     registration = RegistrationService(
         core=registration_core,
-        auth=auth_verifier or SupabaseAuthVerifier(SUPABASE_PROJECT_URL),
+        auth=auth_verifier or SupabaseAuthVerifier(project_url()),
         repository=edge,
         cipher=gateway.cipher,
         encryption_version=APPROVED_ENCRYPTION_VERSION,

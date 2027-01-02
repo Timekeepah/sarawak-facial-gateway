@@ -53,6 +53,11 @@ if (page === "setup") {
 }
 
 if (page === "amount" && requireSetup()) {
+  clearPayment();
+  if (location.hash === "#restart") {
+    showError("We couldn’t verify your face. Please start a new payment.");
+    history.replaceState(null, "", location.pathname);
+  }
   document.getElementById("amount-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const amount = Number(document.getElementById("amount").value);
@@ -67,17 +72,49 @@ if (page === "amount" && requireSetup()) {
 
 if (page === "scan" && requireSetup()) {
   const current = payment();
-  if (!current) window.location.replace("amount.html");
+  if (current) startScan(current);
+  else location.replace("amount.html");
+}
+
+function startScan(current) {
+  sessionStorage.removeItem("sfg_identification");
   const video = document.getElementById("camera");
-  let stream = null;
-  const stopCamera = () => { if (stream) stream.getTracks().forEach((track) => track.stop()); stream = null; video.srcObject = null; };
-  navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((active) => {
-    stream = active; video.srcObject = active;
-  }).catch(() => showError("Camera permission is required. Check browser settings and try again."));
   const captureButton = document.getElementById("capture");
+  let stream;
+  let ended = false;
+
+  function stopCamera() {
+    ended = true;
+    captureButton.disabled = true;
+    stream?.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
+  }
+
+  function restart() {
+    stopCamera();
+    clearPayment();
+    location.replace("amount.html#restart");
+  }
+
+  function promptTurn(pose) {
+    document.getElementById("arrow").textContent = pose === "left" ? "←" : "→";
+    document.getElementById("direction").textContent = "Turn " + pose;
+    document.getElementById("instruction").textContent =
+      `Turn your head slightly to the ${pose}, then hold still.`;
+    captureButton.textContent = "Capture head turn";
+  }
+
+  if (current.required_pose) promptTurn(current.required_pose);
+  navigator.mediaDevices?.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((active) => {
+    if (ended) return active.getTracks().forEach((track) => track.stop());
+    stream = active;
+    video.srcObject = active;
+  }).catch(() => showError("Camera permission is required. Check browser settings and try again."));
+
   captureButton.addEventListener("click", async () => {
     if (!stream || !video.videoWidth) return showError("Wait for the camera preview before capturing.");
     captureButton.disabled = true;
+    document.getElementById("error").hidden = true;
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
@@ -85,23 +122,48 @@ if (page === "scan" && requireSetup()) {
     canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
     canvas.width = 1; canvas.height = 1;
+    if (ended) return;
     if (!blob) { captureButton.disabled = false; return showError("The camera frame could not be prepared."); }
     const form = new FormData();
     form.set("session_id", current.session_id); form.set("nonce", current.nonce); form.set("frame", blob, "capture.jpg");
     try {
       const result = await api("/pay/identify", { method: "POST", body: form });
+      if (ended) return;
+      // A challenge contains no capture or identity fields. Capture another
+      // frame on the next tap without changing the session or nonce.
+      if ("required_pose" in result) {
+        const pose = result.required_pose;
+        if (pose !== "left" && pose !== "right") return restart();
+        current.required_pose = pose;
+        setPayment(current);
+        promptTurn(pose);
+        return;
+      }
       if (result.capture_status !== "CAPTURE_READY") {
-        captureButton.disabled = false;
-        return showError(result.capture_status === "NO_FACE" ? "No face was detected. Keep one face inside the guide and try again." : "The face capture was not ready. Adjust your position and try again.");
+        return showError(result.capture_status === "NO_FACE"
+          ? "No face was detected. Keep one face inside the oval and try again."
+          : "Keep just one face inside the oval and try again.");
       }
-      if (result.match_status !== "MATCH_CONFIRMED" || result.identity_confirmation_status !== "IDENTITY_CONFIRMATION_REQUIRED") {
-        stopCamera();
-        return showError("No safe identity match was confirmed. Cancel and start a new payment.");
-      }
+      if (result.liveness_status !== "PAD_LIVE" || result.match_status !== "MATCH_CONFIRMED" ||
+          result.identity_confirmation_status !== "IDENTITY_CONFIRMATION_REQUIRED") return restart();
+
       stopCamera();
-      sessionStorage.setItem("sfg_identification", JSON.stringify(result));
-      window.location.assign("confirm.html");
-    } catch (error) { stopCamera(); showError(error.message); }
+      sessionStorage.setItem("sfg_identification", JSON.stringify({ ...result, session_id: current.session_id }));
+      location.replace("confirm.html");
+    } catch (error) {
+      if (ended) return;
+      if (error.code === "pose_mismatch") {
+        return showError(current.required_pose
+          ? `Turn slightly to your ${current.required_pose} and try again.`
+          : "Face forward and try again.");
+      }
+      if (["identity_not_confirmed", "liveness_rejected", "identify_limit_reached",
+           "session_expired", "session_not_found"].includes(error.code)) return restart();
+      stopCamera();
+      showError(error.message);
+    } finally {
+      if (!ended) captureButton.disabled = false;
+    }
   });
   const cancel = async () => {
     stopCamera();
@@ -110,13 +172,35 @@ if (page === "scan" && requireSetup()) {
   };
   document.getElementById("cancel").addEventListener("click", cancel);
   window.addEventListener("pagehide", stopCamera, { once: true });
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    clearPayment();
+    location.replace("amount.html");
+  });
 }
 
 if (page === "confirm" && requireSetup()) {
   const current = payment();
   const identity = JSON.parse(sessionStorage.getItem("sfg_identification") || "null");
-  if (!current || !identity) window.location.replace("amount.html");
-  if (identity?.identity_confirmation_status !== "IDENTITY_CONFIRMATION_REQUIRED") window.location.replace("amount.html");
+  if (current && identity?.session_id === current.session_id &&
+      identity.identity_confirmation_status === "IDENTITY_CONFIRMATION_REQUIRED") {
+    showConfirmation(current, identity);
+  } else {
+    location.replace("amount.html");
+  }
+}
+
+function showConfirmation(current, identity) {
+  // Back navigation must not reveal a previous customer's details or PIN.
+  window.addEventListener("pagehide", () => {
+    document.body.hidden = true;
+    document.getElementById("pin").value = "";
+    sessionStorage.removeItem("sfg_identification");
+  }, { once: true });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.replace("amount.html");
+  });
+  document.body.hidden = false;
   document.getElementById("identity").textContent = identity?.citizen_display_name || "Matched customer";
   document.getElementById("masked-ic").textContent = identity?.masked_ic || "Masked identity";
   document.getElementById("confirm-amount").value = `MYR ${identity?.amount || "0.00"}`;
@@ -127,11 +211,11 @@ if (page === "confirm" && requireSetup()) {
   const confirmProposedIdentity = async (confirmed) => {
     yesButton.disabled = true; noButton.disabled = true;
     try {
-      await api("/pay/identity/confirm", {
+      const result = await api("/pay/identity/confirm", {
         method: "POST",
         body: JSON.stringify({ session_id: current.session_id, nonce: current.nonce, confirmed }),
       });
-      if (confirmed) {
+      if (confirmed && result.identity_confirmation_status === "IDENTITY_CONFIRMED") {
         prompt.hidden = true;
         form.hidden = false;
         document.getElementById("pin").focus();
