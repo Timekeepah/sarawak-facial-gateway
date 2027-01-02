@@ -20,7 +20,7 @@ flutter pub get
 flutter run
 ```
 
-Choose **Log in**, enter twelve zeros and use a throwaway password. Try adding MYR 10 to the starting MYR 245.50. Open **Receipts** to see the sample purchases. The preview uses a separate set of example receipts.
+Choose **Log in**, enter twelve zeros and use a throwaway password. Enter 10 in **Other amount** on the top-up screen. The balance should rise from MYR 245.50 to MYR 255.50. Open **Receipts** to see the sample purchases. The preview uses a separate set of example receipts.
 
 To build the demo APK, run `flutter build apk --release` from `mobile/` after `flutter pub get`. The file is `mobile/build/app/outputs/flutter-apk/app-release.apk`. It uses Android debug signing for local installation.
 
@@ -47,7 +47,7 @@ python -m pytest -q api/tests/test_flows.py api/tests/test_biometric_routes.py
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open the [API docs](http://127.0.0.1:8000/docs) and try `GET /health`. Stop the server with Ctrl+C.
+Open the [API docs](http://127.0.0.1:8000/docs) and try `GET /health`. If port 8000 is busy, use `--port 18000` and open [the docs on port 18000](http://127.0.0.1:18000/docs). Stop the server with Ctrl+C.
 
 ### 4. Payment kiosk · `platform/sfg/kiosk/`
 
@@ -60,6 +60,8 @@ python -m playwright install chromium
 python -m unittest discover kiosk-tests
 python -m http.server 5501 --bind 127.0.0.1 --directory kiosk
 ```
+
+If the Chromium download is blocked, set `CHROMIUM_PATH` to your installed Chromium executable before running the tests. On Linux, for example, run `CHROMIUM_PATH=/usr/bin/chromium python -m unittest discover kiosk-tests`.
 
 Open the [kiosk setup page](http://127.0.0.1:5501/). A connected payment needs the [configured platform](platform/sfg/README.md), a kiosk key and a test account. The separate [presentation kiosk](kiosk/README.md) on port 5173 creates a local receipt without debiting the wallet.
 
