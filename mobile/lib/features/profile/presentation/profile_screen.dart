@@ -145,6 +145,21 @@ class ProfileScreen extends StatelessWidget {
                           height: 98,
                           fit: BoxFit.cover,
                         )
+                      : (profile?.avatarUrl != null &&
+                            profile!.avatarUrl!.isNotEmpty)
+                      ? Image.network(
+                          profile.avatarUrl!,
+                          width: 84,
+                          height: 98,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SfgArt(
+                            'avatar-arch',
+                            width: 84,
+                            height: 98,
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Profile picture placeholder',
+                          ),
+                        )
                       : const SfgArt(
                           'avatar-arch',
                           width: 84,

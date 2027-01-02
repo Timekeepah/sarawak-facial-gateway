@@ -117,6 +117,24 @@ class _ReviewActivateScreenState extends State<ReviewActivateScreen> {
                     : null,
                 child: const Text('Activate account'),
               ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  key: const Key('review_signout_button'),
+                  onPressed: () => context.read<AuthBloc>().add(
+                    const AuthSignOutRequested(),
+                  ),
+                  child: const Text(
+                    'Sign out',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.red,
+                    ),
+                  ),
+                ),
+              ),
             ],
           );
         },

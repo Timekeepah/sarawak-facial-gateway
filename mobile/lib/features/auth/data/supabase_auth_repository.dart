@@ -403,8 +403,8 @@ class SupabaseAuthRepository implements AuthRepository {
       await db.upsertCachedProfile({
         'user_id': user.id,
         'display_name': user.displayName,
-        'email': user.email,
-        'ic_number': user.icNumber,
+        'email': '',
+        'ic_number': '',
         'ic_number_masked': user.icNumberMasked,
         'profile_state': user.accountState.value,
         'enrolment_status': user.enrolmentStatus,

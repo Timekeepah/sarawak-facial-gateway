@@ -48,6 +48,19 @@ class SupabaseProfileRepository implements ProfileRepository {
         // Offline fallback uses local copy below.
       }
       cachedBytes = await _readLocalAvatar(id);
+      if (cachedBytes == null) {
+        try {
+          final downloaded = await _client.storage
+              .from('avatars')
+              .download(avatarPath);
+          if (downloaded.isNotEmpty) {
+            cachedBytes = downloaded;
+            await _saveLocalAvatar(id, downloaded);
+          }
+        } catch (_) {
+          // Offline or unavailable avatar download falls back to signedUrl / placeholder.
+        }
+      }
     }
 
     return CitizenProfile(
