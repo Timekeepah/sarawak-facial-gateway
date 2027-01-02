@@ -87,3 +87,16 @@ def test_production_composition_rejects_registration_core_drift():
             registration_core=FakeRegistrationCore(biometric=FakeCore()),
             auth_verifier=FakeAuth(),
         )
+
+
+def test_project_url_uses_only_a_valid_environment_reference(monkeypatch):
+    from app.main import project_url
+
+    monkeypatch.delenv("SUPABASE_PROJECT_REF", raising=False)
+    with pytest.raises(ValueError, match="SUPABASE_PROJECT_REF"):
+        project_url()
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", "invalid.example/path")
+    with pytest.raises(ValueError, match="SUPABASE_PROJECT_REF"):
+        project_url()
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", "a" * 20)
+    assert project_url() == "https://" + "a" * 20 + ".supabase.co"

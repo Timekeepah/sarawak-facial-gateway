@@ -364,9 +364,9 @@ def test_a_native_api_mode_session_is_accepted_without_the_supabase_verifier(
 
     client: TestClient = biometric["client"]
     registration = client.post("/auth/register", json={
-        "ic": "880712135423",
+        "ic": "000101130000",
         "full_name": "Aisyah Rahman",
-        "email": "citizen-880712135423@example.com",
+        "email": "citizen-000101130000@example.com",
         "password": "Str0ngPassw0rd",
         "password_confirm": "Str0ngPassw0rd",
     })

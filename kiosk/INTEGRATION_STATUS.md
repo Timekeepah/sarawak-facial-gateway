@@ -16,7 +16,7 @@ Vercel link, or deployment was performed.
 
 ## Authoritative Supabase read-only probe
 
-Project: `oxpvsblgjrvfbrbaluxp`.
+Project: `<project-ref>`.
 
 - Two profiles currently satisfy `ENROLMENT_COMPLETED` and `CONSENT_GRANTED`.
 - Zero legacy face template rows are currently `TEMPLATE_ACTIVE`.

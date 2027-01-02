@@ -22,3 +22,25 @@ The Flutter app and staff dashboard are on `mad/mobile` and `mad/admin`. This ba
 - **Database checks** — From the root, run `bash docs/mad/db-tests/run_all.sh` with [these prerequisites](docs/mad/db-tests/README.md). See the [approval and undo table](docs/mad/DB_COMPARISON.md). Optional 010 must stay on hold while the website is supported.
 
 Keep credentials and model data outside Git. The separate face branch needs a kiosk that can prompt for a turn before it can be used for the payment demo.
+
+### Windows presentation setup
+
+Run these commands from the repository root in PowerShell with 64-bit Python
+and Node 22+. The launcher uses separate environments for the presentation
+kiosk and the platform API. Their dependency versions differ.
+
+```powershell
+py -3.10 -m venv kiosk/service/.venv
+& kiosk/service/.venv/Scripts/python.exe -m pip install -r kiosk/service/requirements.lock.txt -r biometric-core/requirements-biometric-core.lock.txt
+py -3.13 -m venv platform/sfg/.venv-main
+& platform/sfg/.venv-main/Scripts/python.exe -m pip install -r platform/sfg/api/requirements.txt -r platform/sfg/api/requirements-biometric.txt
+npm ci --prefix kiosk/web
+npm ci --prefix platform/sfg/web
+```
+
+Follow the [kiosk setup](kiosk/README.md) for the models and local settings.
+The launcher reads the kiosk settings from the root `.env.local` and requires
+`BIOMETRIC_TEMPLATE_ENCRYPTION_KEY`. For hosted demo or production mode set
+`SUPABASE_PROJECT_REF=<project-ref>` there too. The platform uses its own
+[setup](platform/sfg/README.md) and `platform/sfg/web/.env.local`.
+Keep both files private. Start with `.\run-demo.cmd`.

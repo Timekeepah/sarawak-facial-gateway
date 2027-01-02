@@ -11,7 +11,7 @@ from api.services.template_persister import SupabaseTemplatePersister, TemplateP
 from api.services.template_sealer import SealedTemplateBundle
 
 
-URL = "https://oxpvsblgjrvfbrbaluxp.supabase.co"
+URL = "https://project.example.invalid"
 SECRET = "sb_secret_test_only_never_real"
 BUNDLE = SealedTemplateBundle(
     encrypted_payload=base64.b64encode(bytes(64)).decode("ascii"),

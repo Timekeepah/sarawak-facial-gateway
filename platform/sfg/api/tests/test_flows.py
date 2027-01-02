@@ -27,12 +27,12 @@ def test_registration_login_enrolment_wallet_family_and_idempotency(api_client) 
     client: TestClient = api_client["client"]
     account = register_and_activate(client)
     headers = bearer(account["token"])
-    login = client.post("/auth/login", json={"ic": "880712-13-5423", "password": account["password"]})
+    login = client.post("/auth/login", json={"ic": "000101-13-0000", "password": account["password"]})
     assert login.status_code == 200
     assert login.json()["enrolment_status"] == "ENROLMENT_COMPLETED"
     invalid_password = f"Aa9!{secrets.token_urlsafe(12)}"
     unknown = client.post("/auth/login", json={"ic": "900101135555", "password": invalid_password})
-    wrong = client.post("/auth/login", json={"ic": "880712135423", "password": invalid_password})
+    wrong = client.post("/auth/login", json={"ic": "000101130000", "password": invalid_password})
     assert (unknown.status_code, unknown.json()) == (wrong.status_code, wrong.json())
 
     topup_key = "topup-idempotency-0001"

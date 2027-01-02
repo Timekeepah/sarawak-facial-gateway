@@ -22,7 +22,7 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def register_and_activate(client: TestClient, ic: str = "880712135423") -> dict[str, str]:
+def register_and_activate(client: TestClient, ic: str = "000101130000") -> dict[str, str]:
     password = f"Aa9!{secrets.token_urlsafe(14)}"
     pin = f"{secrets.randbelow(800000) + 100000:06d}"
     while pin in {ic[:6], f"{ic[4:6]}{ic[2:4]}{ic[:2]}"} or len(set(pin)) == 1:

@@ -690,7 +690,7 @@
 }
 @media (min-width: 1000px) {
   .footer__grid {
-    grid-template-columns: 1.4fr 0.7fr 0.9fr 1.2fr;
+    grid-template-columns: 1.4fr 0.7fr 1.2fr;
   }
 }
 .footer b {
@@ -720,22 +720,10 @@
     color: #fff;
   }
 }
-.footer__contact,
 .footer__refs {
   display: flex;
   flex-direction: column;
   gap: 5px;
-}
-.footer__contact a {
-  font-size: 0.93rem;
-  padding: 4px 0;
-  width: fit-content;
-}
-@media (hover: hover) {
-  .footer__contact a:hover {
-    color: #fff;
-    text-decoration: underline;
-  }
 }
 .footer__refs span {
   font-size: 0.82rem;
