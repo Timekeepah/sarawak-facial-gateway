@@ -152,9 +152,28 @@ class _ReceiptRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isTopUp = receipt.type == 'topup';
+    final normalizedStatus = receipt.status.trim().toLowerCase();
+    final isCompleted = normalizedStatus == 'completed';
+    final isFailed =
+        normalizedStatus == 'failed' ||
+        normalizedStatus == 'rejected' ||
+        normalizedStatus == 'cancelled' ||
+        normalizedStatus == 'reversed';
+    final isCompletedCredit = receipt.isCredit && isCompleted;
     final placeText = (receipt.merchantLocation?.trim().isNotEmpty ?? false)
         ? receipt.merchantLocation!.trim()
         : 'Location not recorded';
+    final iconName = isCompleted
+        ? (receipt.isCredit ? 'arrow-in' : 'arrow-out')
+        : (isFailed ? 'alert' : 'info');
+    final iconColor = isFailed ? AppColors.red : AppColors.lintel;
+    final iconBg = isFailed ? AppColors.redSoft : AppColors.tint;
+    final amountColor = isCompletedCredit
+        ? AppColors.green
+        : (isFailed
+              ? AppColors.red
+              : (!isCompleted ? AppColors.slate : AppColors.ink));
+    final statusWord = isFailed ? 'Failed' : 'Pending';
 
     return InkWell(
       key: Key('receipt_item_${receipt.id}'),
@@ -167,16 +186,9 @@ class _ReceiptRow extends StatelessWidget {
             Container(
               width: 42,
               height: 42,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.tint,
-              ),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: iconBg),
               alignment: Alignment.center,
-              child: SfgIcon(
-                receipt.isCredit ? 'arrow-in' : 'arrow-out',
-                size: 20,
-                color: AppColors.lintel,
-              ),
+              child: SfgIcon(iconName, size: 20, color: iconColor),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -206,12 +218,14 @@ class _ReceiptRow extends StatelessWidget {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            placeText,
+                            isCompleted
+                                ? placeText
+                                : '$placeText · $statusWord',
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 13,
-                              color: AppColors.slate,
+                              color: isFailed ? AppColors.red : AppColors.slate,
                             ),
                           ),
                         ),
@@ -219,12 +233,14 @@ class _ReceiptRow extends StatelessWidget {
                     )
                   else
                     Text(
-                      receipt.reference,
+                      isCompleted
+                          ? receipt.reference
+                          : '${receipt.reference} · $statusWord',
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13,
-                        color: AppColors.slate,
+                        color: isFailed ? AppColors.red : AppColors.slate,
                       ),
                     ),
                 ],
@@ -237,7 +253,7 @@ class _ReceiptRow extends StatelessWidget {
                 fontFamily: 'Inter',
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: receipt.isCredit ? AppColors.green : AppColors.ink,
+                color: amountColor,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),

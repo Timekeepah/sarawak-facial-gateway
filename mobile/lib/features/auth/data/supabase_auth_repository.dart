@@ -385,10 +385,14 @@ class SupabaseAuthRepository implements AuthRepository {
     final epoch = _epoch.current;
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
-      _epoch.advance();
+      final previousUserId = _cachedUser?.id ?? _lastKnownUserId;
+      final newEpoch = _epoch.advance();
       _cachedUser = null;
       _lastKnownUserId = null;
-      _sessionController.add(null);
+      if (!_sessionController.isClosed) {
+        _sessionController.add(null);
+      }
+      await _runLocalCleanupOnce(previousUserId, newEpoch);
       return null;
     }
     try {

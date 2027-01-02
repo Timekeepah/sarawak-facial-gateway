@@ -67,8 +67,12 @@ class SqliteNotificationRepository implements NotificationRepository {
       return;
     }
     final capturedEpoch = _sessionEpoch?.current;
+    final dbEpoch = _localDb.writeEpochForUser(userId);
     bool isCurrent() {
       if (_currentUserIdProvider() != userId) {
+        return false;
+      }
+      if (_localDb.writeEpochForUser(userId) != dbEpoch) {
         return false;
       }
       final epoch = _sessionEpoch;
@@ -78,12 +82,15 @@ class SqliteNotificationRepository implements NotificationRepository {
     if (!isCurrent()) {
       return;
     }
-    await _localDb.upsertAlertForUser(userId, {
-      'id': id,
-      'title': title,
-      'body': body,
-      'created_at': createdAt.toUtc().toIso8601String(),
-      'is_read': 0,
-    }, shouldWrite: isCurrent);
+    await SfgLocalDb.runWithWriteGuard(
+      isCurrent,
+      () => _localDb.upsertAlertForUser(userId, {
+        'id': id,
+        'title': title,
+        'body': body,
+        'created_at': createdAt.toUtc().toIso8601String(),
+        'is_read': 0,
+      }),
+    );
   }
 }

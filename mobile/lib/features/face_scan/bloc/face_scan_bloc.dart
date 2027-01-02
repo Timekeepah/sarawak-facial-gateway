@@ -139,6 +139,19 @@ class FaceScanBloc extends Bloc<FaceScanEvent, FaceScanState> {
         return;
       }
 
+      if (!result.positionsComplete.contains(pose.id)) {
+        final feedback = FaceScanMessages.fromCaptureResult(result);
+        // Stay on the requested pose if the service omitted it.
+        emit(
+          state.copyWith(
+            stage: FaceScanStage.capturing,
+            acceptedPoses: state.acceptedPoses,
+            feedbackMessage: feedback.message,
+          ),
+        );
+        return;
+      }
+
       final updatedPoses = <String>{
         ...state.acceptedPoses,
         ...result.positionsComplete,

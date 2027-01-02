@@ -16,9 +16,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
   final Duration topUpTimeout;
   final StreamController<DashboardSnapshot> _controller =
       StreamController<DashboardSnapshot>.broadcast();
-  String? _pendingTopUpKey;
-  double? _pendingTopUpAmount;
-  String? _pendingTopUpUserId;
+  final Map<String, String> _pendingTopUpKeys = <String, String>{};
   bool _topUpInFlight = false;
 
   @override
@@ -102,15 +100,12 @@ class SupabaseDashboardRepository implements DashboardRepository {
     return snapshot;
   }
 
-  void _clearPendingTopUp() {
-    _pendingTopUpKey = null;
-    _pendingTopUpAmount = null;
-    _pendingTopUpUserId = null;
-  }
+  String _topUpBucket(String? userId, double amount) =>
+      '${userId ?? ''}:${amount.toStringAsFixed(2)}';
 
-  void _clearPendingTopUpIfMatches(String key) {
-    if (_pendingTopUpKey == key) {
-      _clearPendingTopUp();
+  void _clearPendingTopUpIfMatches(String bucket, String key) {
+    if (_pendingTopUpKeys[bucket] == key) {
+      _pendingTopUpKeys.remove(bucket);
     }
   }
 
@@ -130,14 +125,8 @@ class SupabaseDashboardRepository implements DashboardRepository {
     }
     _topUpInFlight = true;
     final userId = _client.auth.currentUser?.id;
-    final canReuse =
-        _pendingTopUpKey != null &&
-        _pendingTopUpAmount == amount &&
-        _pendingTopUpUserId == userId;
-    final key = canReuse ? _pendingTopUpKey! : const Uuid().v4();
-    _pendingTopUpKey = key;
-    _pendingTopUpAmount = amount;
-    _pendingTopUpUserId = userId;
+    final bucket = _topUpBucket(userId, amount);
+    final key = _pendingTopUpKeys.putIfAbsent(bucket, () => const Uuid().v4());
 
     var succeeded = false;
     try {
@@ -147,7 +136,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
             params: {'p_amount': amount, 'p_idempotency_key': key},
           )
           .timeout(topUpTimeout);
-      _clearPendingTopUpIfMatches(key);
+      _clearPendingTopUpIfMatches(bucket, key);
       succeeded = true;
     } on PostgrestException catch (error) {
       final statusCode = int.tryParse((error.code ?? '').trim());
@@ -159,7 +148,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
         );
       }
       // Server explicitly refused the top-up; clear only if this call owns it.
-      _clearPendingTopUpIfMatches(key);
+      _clearPendingTopUpIfMatches(bucket, key);
       throw AppFailure(
         error.message.isNotEmpty ? error.message : 'Top-up failed.',
         code: error.code,
@@ -196,7 +185,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
 
   @override
   void dispose() {
-    _clearPendingTopUp();
+    _pendingTopUpKeys.clear();
     unawaited(_controller.close());
   }
 }

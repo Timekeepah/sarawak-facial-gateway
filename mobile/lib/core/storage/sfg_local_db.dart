@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -9,11 +11,24 @@ class SfgLocalDb {
   SfgLocalDb({this._databaseFactory, this._databasePath});
 
   static const String dbName = 'sfg_receipts.db';
-  static const int dbVersion = 4;
+  static const int dbVersion = 5;
+  static const Object _writeGuardZoneKey = Object();
+
+  /// Runs [action] with a transactional write guard inspected by
+  /// [upsertAlertForUser] without changing its public signature.
+  static Future<T> runWithWriteGuard<T>(
+    bool Function() shouldWrite,
+    Future<T> Function() action,
+  ) {
+    return runZoned(action, zoneValues: {_writeGuardZoneKey: shouldWrite});
+  }
 
   final DatabaseFactory? _databaseFactory;
   final String? _databasePath;
   Database? _database;
+  final Map<String, int> _userWriteEpochs = <String, int>{};
+
+  int writeEpochForUser(String userId) => _userWriteEpochs[userId] ?? 0;
 
   Future<Database> get database async {
     final existing = _database;
@@ -48,6 +63,8 @@ class SfgLocalDb {
               'UPDATE receipts SET merchant_location = NULL, '
               'latitude = NULL, longitude = NULL',
             );
+          }
+          if (oldVersion < 5) {
             await db.execute(
               "UPDATE cached_profiles SET email = '', ic_number = ''",
             );
@@ -215,6 +232,7 @@ class SfgLocalDb {
 
   /// Removes all locally cached personal rows for [userId] on sign-out.
   Future<void> deleteAllDataForUser(String userId) async {
+    _userWriteEpochs[userId] = (_userWriteEpochs[userId] ?? 0) + 1;
     final db = await database;
     await db.transaction((txn) async {
       await txn.delete(
@@ -229,11 +247,11 @@ class SfgLocalDb {
 
   Future<void> upsertAlertForUser(
     String userId,
-    Map<String, Object?> row, {
-    bool Function()? shouldWrite,
-  }) async {
+    Map<String, Object?> row,
+  ) async {
     final db = await database;
     await db.transaction((txn) async {
+      final shouldWrite = Zone.current[_writeGuardZoneKey] as bool Function()?;
       if (shouldWrite != null && !shouldWrite()) {
         return;
       }

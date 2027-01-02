@@ -443,4 +443,80 @@ void main() {
     expect(row?['email'], '');
     expect(row?['ic_number'], '');
   });
+
+  test('Addition 3: refreshUser cleans local SQLite data when currentUser is already empty', () async {
+    final db = SfgLocalDb(
+      databaseFactory: databaseFactoryFfi,
+      databasePath: inMemoryDatabasePath,
+    );
+    addTearDown(db.close);
+    await db.replaceReceiptsForUser('A', [_sampleReceipt('A').toDbRow()]);
+    expect(await db.getReceiptsForUser('A'), hasLength(1));
+
+    final client = _MockSupabaseClient();
+    final auth = _MockGoTrueClient();
+    final events = StreamController<AuthState>.broadcast();
+    addTearDown(events.close);
+    final session = _makeSession('A');
+    User? currentUser = session.user;
+    when(() => client.auth).thenReturn(auth);
+    when(() => auth.currentUser).thenAnswer((_) => currentUser);
+    when(() => auth.currentSession).thenReturn(session);
+    when(() => auth.onAuthStateChange).thenAnswer((_) => events.stream);
+
+    final repo = SupabaseAuthRepository(client: client, localDb: db);
+    addTearDown(repo.dispose);
+    // Simulate session already known via currentSession/_lastKnownUserId before sign-out.
+    currentUser = null;
+    expect(await repo.refreshUser(), isNull);
+    expect(await db.getReceiptsForUser('A'), isEmpty);
+  });
+
+  test('Addition 4: unknown top-up key is kept per user and amount across other amounts', () async {
+    final calls = <Map<String, Object?>>[];
+    final client = SupabaseClient(
+      'https://example.invalid',
+      'fixture-anon-key',
+      httpClient: fake.MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        calls.add(body);
+        if (body['p_amount'] == 10 && calls.length == 1) {
+          return http.Response(
+            '<html>bad gateway</html>',
+            502,
+            headers: {'content-type': 'text/html'},
+          );
+        }
+        return http.Response(
+          jsonEncode({'message': 'declined', 'code': 'P0001'}),
+          400,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    addTearDown(client.dispose);
+    await client.auth.setInitialSession(
+      jsonEncode({
+        'access_token': 'fixture',
+        'token_type': 'bearer',
+        'user': {
+          'id': 'A',
+          'aud': 'authenticated',
+          'created_at': '2026-01-01T00:00:00Z',
+          'app_metadata': <String, dynamic>{},
+          'user_metadata': <String, dynamic>{},
+        },
+      }),
+    );
+    final repo = SupabaseDashboardRepository(client: client);
+    addTearDown(repo.dispose);
+
+    await expectLater(repo.simulateTopUp(10), throwsA(isA<AppFailure>()));
+    await expectLater(repo.simulateTopUp(20), throwsA(isA<AppFailure>()));
+    await expectLater(repo.simulateTopUp(10), throwsA(isA<AppFailure>()));
+
+    expect(calls, hasLength(3));
+    expect(calls[1]['p_idempotency_key'], isNot(calls[0]['p_idempotency_key']));
+    expect(calls[2]['p_idempotency_key'], calls[0]['p_idempotency_key']);
+  });
 }
