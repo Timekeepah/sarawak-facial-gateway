@@ -23,21 +23,12 @@ class CachingReceiptRepository implements ReceiptRepository {
   final SfgLocalDb _localDb;
   final String? Function() _currentUserIdProvider;
   final SessionEpoch? _sessionEpoch;
-  int _loadGeneration = 0;
 
-  bool _isCurrent(
-    String resolvedUserId,
-    int? capturedEpoch,
-    int dbEpoch,
-    int reqGen,
-  ) {
+  bool _isCurrent(String resolvedUserId, int? capturedEpoch, int dbEpoch) {
     if (_currentUserIdProvider() != resolvedUserId) {
       return false;
     }
     if (_localDb.writeEpochForUser(resolvedUserId) != dbEpoch) {
-      return false;
-    }
-    if (reqGen != _loadGeneration) {
       return false;
     }
     final epoch = _sessionEpoch;
@@ -52,22 +43,20 @@ class CachingReceiptRepository implements ReceiptRepository {
     }
     final capturedEpoch = _sessionEpoch?.current;
     final dbEpoch = _localDb.writeEpochForUser(resolvedUserId);
-    final reqGen = ++_loadGeneration;
 
     try {
       final remote = await _remoteDataSource.fetchReceiptsForUser(
         resolvedUserId,
       );
-      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch, reqGen)) {
+      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch)) {
         return const ReceiptLoadResult(receipts: [], isOffline: false);
       }
       await _localDb.replaceReceiptsForUser(
         resolvedUserId,
         remote.map((item) => item.toDbRow()).toList(growable: false),
-        shouldWrite: () =>
-            _isCurrent(resolvedUserId, capturedEpoch, dbEpoch, reqGen),
+        shouldWrite: () => _isCurrent(resolvedUserId, capturedEpoch, dbEpoch),
       );
-      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch, reqGen)) {
+      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch)) {
         return const ReceiptLoadResult(receipts: [], isOffline: false);
       }
       return ReceiptLoadResult(
@@ -95,11 +84,11 @@ class CachingReceiptRepository implements ReceiptRepository {
         isOffline: false,
       );
     } catch (_) {
-      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch, reqGen)) {
+      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch)) {
         return const ReceiptLoadResult(receipts: [], isOffline: true);
       }
       final cachedRows = await _localDb.getReceiptsForUser(resolvedUserId);
-      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch, reqGen)) {
+      if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch)) {
         return const ReceiptLoadResult(receipts: [], isOffline: true);
       }
       final cached = cachedRows

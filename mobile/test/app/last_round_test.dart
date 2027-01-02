@@ -519,4 +519,42 @@ void main() {
     expect(calls[1]['p_idempotency_key'], isNot(calls[0]['p_idempotency_key']));
     expect(calls[2]['p_idempotency_key'], calls[0]['p_idempotency_key']);
   });
+
+  test(
+    'concurrent loadReceipts calls for the same login both return rows',
+    () async {
+      final db = SfgLocalDb(
+        databaseFactory: databaseFactoryFfi,
+        databasePath: inMemoryDatabasePath,
+      );
+      addTearDown(db.close);
+      final remote = _MockReceiptRemote();
+      final first = Completer<List<ReceiptRecord>>();
+      final second = Completer<List<ReceiptRecord>>();
+      var calls = 0;
+      when(() => remote.fetchReceiptsForUser('A')).thenAnswer((_) {
+        calls++;
+        return calls == 1 ? first.future : second.future;
+      });
+
+      final cache = CachingReceiptRepository(
+        remoteDataSource: remote,
+        localDb: db,
+        currentUserIdProvider: () => 'A',
+      );
+
+      final load1 = cache.loadReceipts(userId: 'A');
+      final load2 = cache.loadReceipts(userId: 'A');
+      first.complete([_sampleReceipt('A', id: 'tx-1')]);
+      second.complete([_sampleReceipt('A', id: 'tx-2')]);
+
+      final res1 = await load1;
+      final res2 = await load2;
+
+      expect(res1.isOffline, isFalse);
+      expect(res2.isOffline, isFalse);
+      expect(res1.receipts.map((r) => r.id), ['tx-1']);
+      expect(res2.receipts.map((r) => r.id), ['tx-2']);
+    },
+  );
 }
