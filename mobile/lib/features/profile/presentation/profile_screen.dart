@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,9 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback? onVersionLongPress;
 
   void _handleVersionLongPress(BuildContext context) {
+    if (kReleaseMode) {
+      return;
+    }
     final overrideCallback = onVersionLongPress;
     if (overrideCallback != null) {
       overrideCallback();
@@ -38,6 +42,8 @@ class ProfileScreen extends StatelessWidget {
           context,
           store: store,
           defaultBaseUrl: config.faceApiBaseUrl,
+          allowedOverrideHosts: config.parsedAllowedFaceHosts,
+          allowOverride: !kReleaseMode,
         ),
       );
     } catch (_) {
@@ -138,6 +144,21 @@ class ProfileScreen extends StatelessWidget {
                           width: 84,
                           height: 98,
                           fit: BoxFit.cover,
+                        )
+                      : (profile?.avatarUrl != null &&
+                            profile!.avatarUrl!.isNotEmpty)
+                      ? Image.network(
+                          profile.avatarUrl!,
+                          width: 84,
+                          height: 98,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SfgArt(
+                            'avatar-arch',
+                            width: 84,
+                            height: 98,
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Profile picture placeholder',
+                          ),
                         )
                       : const SfgArt(
                           'avatar-arch',

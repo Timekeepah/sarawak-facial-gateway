@@ -365,6 +365,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (state.errorMessage != null &&
+                      state.errorMessage!.isNotEmpty) ...[
+                    SfgStatusBanner(
+                      key: const Key('dashboard_error_banner'),
+                      tone: SfgStatusTone.error,
+                      message: state.errorMessage!,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

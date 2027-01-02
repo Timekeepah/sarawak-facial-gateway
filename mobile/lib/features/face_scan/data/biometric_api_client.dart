@@ -42,6 +42,7 @@ class BiometricApiClient {
     final token = await _requireToken();
 
     final request = http.MultipartRequest('POST', uri)
+      ..followRedirects = false
       ..headers['Authorization'] = 'Bearer $token'
       ..fields['session_id'] = session.sessionId
       ..fields['nonce'] = session.nonce
@@ -65,6 +66,16 @@ class BiometricApiClient {
       throw FaceScanException(FaceScanMessages.unreachable());
     } on http.ClientException {
       throw FaceScanException(FaceScanMessages.unreachable());
+    }
+
+    if (response.statusCode >= 300 && response.statusCode < 400) {
+      throw const FaceScanException(
+        FaceScanFeedback(
+          code: 'redirect_blocked',
+          message:
+              'Unexpected redirect from face service. Please try again later.',
+        ),
+      );
     }
 
     final json = _parseJsonBody(response.body);
@@ -115,33 +126,35 @@ class BiometricApiClient {
   }) async {
     final uri = await _buildUri(path);
     final token = await _requireToken();
-    final headers = <String, String>{
-      'Authorization': 'Bearer $token',
-      'Accept': 'application/json',
-      if (body != null) 'Content-Type': 'application/json',
-    };
+    final request = http.Request(method, uri)
+      ..followRedirects = false
+      ..headers['Authorization'] = 'Bearer $token'
+      ..headers['Accept'] = 'application/json';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
 
     final http.Response response;
     try {
-      if (method == 'GET') {
-        response = await _httpClient
-            .get(uri, headers: headers)
-            .timeout(timeout);
-      } else {
-        response = await _httpClient
-            .post(
-              uri,
-              headers: headers,
-              body: body == null ? null : jsonEncode(body),
-            )
-            .timeout(timeout);
-      }
+      final streamed = await _httpClient.send(request).timeout(timeout);
+      response = await http.Response.fromStream(streamed).timeout(timeout);
     } on TimeoutException {
       throw FaceScanException(FaceScanMessages.unreachable(isTimeout: true));
     } on SocketException {
       throw FaceScanException(FaceScanMessages.unreachable());
     } on http.ClientException {
       throw FaceScanException(FaceScanMessages.unreachable());
+    }
+
+    if (response.statusCode >= 300 && response.statusCode < 400) {
+      throw const FaceScanException(
+        FaceScanFeedback(
+          code: 'redirect_blocked',
+          message:
+              'Unexpected redirect from face service. Please try again later.',
+        ),
+      );
     }
 
     if (response.statusCode == 204 && allowNoContent) {

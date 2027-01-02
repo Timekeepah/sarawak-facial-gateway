@@ -34,14 +34,20 @@ final class DashboardCleared extends DashboardEvent {
 }
 
 final class DashboardSnapshotReceived extends DashboardEvent {
-  const DashboardSnapshotReceived(this.snapshot);
+  const DashboardSnapshotReceived(this.snapshot, {this.generation});
 
   final DashboardSnapshot snapshot;
+  final int? generation;
 
   @override
-  List<Object?> get props => [snapshot];
+  List<Object?> get props => [snapshot, generation];
 }
 
 final class DashboardStreamErrored extends DashboardEvent {
-  const DashboardStreamErrored();
+  const DashboardStreamErrored({this.generation});
+
+  final int? generation;
+
+  @override
+  List<Object?> get props => [generation];
 }

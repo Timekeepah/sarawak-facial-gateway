@@ -38,17 +38,19 @@ class ProfileCubit extends Cubit<ProfileState> {
 
   final ProfileRepository _profileRepository;
   final MediaPickerService _mediaPickerService;
+  int _generation = 0;
 
   Future<void> loadProfile({String? userId}) async {
+    final gen = ++_generation;
     emit(const ProfileState(isLoading: true));
     try {
       final profile = await _profileRepository.getProfile(userId: userId);
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(ProfileState(profile: profile));
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(const ProfileState(errorMessage: 'Unable to load profile.'));
@@ -56,22 +58,23 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   Future<void> updateDisplayName(String displayName, {String? userId}) async {
+    final gen = _generation;
     try {
       final updated = await _profileRepository.updateProfile(
         displayName: displayName,
         userId: userId,
       );
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(ProfileState(profile: updated, message: 'Name updated.'));
     } on AppFailure catch (failure) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(ProfileState(profile: state.profile, errorMessage: failure.message));
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -87,21 +90,23 @@ class ProfileCubit extends Cubit<ProfileState> {
     AvatarMediaSource source, {
     String? userId,
   }) async {
+    final gen = _generation;
+    final ownerUserId = userId ?? state.profile?.userId;
     try {
       final bytes = await _mediaPickerService.pickImageBytes(source);
-      if (bytes == null) {
+      if (bytes == null || isClosed || gen != _generation) {
         return;
       }
       final updated = await _profileRepository.uploadAvatarBytes(
         rawBytes: bytes,
-        userId: userId,
+        userId: ownerUserId,
       );
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(ProfileState(profile: updated, message: 'Profile picture saved.'));
     } on AppFailure catch (failure) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -112,7 +117,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         ),
       );
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -127,6 +132,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   Future<void> openMediaSettings() => _mediaPickerService.openSettings();
 
   void clear() {
+    _generation++;
     emit(const ProfileState());
   }
 }

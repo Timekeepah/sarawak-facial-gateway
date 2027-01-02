@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
 import 'package:sfg_mobile/app/config/server_address_store.dart';
 import 'package:sfg_mobile/core/storage/sfg_local_db.dart';
@@ -94,6 +95,8 @@ class AppDependencies {
     final resolver = FaceApiEndpointResolver(
       store: store,
       defaultBaseUrl: config.faceApiBaseUrl,
+      allowedOverrideHosts: config.parsedAllowedFaceHosts,
+      allowOverride: !kReleaseMode,
     );
     final db = localDb ?? SfgLocalDb();
     final apiClient = BiometricApiClient(

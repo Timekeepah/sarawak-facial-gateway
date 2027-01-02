@@ -29,6 +29,54 @@ class DataStorageScreen extends StatelessWidget {
               ),
               SizedBox(height: tokens.spaceLg),
               const _StorageCard(
+                icon: Icons.vpn_key_outlined,
+                title: 'Login session',
+                location: 'On this phone (Android secure storage)',
+                detail:
+                    'Encrypted auth token stored via Android Keystore so you '
+                    'stay signed in safely. Removed immediately on sign-out.',
+              ),
+              SizedBox(height: tokens.spaceMd),
+              const _StorageCard(
+                icon: Icons.person_outline,
+                title: 'Minimal offline profile',
+                location: 'On this phone (SQLite: sfg_receipts.db)',
+                detail:
+                    'Stores only your user ID, display name, masked IC, and '
+                    'account state so offline sign-in works safely. Full IC '
+                    'numbers and emails are never cached offline.',
+              ),
+              SizedBox(height: tokens.spaceMd),
+              const _StorageCard(
+                icon: Icons.notifications_outlined,
+                title: 'Saved payment and top-up alerts',
+                location: 'On this phone (SQLite: sfg_receipts.db)',
+                detail:
+                    'Per-user history of completed kiosk payments and top-ups '
+                    'for this account. Cleared on sign-out.',
+              ),
+              SizedBox(height: tokens.spaceMd),
+              const _StorageCard(
+                icon: Icons.offline_pin_outlined,
+                title: 'Receipts and kiosks cache',
+                location: 'On this phone (SQLite: sfg_receipts.db)',
+                detail:
+                    'Saved per signed-in user so receipts and kiosk details '
+                    'remain readable offline. User receipts are cleared on '
+                    'sign-out.',
+              ),
+              SizedBox(height: tokens.spaceMd),
+              const _StorageCard(
+                icon: Icons.photo_outlined,
+                title: 'Profile picture',
+                location: 'Supabase Storage (private bucket: avatars)',
+                detail:
+                    'Resized to 512 px JPEG under avatars/<your-id>/avatar.jpg '
+                    'with a local offline copy on this phone that is cleared '
+                    'on sign-out.',
+              ),
+              SizedBox(height: tokens.spaceMd),
+              const _StorageCard(
                 icon: Icons.face_outlined,
                 title: 'Face scan photos',
                 location: 'Memory only — never saved',
@@ -38,30 +86,12 @@ class DataStorageScreen extends StatelessWidget {
               ),
               SizedBox(height: tokens.spaceMd),
               const _StorageCard(
-                icon: Icons.photo_outlined,
-                title: 'Profile picture',
-                location: 'Supabase Storage (private bucket: avatars)',
-                detail:
-                    'Resized to 512 px JPEG under avatars/<your-id>/avatar.jpg '
-                    'with a local offline copy on this phone.',
-              ),
-              SizedBox(height: tokens.spaceMd),
-              const _StorageCard(
-                icon: Icons.offline_pin_outlined,
-                title: 'Receipts and kiosks cache',
-                location: 'On this phone (SQLite: sfg_receipts.db)',
-                detail:
-                    'Saved per signed-in user so receipts and kiosk details '
-                    'remain readable offline.',
-              ),
-              SizedBox(height: tokens.spaceMd),
-              const _StorageCard(
                 icon: Icons.lock_outline,
-                title: 'Server address override',
-                location: 'On this phone (Android secure storage)',
+                title: 'Debug-only server address override',
+                location: 'Debug builds only (Android secure storage)',
                 detail:
-                    'Used only if the demo face service address changes '
-                    'between builds.',
+                    'Accepted only for allowlisted https:// hosts in debug '
+                    'builds and disabled completely in release builds.',
               ),
             ],
           ),

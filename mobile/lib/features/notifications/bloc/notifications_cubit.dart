@@ -23,8 +23,10 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
   final NotificationRepository _notificationRepository;
   String? _activeUserId;
+  int _generation = 0;
 
   Future<void> loadNotifications({String? userId}) async {
+    final gen = ++_generation;
     final resolvedUserId = userId ?? _activeUserId;
     _activeUserId = resolvedUserId;
     emit(const NotificationsState(isLoading: true));
@@ -32,12 +34,12 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       final items = await _notificationRepository.listNotifications(
         userId: resolvedUserId,
       );
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(NotificationsState(items: items));
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -47,18 +49,23 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   Future<void> markAsRead(String id, {String? userId}) async {
+    final gen = _generation;
     final resolvedUserId = userId ?? _activeUserId;
     await _notificationRepository.markAsRead(id, userId: resolvedUserId);
+    if (isClosed || gen != _generation) {
+      return;
+    }
     final items = await _notificationRepository.listNotifications(
       userId: resolvedUserId,
     );
-    if (isClosed) {
+    if (isClosed || gen != _generation) {
       return;
     }
     emit(NotificationsState(items: items));
   }
 
   void clear() {
+    _generation++;
     _activeUserId = null;
     emit(const NotificationsState());
   }

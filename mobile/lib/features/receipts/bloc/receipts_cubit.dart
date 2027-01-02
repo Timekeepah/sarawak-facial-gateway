@@ -58,12 +58,14 @@ class ReceiptsCubit extends Cubit<ReceiptsState> {
     : super(const ReceiptsState());
 
   final ReceiptRepository _receiptRepository;
+  int _generation = 0;
 
   Future<void> loadReceipts({String? userId}) async {
+    final gen = ++_generation;
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
       final result = await _receiptRepository.loadReceipts(userId: userId);
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -75,7 +77,7 @@ class ReceiptsCubit extends Cubit<ReceiptsState> {
         ),
       );
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -94,6 +96,7 @@ class ReceiptsCubit extends Cubit<ReceiptsState> {
   Future<void> syncReceipts({String? userId}) => loadReceipts(userId: userId);
 
   void clear() {
+    _generation++;
     emit(const ReceiptsState());
   }
 }

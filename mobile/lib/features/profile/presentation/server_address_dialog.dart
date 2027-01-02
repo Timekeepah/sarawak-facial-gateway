@@ -9,10 +9,14 @@ Future<void> showServerAddressDialog(
   BuildContext context, {
   required ServerAddressStore store,
   required String defaultBaseUrl,
+  Set<String> allowedOverrideHosts = const <String>{},
+  bool allowOverride = true,
 }) async {
   final resolver = FaceApiEndpointResolver(
     store: store,
     defaultBaseUrl: defaultBaseUrl,
+    allowedOverrideHosts: allowedOverrideHosts,
+    allowOverride: allowOverride,
   );
   final existingOverride = await store.readOverride();
   if (!context.mounted) {

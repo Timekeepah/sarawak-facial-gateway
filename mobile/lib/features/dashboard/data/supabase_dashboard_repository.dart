@@ -12,6 +12,9 @@ class SupabaseDashboardRepository implements DashboardRepository {
   final SupabaseClient _client;
   final StreamController<DashboardSnapshot> _controller =
       StreamController<DashboardSnapshot>.broadcast();
+  String? _pendingTopUpKey;
+  double? _pendingTopUpAmount;
+  String? _pendingTopUpUserId;
 
   @override
   Stream<DashboardSnapshot> watchDashboard() => _controller.stream;
@@ -85,8 +88,16 @@ class SupabaseDashboardRepository implements DashboardRepository {
       ),
       recentActivity: activity,
     );
-    _controller.add(snapshot);
+    if (_client.auth.currentUser?.id == userId && !_controller.isClosed) {
+      _controller.add(snapshot);
+    }
     return snapshot;
+  }
+
+  void _clearPendingTopUp() {
+    _pendingTopUpKey = null;
+    _pendingTopUpAmount = null;
+    _pendingTopUpUserId = null;
   }
 
   @override
@@ -97,18 +108,41 @@ class SupabaseDashboardRepository implements DashboardRepository {
         code: 'invalid_amount',
       );
     }
-    final key = const Uuid().v4();
+    final userId = _client.auth.currentUser?.id;
+    final canReuse =
+        _pendingTopUpKey != null &&
+        _pendingTopUpAmount == amount &&
+        _pendingTopUpUserId == userId;
+    final key = canReuse ? _pendingTopUpKey! : const Uuid().v4();
+    _pendingTopUpKey = key;
+    _pendingTopUpAmount = amount;
+    _pendingTopUpUserId = userId;
+
     try {
       await _client.rpc<void>(
         'sfg_user_topup_wallet',
         params: {'p_amount': amount, 'p_idempotency_key': key},
       );
-      await refresh();
+      _clearPendingTopUp();
     } on PostgrestException catch (error) {
+      // Server explicitly refused the top-up; safe to issue a new key next time.
+      _clearPendingTopUp();
       throw AppFailure(
         error.message.isNotEmpty ? error.message : 'Top-up failed.',
         code: error.code,
       );
+    } catch (_) {
+      // Outcome is unknown (timeout/lost response): keep the same idempotency key.
+      throw const AppFailure(
+        'Could not confirm whether the top-up completed. Try again safely.',
+        code: 'topup_unknown_outcome',
+      );
+    }
+
+    try {
+      await refresh();
+    } catch (_) {
+      // Top-up already succeeded; ignore transient refresh failure.
     }
   }
 
@@ -125,6 +159,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
 
   @override
   void dispose() {
+    _clearPendingTopUp();
     unawaited(_controller.close());
   }
 }

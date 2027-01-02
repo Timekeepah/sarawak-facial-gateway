@@ -229,14 +229,28 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
 
   static String _formatMethod(ReceiptRecord receipt) {
     final raw = receipt.authMethod?.trim();
-    if (raw != null && raw.isNotEmpty) {
-      return switch (raw.toUpperCase()) {
-        'FACE_AND_PIN' || 'FACE_PIN' => 'Face + PIN',
-        'TOPUP' || 'TOP_UP' => 'Top-up',
-        _ => raw,
-      };
+    if (raw == null || raw.isEmpty) {
+      return 'Not recorded';
     }
-    return receipt.type == 'topup' ? 'Top-up' : 'Face + PIN';
+    return switch (raw.toLowerCase()) {
+      'guardian_pin' => 'Guardian PIN',
+      'face_and_pin' || 'face_pin' => 'Face + PIN',
+      'topup' || 'top_up' || 'wallet_topup' || 'simulated_topup' => 'Top-up',
+      'family_transfer' || 'transfer' => 'Transfer',
+      _ => _humanizeMethod(raw),
+    };
+  }
+
+  static String _humanizeMethod(String raw) {
+    final words = raw
+        .split(RegExp(r'[_-]+'))
+        .where((word) => word.isNotEmpty)
+        .map(
+          (word) =>
+              '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
+        )
+        .toList(growable: false);
+    return words.isEmpty ? 'Not recorded' : words.join(' ');
   }
 }
 

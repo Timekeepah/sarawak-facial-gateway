@@ -44,11 +44,12 @@ class FaceScanException implements Exception {
 /// internals or stack traces.
 abstract final class FaceScanMessages {
   static const String consentText =
-      'SFG uses your camera to turn your face into an encrypted numeric '
-      'template used to recognise you at SFG kiosks. The camera picture '
-      'itself is not saved. It is checked in memory and then discarded. '
-      'The template is stored encrypted. Re-enrolling replaces it. This is '
-      'a university prototype.';
+      'This university prototype sends camera frames to the SFG face service '
+      'to identify you at participating kiosks. We use an encrypted numeric '
+      'face template. It can be stored on the service computer and in the '
+      'database, including incomplete attempts on the computer. Re-enrolment '
+      'replaces the active template. Earlier versions may remain stored. We '
+      'do not keep a permanent camera picture.';
 
   static const String fallbackUnknownMessage =
       'This capture could not be accepted. Adjust your position or lighting '

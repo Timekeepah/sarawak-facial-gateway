@@ -12,14 +12,30 @@ class SupabaseAuthRepository implements AuthRepository {
     required this._client,
     this._localDb,
     this.onSignOutCleanup,
-  });
+  }) {
+    try {
+      _authStateSubscription = _client.auth.onAuthStateChange.listen((data) {
+        if (data.event == AuthChangeEvent.signedOut || data.session == null) {
+          _sessionEpoch++;
+          _cachedUser = null;
+          if (!_sessionController.isClosed) {
+            _sessionController.add(null);
+          }
+        }
+      });
+    } catch (_) {
+      // Mocked clients in tests may not stub onAuthStateChange.
+    }
+  }
 
   final SupabaseClient _client;
   final SfgLocalDb? _localDb;
   final Future<void> Function(String userId)? onSignOutCleanup;
   final StreamController<AuthUser?> _sessionController =
       StreamController<AuthUser?>.broadcast();
+  StreamSubscription<AuthState>? _authStateSubscription;
   AuthUser? _cachedUser;
+  int _sessionEpoch = 0;
 
   static const Set<String> _invalidSessionCodes = {
     '401',
@@ -36,23 +52,52 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser?> restoreSession() async {
+    final epoch = _sessionEpoch;
     final session = _client.auth.currentSession;
     if (session == null) {
       _cachedUser = null;
       return null;
     }
+    if (session.isExpired) {
+      try {
+        await signOut();
+      } catch (_) {
+        // Local session is already invalidated before any remote await.
+      }
+      return null;
+    }
     try {
       final user = await _fetchProfile(session.user.id);
+      if (epoch != _sessionEpoch ||
+          _client.auth.currentUser?.id != session.user.id) {
+        return null;
+      }
       await _saveCachedProfile(user);
+      if (epoch != _sessionEpoch) {
+        return null;
+      }
       _cachedUser = user;
       _sessionController.add(user);
       return user;
     } catch (error) {
+      if (epoch != _sessionEpoch) {
+        return null;
+      }
       if (_isSessionInvalidError(error)) {
-        await signOut();
+        try {
+          await signOut();
+        } catch (_) {
+          // Local session already ended.
+        }
+        return null;
+      }
+      if (session.isExpired) {
         return null;
       }
       final cached = await _loadCachedProfile(session.user.id);
+      if (epoch != _sessionEpoch) {
+        return null;
+      }
       if (cached != null) {
         _cachedUser = cached;
         _sessionController.add(cached);
@@ -71,6 +116,7 @@ class SupabaseAuthRepository implements AuthRepository {
     required String identifier,
     required String password,
   }) async {
+    final epoch = ++_sessionEpoch;
     final email = AuthValidators.internalIdentityEmail(identifier);
     try {
       final response = await _client.auth.signInWithPassword(
@@ -85,7 +131,19 @@ class SupabaseAuthRepository implements AuthRepository {
         );
       }
       final user = await _fetchProfile(authUser.id);
+      if (epoch != _sessionEpoch) {
+        throw const AppFailure(
+          'Session changed during sign-in. Please try again.',
+          code: 'session_changed',
+        );
+      }
       await _saveCachedProfile(user);
+      if (epoch != _sessionEpoch) {
+        throw const AppFailure(
+          'Session changed during sign-in. Please try again.',
+          code: 'session_changed',
+        );
+      }
       _cachedUser = user;
       _sessionController.add(user);
       return user;
@@ -248,21 +306,40 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<AuthUser?> refreshUser() async {
+    final epoch = _sessionEpoch;
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
+      _sessionEpoch++;
       _cachedUser = null;
       _sessionController.add(null);
       return null;
     }
     try {
       final user = await _fetchProfile(userId);
+      if (epoch != _sessionEpoch || _client.auth.currentUser?.id != userId) {
+        return null;
+      }
       await _saveCachedProfile(user);
+      if (epoch != _sessionEpoch) {
+        return null;
+      }
       _cachedUser = user;
       _sessionController.add(user);
       return user;
     } catch (error) {
+      if (epoch != _sessionEpoch) {
+        return null;
+      }
       if (_isSessionInvalidError(error)) {
-        await signOut();
+        try {
+          await signOut();
+        } catch (_) {
+          // Local session is already ended.
+        }
+        return null;
+      }
+      if (_client.auth.currentUser?.id != userId) {
+        _cachedUser = null;
         return null;
       }
       return _cachedUser;
@@ -271,7 +348,12 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    _sessionEpoch++;
     final previousUserId = _cachedUser?.id ?? _client.auth.currentUser?.id;
+    _cachedUser = null;
+    if (!_sessionController.isClosed) {
+      _sessionController.add(null);
+    }
     if (previousUserId != null && previousUserId.isNotEmpty) {
       try {
         await _localDb?.deleteAllDataForUser(previousUserId);
@@ -285,12 +367,11 @@ class SupabaseAuthRepository implements AuthRepository {
       }
     }
     await _client.auth.signOut();
-    _cachedUser = null;
-    _sessionController.add(null);
   }
 
   @override
   void dispose() {
+    unawaited(_authStateSubscription?.cancel());
     unawaited(_sessionController.close());
   }
 
@@ -322,8 +403,8 @@ class SupabaseAuthRepository implements AuthRepository {
       await db.upsertCachedProfile({
         'user_id': user.id,
         'display_name': user.displayName,
-        'email': user.email,
-        'ic_number': user.icNumber,
+        'email': '',
+        'ic_number': '',
         'ic_number_masked': user.icNumberMasked,
         'profile_state': user.accountState.value,
         'enrolment_status': user.enrolmentStatus,
