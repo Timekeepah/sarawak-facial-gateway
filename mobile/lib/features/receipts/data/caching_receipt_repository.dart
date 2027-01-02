@@ -23,6 +23,8 @@ class CachingReceiptRepository implements ReceiptRepository {
   final SfgLocalDb _localDb;
   final String? Function() _currentUserIdProvider;
   final SessionEpoch? _sessionEpoch;
+  int _requestSeq = 0;
+  final Map<String, int> _latestSavedSeqByUser = <String, int>{};
 
   bool _isCurrent(String resolvedUserId, int? capturedEpoch, int dbEpoch) {
     if (_currentUserIdProvider() != resolvedUserId) {
@@ -43,6 +45,7 @@ class CachingReceiptRepository implements ReceiptRepository {
     }
     final capturedEpoch = _sessionEpoch?.current;
     final dbEpoch = _localDb.writeEpochForUser(resolvedUserId);
+    final requestSeq = ++_requestSeq;
 
     try {
       final remote = await _remoteDataSource.fetchReceiptsForUser(
@@ -51,11 +54,22 @@ class CachingReceiptRepository implements ReceiptRepository {
       if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch)) {
         return const ReceiptLoadResult(receipts: [], isOffline: false);
       }
-      await _localDb.replaceReceiptsForUser(
-        resolvedUserId,
-        remote.map((item) => item.toDbRow()).toList(growable: false),
-        shouldWrite: () => _isCurrent(resolvedUserId, capturedEpoch, dbEpoch),
-      );
+      if (requestSeq > (_latestSavedSeqByUser[resolvedUserId] ?? 0)) {
+        await _localDb.replaceReceiptsForUser(
+          resolvedUserId,
+          remote.map((item) => item.toDbRow()).toList(growable: false),
+          shouldWrite: () {
+            if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch)) {
+              return false;
+            }
+            if (requestSeq <= (_latestSavedSeqByUser[resolvedUserId] ?? 0)) {
+              return false;
+            }
+            _latestSavedSeqByUser[resolvedUserId] = requestSeq;
+            return true;
+          },
+        );
+      }
       if (!_isCurrent(resolvedUserId, capturedEpoch, dbEpoch)) {
         return const ReceiptLoadResult(receipts: [], isOffline: false);
       }

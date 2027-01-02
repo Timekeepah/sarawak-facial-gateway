@@ -182,6 +182,8 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
             generation == _sessionGeneration &&
             _activeContentUserId == userId) {
           unawaited(_notificationsCubit.loadNotifications(userId: userId));
+          _dashboardBloc.add(const DashboardRefreshRequested());
+          unawaited(_receiptsCubit.loadReceipts(userId: userId));
         }
       },
       onBeforePoll: () async {

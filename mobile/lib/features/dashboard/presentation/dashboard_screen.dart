@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -162,176 +163,186 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ? 'Hello.'
             : 'Hello, ${snapshot.greetingName}.';
 
-        return Scaffold(
-          backgroundColor: AppColors.paper,
-          body: Column(
-            children: [
-              // Flat #EA580C header 300 dp with faint receding arches.
-              // Every word on orange is >= 19 dp bold.
-              Container(
-                constraints: BoxConstraints(minHeight: 272 + topInset),
-                width: double.infinity,
-                color: AppColors.door,
-                child: Stack(
-                  children: [
-                    const Positioned.fill(
-                      child: ExcludeSemantics(
-                        child: ClipRect(
-                          child: CustomPaint(painter: SfgHeaderArchesPainter()),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light.copyWith(
+            statusBarColor: Colors.transparent,
+          ),
+          child: Scaffold(
+            backgroundColor: AppColors.paper,
+            body: Column(
+              children: [
+                // Flat #EA580C header 300 dp with faint receding arches.
+                // Every word on orange is >= 19 dp bold.
+                Container(
+                  constraints: BoxConstraints(minHeight: 272 + topInset),
+                  width: double.infinity,
+                  color: AppColors.door,
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(
+                        child: ExcludeSemantics(
+                          child: ClipRect(
+                            child: CustomPaint(
+                              painter: SfgHeaderArchesPainter(),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(20, topInset + 12, 12, 20),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      greeting,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontFamily: 'Inter',
-                                        color: AppColors.paper,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w700,
-                                        height: 28 / 22,
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(20, topInset + 12, 12, 20),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        greeting,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          color: AppColors.paper,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          height: 28 / 22,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  IconButton(
-                                    key: const Key(
-                                      'dashboard_notifications_button',
-                                    ),
-                                    tooltip: 'Notifications',
-                                    constraints: const BoxConstraints(
-                                      minWidth: 48,
-                                      minHeight: 48,
-                                    ),
-                                    onPressed: () =>
-                                        context.push('/notifications'),
-                                    icon: const SfgIcon(
-                                      'bell',
-                                      size: 24,
-                                      color: AppColors.paper,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 24),
-                              Row(
-                                children: [
-                                  const Text(
-                                    'Wallet balance',
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      color: AppColors.paper,
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w700,
-                                      height: 24 / 19,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  if (snapshot != null)
                                     IconButton(
-                                      tooltip: state.balanceHidden
-                                          ? 'Show balance'
-                                          : 'Hide balance',
+                                      key: const Key(
+                                        'dashboard_notifications_button',
+                                      ),
+                                      tooltip: 'Notifications',
                                       constraints: const BoxConstraints(
                                         minWidth: 48,
                                         minHeight: 48,
                                       ),
                                       onPressed: () =>
-                                          context.read<DashboardBloc>().add(
-                                            const DashboardBalanceVisibilityToggled(),
-                                          ),
-                                      icon: SfgIcon(
-                                        state.balanceHidden ? 'eye' : 'eye-off',
-                                        size: 22,
+                                          context.push('/notifications'),
+                                      icon: const SfgIcon(
+                                        'bell',
+                                        size: 24,
                                         color: AppColors.paper,
                                       ),
                                     ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: RollingBalanceText(
-                                  amount: snapshot?.wallet.availableBalance,
-                                  currency: snapshot?.wallet.currency ?? 'MYR',
-                                  hidden: state.balanceHidden,
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    color: AppColors.paper,
-                                    fontSize: 48,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -1.9,
-                                    height: 56 / 48,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              SizedBox(
-                                width: 160,
-                                height: 52,
-                                child: FilledButton(
-                                  key: const Key('dashboard_topup_button'),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.paper,
-                                    foregroundColor: AppColors.lintel,
-                                    minimumSize: const Size(160, 52),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
+                                const SizedBox(height: 24),
+                                Row(
+                                  children: [
+                                    const Text(
+                                      'Wallet balance',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        color: AppColors.paper,
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w700,
+                                        height: 24 / 19,
+                                      ),
                                     ),
-                                    textStyle: const TextStyle(
+                                    const Spacer(),
+                                    if (snapshot != null)
+                                      IconButton(
+                                        tooltip: state.balanceHidden
+                                            ? 'Show balance'
+                                            : 'Hide balance',
+                                        constraints: const BoxConstraints(
+                                          minWidth: 48,
+                                          minHeight: 48,
+                                        ),
+                                        onPressed: () =>
+                                            context.read<DashboardBloc>().add(
+                                              const DashboardBalanceVisibilityToggled(),
+                                            ),
+                                        icon: SfgIcon(
+                                          state.balanceHidden
+                                              ? 'eye'
+                                              : 'eye-off',
+                                          size: 22,
+                                          color: AppColors.paper,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: RollingBalanceText(
+                                    amount: snapshot?.wallet.availableBalance,
+                                    currency:
+                                        snapshot?.wallet.currency ?? 'MYR',
+                                    hidden: state.balanceHidden,
+                                    style: const TextStyle(
                                       fontFamily: 'Inter',
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.paper,
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -1.9,
+                                      height: 56 / 48,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
-                                  onPressed: snapshot == null
-                                      ? null
-                                      : () => _openTopUpSheet(context),
-                                  child: const Text('Top up'),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 16),
+                                SizedBox(
+                                  width: 160,
+                                  height: 52,
+                                  child: FilledButton(
+                                    key: const Key('dashboard_topup_button'),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.paper,
+                                      foregroundColor: AppColors.lintel,
+                                      minimumSize: const Size(160, 52),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    onPressed: snapshot == null
+                                        ? null
+                                        : () => _openTopUpSheet(context),
+                                    child: const Text('Top up'),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              // White content sheet (28 dp top corners) seamlessly meeting #EA580C header.
-              Expanded(
-                child: ColoredBox(
-                  color: AppColors.door,
-                  child: Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: AppColors.paper,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(28),
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _buildSheetBody(context, state),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                // White content sheet (28 dp top corners) seamlessly meeting #EA580C header.
+                Expanded(
+                  child: ColoredBox(
+                    color: AppColors.door,
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: AppColors.paper,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _buildSheetBody(context, state),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

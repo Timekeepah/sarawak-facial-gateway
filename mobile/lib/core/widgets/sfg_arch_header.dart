@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
@@ -83,131 +84,144 @@ class SfgDoorwayScaffold extends StatelessWidget {
     final topInset = MediaQuery.paddingOf(context).top;
     final minHeaderHeight = (headerHeight - overlap).clamp(96.0, 320.0);
 
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      body: Column(
-        children: [
-          // Flat #EA580C header with right-bleeding faint arch outlines.
-          Container(
-            width: double.infinity,
-            constraints: BoxConstraints(minHeight: minHeaderHeight + topInset),
-            color: AppColors.door,
-            child: Stack(
-              children: [
-                const Positioned.fill(
-                  child: ExcludeSemantics(
-                    child: ClipRect(
-                      child: CustomPaint(painter: SfgHeaderArchesPainter()),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: backgroundColor,
+        body: Column(
+          children: [
+            // Flat #EA580C header with right-bleeding faint arch outlines.
+            Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                minHeight: minHeaderHeight + topInset,
+              ),
+              color: AppColors.door,
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: ClipRect(
+                        child: CustomPaint(painter: SfgHeaderArchesPainter()),
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20, topInset + 8, 20, 16),
-                  child:
-                      headerContent ??
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (onBack != null || trailing != null)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                if (onBack != null)
-                                  Transform.translate(
-                                    offset: const Offset(-12, 0),
-                                    child: IconButton(
-                                      key: backKey,
-                                      tooltip: 'Back',
-                                      constraints: const BoxConstraints(
-                                        minWidth: 48,
-                                        minHeight: 48,
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20, topInset + 8, 20, 16),
+                    child:
+                        headerContent ??
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (onBack != null || trailing != null)
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  if (onBack != null)
+                                    Transform.translate(
+                                      offset: const Offset(-12, 0),
+                                      child: IconButton(
+                                        key: backKey,
+                                        tooltip: 'Back',
+                                        constraints: const BoxConstraints(
+                                          minWidth: 48,
+                                          minHeight: 48,
+                                        ),
+                                        onPressed: onBack,
+                                        icon: const SfgIcon(
+                                          'arrow-left',
+                                          size: 24,
+                                          color: AppColors.paper,
+                                        ),
                                       ),
-                                      onPressed: onBack,
-                                      icon: const SfgIcon(
-                                        'arrow-left',
-                                        size: 24,
-                                        color: AppColors.paper,
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  const SizedBox(width: 48, height: 48),
-                                ?trailing,
-                              ],
-                            ),
-                          if (headerCenterWidget != null)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              child: Center(child: headerCenterWidget),
-                            )
-                          else if (title != null) ...[
-                            SizedBox(
-                              height: onBack != null || trailing != null
-                                  ? 8
-                                  : 28,
-                            ),
-                            Text(
-                              title!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                color: AppColors.paper,
-                                fontSize: 30,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.9,
-                                height: 34 / 30,
+                                    )
+                                  else
+                                    const SizedBox(width: 48, height: 48),
+                                  ?trailing,
+                                ],
+                              ),
+                            if (headerCenterWidget != null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                child: Center(child: headerCenterWidget),
+                              )
+                            else if (title != null) ...[
+                              SizedBox(
+                                height: onBack != null || trailing != null
+                                    ? 8
+                                    : 28,
+                              ),
+                              Text(
+                                title!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  color: AppColors.paper,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.9,
+                                  height: 34 / 30,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            // White sheet seamlessly meeting the flat #EA580C header with 28 dp rounded top corners.
+            Expanded(
+              child: ColoredBox(
+                color: AppColors.door,
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: backgroundColor,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(overlap),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: sheetScrollable
+                        ? SingleChildScrollView(
+                            padding: sheetPadding,
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: maxContentWidth,
+                                ),
+                                child: body,
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                ),
-              ],
-            ),
-          ),
-          // White sheet seamlessly meeting the flat #EA580C header with 28 dp rounded top corners.
-          Expanded(
-            child: ColoredBox(
-              color: AppColors.door,
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: backgroundColor,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(overlap),
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: sheetScrollable
-                      ? SingleChildScrollView(
-                          padding: sheetPadding,
-                          child: Center(
+                          )
+                        : Center(
                             child: ConstrainedBox(
                               constraints: BoxConstraints(
                                 maxWidth: maxContentWidth,
                               ),
-                              child: body,
+                              child: Padding(
+                                padding: sheetPadding,
+                                child: body,
+                              ),
                             ),
                           ),
-                        )
-                      : Center(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: maxContentWidth,
-                            ),
-                            child: Padding(padding: sheetPadding, child: body),
-                          ),
-                        ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

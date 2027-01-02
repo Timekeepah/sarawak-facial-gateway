@@ -52,55 +52,8 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     }
   }
 
-  Future<void> _onSubscriptionRequested(
-    DashboardSubscriptionRequested event,
-    Emitter<DashboardState> emit,
-  ) async {
-    final gen = ++_generation;
-    _activeUserId = event.userId;
-    await _subscription?.cancel();
-    _subscription = null;
-    if (isClosed || gen != _generation) {
-      return;
-    }
-    emit(const DashboardState(status: DashboardStatus.loading));
-    try {
-      final initial = await _runTrackedRefresh(gen);
-      if (isClosed || gen != _generation) {
-        return;
-      }
-      emit(
-        DashboardState(
-          status: DashboardStatus.ready,
-          snapshot: initial,
-          balanceHidden: state.balanceHidden,
-        ),
-      );
-    } on AppFailure catch (failure) {
-      if (isClosed || gen != _generation) {
-        return;
-      }
-      emit(
-        DashboardState(
-          status: DashboardStatus.failure,
-          errorMessage: failure.message,
-        ),
-      );
-      return;
-    } catch (_) {
-      if (isClosed || gen != _generation) {
-        return;
-      }
-      emit(
-        const DashboardState(
-          status: DashboardStatus.failure,
-          errorMessage: 'Unable to load dashboard right now.',
-        ),
-      );
-      return;
-    }
-
-    if (isClosed || gen != _generation) {
+  void _ensureSubscription(int gen) {
+    if (_subscription != null || isClosed || gen != _generation) {
       return;
     }
     _subscription = _dashboardRepository.watchDashboard().listen(
@@ -137,6 +90,55 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         }
       },
     );
+  }
+
+  Future<void> _onSubscriptionRequested(
+    DashboardSubscriptionRequested event,
+    Emitter<DashboardState> emit,
+  ) async {
+    final gen = ++_generation;
+    _activeUserId = event.userId;
+    await _subscription?.cancel();
+    _subscription = null;
+    if (isClosed || gen != _generation) {
+      return;
+    }
+    emit(const DashboardState(status: DashboardStatus.loading));
+    try {
+      final initial = await _runTrackedRefresh(gen);
+      if (isClosed || gen != _generation) {
+        return;
+      }
+      emit(
+        DashboardState(
+          status: DashboardStatus.ready,
+          snapshot: initial,
+          balanceHidden: state.balanceHidden,
+        ),
+      );
+    } on AppFailure catch (failure) {
+      if (isClosed || gen != _generation) {
+        return;
+      }
+      emit(
+        DashboardState(
+          status: DashboardStatus.failure,
+          errorMessage: failure.message,
+        ),
+      );
+    } catch (_) {
+      if (isClosed || gen != _generation) {
+        return;
+      }
+      emit(
+        const DashboardState(
+          status: DashboardStatus.failure,
+          errorMessage: 'Unable to load dashboard right now.',
+        ),
+      );
+    }
+
+    _ensureSubscription(gen);
   }
 
   void _onSnapshotReceived(
@@ -185,6 +187,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       if (isClosed || gen != _generation) {
         return;
       }
+      _ensureSubscription(gen);
       emit(
         state.copyWith(
           status: DashboardStatus.ready,

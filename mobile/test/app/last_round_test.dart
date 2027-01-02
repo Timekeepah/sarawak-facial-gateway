@@ -5,11 +5,16 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart' as fake;
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sfg_mobile/app/app.dart';
+import 'package:sfg_mobile/app/app_dependencies.dart';
 import 'package:sfg_mobile/app/config/app_config.dart';
 import 'package:sfg_mobile/app/config/server_address_store.dart';
 import 'package:sfg_mobile/core/models/app_failure.dart';
 import 'package:sfg_mobile/core/storage/sfg_local_db.dart';
+import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
+import 'package:sfg_mobile/features/auth/data/fake_auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/supabase_auth_repository.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
@@ -18,10 +23,16 @@ import 'package:sfg_mobile/features/dashboard/data/supabase_dashboard_repository
 import 'package:sfg_mobile/features/face_scan/data/biometric_api_client.dart';
 import 'package:sfg_mobile/features/face_scan/data/face_scan_messages.dart';
 import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
+import 'package:sfg_mobile/features/face_scan/data/fake_face_enrolment_repository.dart';
 import 'package:sfg_mobile/features/kiosks/bloc/kiosk_cubit.dart';
+import 'package:sfg_mobile/features/kiosks/data/fake_kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/kiosk_repository.dart';
 import 'package:sfg_mobile/features/kiosks/data/location_service.dart';
+import 'package:sfg_mobile/features/notifications/data/fake_notification_repository.dart';
+import 'package:sfg_mobile/features/notifications/data/local_notification_service.dart';
 import 'package:sfg_mobile/features/notifications/data/sqlite_notification_repository.dart';
+import 'package:sfg_mobile/features/profile/data/fake_profile_repository.dart';
+import 'package:sfg_mobile/features/profile/data/media_picker_service.dart';
 import 'package:sfg_mobile/features/receipts/data/caching_receipt_repository.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -557,4 +568,126 @@ void main() {
       expect(res2.receipts.map((r) => r.id), ['tx-2']);
     },
   );
+
+  testWidgets(
+    'Item 3: payment alert refreshes Home balance and Receipts automatically',
+    (tester) async {
+      tester.view.physicalSize = const Size(411, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const user = AuthUser(
+        id: 'u-alert',
+        displayName: 'Demo Citizen',
+        icNumber: '900101135555',
+        icNumberMasked: '••••••-••-5555',
+        email: 'demo@example.invalid',
+        accountState: AccountState.active,
+      );
+      final dashRepo = _MutableDashboardRepo(balance: 100.0);
+      final receiptRepo = _MutableReceiptRepo();
+      final notifService = FakeLocalNotificationService();
+      final deps = AppDependencies(
+        config: const AppConfig(
+          supabaseUrl: '',
+          supabasePublishableKey: '',
+          faceApiBaseUrl: '',
+          environment: 'test',
+        ),
+        authRepository: FakeAuthRepository(initialUser: user),
+        faceEnrolmentRepository: FakeFaceEnrolmentRepository(),
+        dashboardRepository: dashRepo,
+        kioskRepository: FakeKioskRepository(),
+        locationService: FakeLocationService(),
+        profileRepository: FakeProfileRepository(),
+        mediaPickerService: FakeMediaPickerService(),
+        receiptRepository: receiptRepo,
+        notificationRepository: FakeNotificationRepository(),
+        localNotificationService: notifService,
+        serverAddressStore: InMemoryServerAddressStore(),
+      );
+
+      await tester.pumpWidget(
+        SfgApp(
+          dependencies: deps,
+          enableNotificationPoller: true,
+          pollInterval: const Duration(milliseconds: 50),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pumpAndSettle();
+      expect(find.text('MYR 100.00'), findsOneWidget);
+
+      // Simulate a completed kiosk payment on the server.
+      dashRepo.balance = 85.5;
+      receiptRepo.records = [_sampleReceipt('u-alert', id: 'tx-kiosk-1')];
+
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 180)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(notifService.shown, isNotEmpty);
+      expect(find.text('MYR 85.50'), findsOneWidget);
+
+      await tester.tap(find.text('Receipts').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('receipt_item_tx-kiosk-1')), findsOneWidget);
+    },
+  );
+}
+
+class _MutableDashboardRepo implements DashboardRepository {
+  _MutableDashboardRepo({required this.balance});
+
+  double balance;
+  final StreamController<DashboardSnapshot> _controller =
+      StreamController<DashboardSnapshot>.broadcast();
+
+  @override
+  Stream<DashboardSnapshot> watchDashboard() => _controller.stream;
+
+  @override
+  Future<DashboardSnapshot> refresh() async {
+    return DashboardSnapshot(
+      userId: 'u-alert',
+      greetingName: 'Demo',
+      wallet: WalletSummary(
+        currency: 'MYR',
+        availableBalance: balance,
+        familyMemberCount: 0,
+      ),
+      recentActivity: const [],
+    );
+  }
+
+  @override
+  Future<void> simulateTopUp(double amount) async {}
+
+  @override
+  void dispose() {
+    unawaited(_controller.close());
+  }
+}
+
+class _MutableReceiptRepo implements ReceiptRepository {
+  List<ReceiptRecord> records = const [];
+
+  @override
+  Future<ReceiptLoadResult> loadReceipts({String? userId}) async =>
+      ReceiptLoadResult(receipts: records, isOffline: false);
+
+  @override
+  Future<List<ReceiptRecord>> listReceipts({String? userId}) async => records;
+
+  @override
+  Future<ReceiptRecord?> getReceiptById(String id, {String? userId}) async {
+    for (final r in records) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> syncReceipts({String? userId}) async {}
 }
