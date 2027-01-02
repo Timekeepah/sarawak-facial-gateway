@@ -12,13 +12,9 @@ OpenClaw, Sol, Luna, and Ox Alpha are workstream tools, not SFG runtime product 
 
 ## Required Reading Order Before Future Implementation
 
-1. `PRD.md`
-2. `RULES.md`
-3. `integration-contracts.md`
-4. `AGENTS.md`
-5. `PROJECT_STATE.md`
-6. Relevant `CHANGELOG.md` entries
-7. Current Git status and diff
+1. `docs/mad/CONTRACT.md` and `docs/mad/TRACEABILITY.md` for MAD
+2. `integration-contracts.md` for the root kiosk contract
+3. Current Git status and diff
 
 ## Operating Requirements
 

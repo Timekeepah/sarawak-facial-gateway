@@ -9,4 +9,4 @@ if errorlevel 1 (
     exit /b 1
 )
 
-start "SFG Development" /D "%~dp0" python scripts\run_dev.py --pause-on-error
+start "SFG Development" /D "%~dp0" python scripts\run_platform.py --pause-on-error
