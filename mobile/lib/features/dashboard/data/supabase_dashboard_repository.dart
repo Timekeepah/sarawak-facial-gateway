@@ -125,6 +125,14 @@ class SupabaseDashboardRepository implements DashboardRepository {
       );
       _clearPendingTopUp();
     } on PostgrestException catch (error) {
+      final statusCode = int.tryParse((error.code ?? '').trim());
+      if (statusCode != null && statusCode >= 500 && statusCode < 600) {
+        // Gateway/server 5xx does not prove the write failed; keep the key.
+        throw const AppFailure(
+          'Could not confirm whether the top-up completed. Try again safely.',
+          code: 'topup_unknown_outcome',
+        );
+      }
       // Server explicitly refused the top-up; safe to issue a new key next time.
       _clearPendingTopUp();
       throw AppFailure(

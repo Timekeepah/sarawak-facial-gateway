@@ -80,7 +80,9 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
           _lastSeenAt = item.issuedAt;
         }
       }
-      _seeded = true;
+      if (!result.isOffline || result.receipts.isNotEmpty) {
+        _seeded = true;
+      }
     } catch (_) {
       // Retry seeding on next poll tick.
     }
@@ -202,7 +204,9 @@ class TransactionNotificationPoller with WidgetsBindingObserver {
           // Permission denied or platform notification failure should never crash.
         }
       }
-      _seeded = true;
+      if (!result.isOffline || result.receipts.isNotEmpty) {
+        _seeded = true;
+      }
     } catch (_) {
       // Transient offline errors never crash foreground polling.
     }
