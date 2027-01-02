@@ -25,12 +25,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   final AuthRepository _authRepository;
   late final StreamSubscription<AuthUser?> _sessionSubscription;
+  int _sessionEpoch = 0;
 
   Future<void> _onSessionRequested(
     AuthSessionRequested event,
     Emitter<AuthState> emit,
   ) async {
+    final epoch = _sessionEpoch;
     final user = await _authRepository.restoreSession();
+    if (epoch != _sessionEpoch) {
+      return;
+    }
     if (user == null) {
       emit(const AuthState.unauthenticated());
     } else {
@@ -42,16 +47,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSignInRequested event,
     Emitter<AuthState> emit,
   ) async {
+    final epoch = ++_sessionEpoch;
     emit(const AuthState.loading());
     try {
       final user = await _authRepository.signIn(
         identifier: event.identifier,
         password: event.password,
       );
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(AuthState.authenticated(user));
     } on AppFailure catch (failure) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(AuthState.unauthenticated(errorMessage: failure.message));
     } catch (_) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(
         const AuthState.unauthenticated(
           errorMessage: 'Unable to sign in right now. Please try again.',
@@ -64,6 +79,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthRegisterRequested event,
     Emitter<AuthState> emit,
   ) async {
+    final epoch = ++_sessionEpoch;
     emit(const AuthState.loading());
     try {
       final user = await _authRepository.register(
@@ -73,10 +89,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
         passwordConfirm: event.passwordConfirm,
       );
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(AuthState.authenticated(user));
     } on AppFailure catch (failure) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(AuthState.unauthenticated(errorMessage: failure.message));
     } catch (_) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(
         const AuthState.unauthenticated(
           errorMessage: 'Unable to create account right now. Please try again.',
@@ -89,10 +114,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthFaceEnrolmentCompleted event,
     Emitter<AuthState> emit,
   ) async {
+    final epoch = _sessionEpoch;
     try {
       final user = await _authRepository.markFaceEnrolmentCompleted();
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(AuthState.authenticated(user));
     } on AppFailure catch (failure) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       final existing = state.user;
       emit(
         existing == null
@@ -110,14 +142,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthPinSubmitted event,
     Emitter<AuthState> emit,
   ) async {
+    final epoch = _sessionEpoch;
     final existing = state.user;
     try {
       final user = await _authRepository.setRegistrationPin(
         pin: event.pin,
         pinConfirm: event.pinConfirm,
       );
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(AuthState.authenticated(user));
     } on AppFailure catch (failure) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(
         existing == null
             ? AuthState.unauthenticated(errorMessage: failure.message)
@@ -134,11 +173,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthActivateRequested event,
     Emitter<AuthState> emit,
   ) async {
+    final epoch = _sessionEpoch;
     final existing = state.user;
     try {
       final user = await _authRepository.activateProfile();
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(AuthState.authenticated(user));
     } on AppFailure catch (failure) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       emit(
         existing == null
             ? AuthState.unauthenticated(errorMessage: failure.message)
@@ -155,8 +201,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSignOutRequested event,
     Emitter<AuthState> emit,
   ) async {
-    await _authRepository.signOut();
+    _sessionEpoch++;
     emit(const AuthState.unauthenticated());
+    try {
+      await _authRepository.signOut();
+    } catch (_) {
+      // Local session is already ended; ignore remote sign-out failures.
+    }
   }
 
   Future<void> _onProfileRefreshRequested(
@@ -166,8 +217,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (!state.isAuthenticated) {
       return;
     }
+    final epoch = _sessionEpoch;
     try {
       final user = await _authRepository.refreshUser();
+      if (epoch != _sessionEpoch || !state.isAuthenticated) {
+        return;
+      }
       if (user == null) {
         emit(const AuthState.unauthenticated());
       } else if (user != state.user) {
@@ -181,6 +236,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   void _onSessionChanged(AuthSessionChanged event, Emitter<AuthState> emit) {
     final user = event.user;
     if (user == null) {
+      _sessionEpoch++;
       emit(const AuthState.unauthenticated());
     } else {
       emit(AuthState.authenticated(user));

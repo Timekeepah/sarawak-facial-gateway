@@ -85,7 +85,9 @@ class SupabaseDashboardRepository implements DashboardRepository {
       ),
       recentActivity: activity,
     );
-    _controller.add(snapshot);
+    if (_client.auth.currentUser?.id == userId && !_controller.isClosed) {
+      _controller.add(snapshot);
+    }
     return snapshot;
   }
 

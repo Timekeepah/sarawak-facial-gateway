@@ -20,17 +20,43 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
   final DashboardRepository _dashboardRepository;
   StreamSubscription<DashboardSnapshot>? _subscription;
+  int _generation = 0;
+  final Map<int, int> _inFlightRefreshes = <int, int>{};
+  int _nextRefreshId = 0;
+
+  bool get _hasStaleInFlightRefresh =>
+      _inFlightRefreshes.values.any((g) => g != _generation);
+
+  Future<DashboardSnapshot> _runTrackedRefresh(int gen) async {
+    final id = ++_nextRefreshId;
+    _inFlightRefreshes[id] = gen;
+    try {
+      return await _dashboardRepository.refresh();
+    } finally {
+      if (gen == _generation) {
+        _inFlightRefreshes.remove(id);
+      } else {
+        // Stale refresh may push into a shared broadcast stream right before
+        // returning; keep the guard active through the microtask turn.
+        scheduleMicrotask(() => _inFlightRefreshes.remove(id));
+      }
+    }
+  }
 
   Future<void> _onSubscriptionRequested(
     DashboardSubscriptionRequested event,
     Emitter<DashboardState> emit,
   ) async {
+    final gen = ++_generation;
     await _subscription?.cancel();
     _subscription = null;
+    if (isClosed || gen != _generation) {
+      return;
+    }
     emit(const DashboardState(status: DashboardStatus.loading));
     try {
-      final initial = await _dashboardRepository.refresh();
-      if (isClosed) {
+      final initial = await _runTrackedRefresh(gen);
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -41,7 +67,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         ),
       );
     } on AppFailure catch (failure) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -52,7 +78,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       );
       return;
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -64,15 +90,18 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       return;
     }
 
+    if (isClosed || gen != _generation) {
+      return;
+    }
     _subscription = _dashboardRepository.watchDashboard().listen(
       (snapshot) {
-        if (!isClosed) {
-          add(DashboardSnapshotReceived(snapshot));
+        if (!isClosed && gen == _generation && !_hasStaleInFlightRefresh) {
+          add(DashboardSnapshotReceived(snapshot, generation: gen));
         }
       },
       onError: (_, _) {
-        if (!isClosed) {
-          add(const DashboardStreamErrored());
+        if (!isClosed && gen == _generation && !_hasStaleInFlightRefresh) {
+          add(DashboardStreamErrored(generation: gen));
         }
       },
     );
@@ -82,6 +111,9 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     DashboardSnapshotReceived event,
     Emitter<DashboardState> emit,
   ) {
+    if (event.generation != null && event.generation != _generation) {
+      return;
+    }
     emit(
       state.copyWith(
         status: DashboardStatus.ready,
@@ -95,6 +127,9 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     DashboardStreamErrored event,
     Emitter<DashboardState> emit,
   ) {
+    if (event.generation != null && event.generation != _generation) {
+      return;
+    }
     emit(
       state.copyWith(
         status: DashboardStatus.failure,
@@ -107,9 +142,10 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     DashboardRefreshRequested event,
     Emitter<DashboardState> emit,
   ) async {
+    final gen = _generation;
     try {
-      final snapshot = await _dashboardRepository.refresh();
-      if (isClosed) {
+      final snapshot = await _runTrackedRefresh(gen);
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(
@@ -120,12 +156,12 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         ),
       );
     } on AppFailure catch (failure) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(state.copyWith(errorMessage: failure.message));
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(state.copyWith(errorMessage: 'Unable to refresh dashboard.'));
@@ -136,15 +172,19 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     DashboardTopUpSimulated event,
     Emitter<DashboardState> emit,
   ) async {
+    final gen = _generation;
     try {
       await _dashboardRepository.simulateTopUp(event.amount);
+      if (!isClosed && gen == _generation && _hasStaleInFlightRefresh) {
+        add(const DashboardRefreshRequested());
+      }
     } on AppFailure catch (failure) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(state.copyWith(errorMessage: failure.message));
     } catch (_) {
-      if (isClosed) {
+      if (isClosed || gen != _generation) {
         return;
       }
       emit(state.copyWith(errorMessage: 'Unable to process demo top-up.'));
@@ -162,6 +202,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     DashboardCleared event,
     Emitter<DashboardState> emit,
   ) async {
+    _generation++;
     await _subscription?.cancel();
     _subscription = null;
     emit(const DashboardState());
@@ -169,6 +210,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
   @override
   Future<void> close() async {
+    _generation++;
     await _subscription?.cancel();
     _subscription = null;
     await super.close();

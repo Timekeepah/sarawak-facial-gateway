@@ -61,6 +61,7 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
   TransactionNotificationPoller? _poller;
   String? _pollerUserId;
   String? _activeContentUserId;
+  int _sessionGeneration = 0;
   StreamSubscription<AuthState>? _authStateSubscription;
 
   @override
@@ -124,6 +125,7 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
         user != null &&
         user.accountState == AccountState.active) {
       if (_activeContentUserId != user.id) {
+        _sessionGeneration++;
         _activeContentUserId = user.id;
         _dashboardBloc.add(const DashboardCleared());
         _receiptsCubit.clear();
@@ -134,12 +136,13 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
         unawaited(_notificationsCubit.loadNotifications(userId: user.id));
         unawaited(_profileCubit.loadProfile(userId: user.id));
       }
-      _startPollerIfEnabled(user.id);
+      _startPollerIfEnabled(user.id, _sessionGeneration);
     } else {
       _stopPoller();
       final previousUserId = _activeContentUserId;
       if (!authState.isAuthenticated ||
           user?.accountState == AccountState.suspended) {
+        _sessionGeneration++;
         _activeContentUserId = null;
         _dashboardBloc.add(const DashboardCleared());
         _receiptsCubit.clear();
@@ -158,7 +161,7 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
     }
   }
 
-  void _startPollerIfEnabled(String userId) {
+  void _startPollerIfEnabled(String userId, int generation) {
     if (!widget.enableNotificationPoller) {
       return;
     }
@@ -173,20 +176,23 @@ class _SfgAppState extends State<SfgApp> with WidgetsBindingObserver {
       notificationRepository: widget.dependencies.notificationRepository,
       interval: widget.pollInterval,
       onAlertRecorded: () {
-        if (mounted && _activeContentUserId == userId) {
+        if (mounted &&
+            generation == _sessionGeneration &&
+            _activeContentUserId == userId) {
           unawaited(_notificationsCubit.loadNotifications(userId: userId));
         }
       },
       onBeforePoll: () async {
         final refreshed = await widget.dependencies.authRepository
             .refreshUser();
-        if (refreshed == null) {
-          if (mounted) {
-            _authBloc.add(const AuthSessionChanged(null));
-          }
+        if (!mounted || generation != _sessionGeneration) {
           return false;
         }
-        if (refreshed != _authBloc.state.user && mounted) {
+        if (refreshed == null) {
+          _authBloc.add(const AuthSessionChanged(null));
+          return false;
+        }
+        if (refreshed != _authBloc.state.user) {
           _authBloc.add(AuthSessionChanged(refreshed));
         }
         return refreshed.accountState == AccountState.active;
