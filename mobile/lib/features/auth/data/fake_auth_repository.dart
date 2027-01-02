@@ -37,6 +37,8 @@ class FakeAuthRepository implements AuthRepository {
   AuthUser? _persistedSession;
   int _nextId = 1;
 
+  AuthUser? get currentUserSync => _currentUser;
+
   /// Simulates closing and reopening the app: returns the persisted user.
   void simulateRestart() {
     _currentUser = null;

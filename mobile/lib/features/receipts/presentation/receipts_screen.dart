@@ -197,6 +197,7 @@ class _ReceiptRow extends StatelessWidget {
                 children: [
                   Text(
                     receipt.merchantName,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontFamily: 'Inter',

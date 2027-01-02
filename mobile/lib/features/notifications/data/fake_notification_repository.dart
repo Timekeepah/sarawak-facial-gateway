@@ -5,17 +5,16 @@ class FakeNotificationRepository implements NotificationRepository {
   final List<AppNotification> _items = [
     AppNotification(
       id: 'ntf-1',
-      title: 'Welcome to SFG Mobile',
-      body: 'Local notifications will trigger here once the plugin is wired.',
-      createdAt: DateTime(2027, 1, 1, 8, 30),
+      title: 'Payment of MYR 14.50 at Demo Waterfront Kiosk',
+      body: 'Face + PIN payment completed. Balance: MYR 245.50.',
+      createdAt: DateTime(2027, 1, 1, 9, 15),
       isRead: false,
     ),
     AppNotification(
       id: 'ntf-2',
-      title: 'Offline receipt cache ready',
-      body:
-          'Demo receipts can be inspected without a live database connection.',
-      createdAt: DateTime(2026, 12, 31, 18, 0),
+      title: 'Wallet topped up',
+      body: 'MYR 300.00 added to your wallet.',
+      createdAt: DateTime(2026, 12, 30, 14, 5),
       isRead: true,
     ),
   ];

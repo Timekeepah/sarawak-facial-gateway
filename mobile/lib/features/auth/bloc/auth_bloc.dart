@@ -16,6 +16,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthActivateRequested>(_onActivateRequested);
     on<AuthSignOutRequested>(_onSignOutRequested);
     on<AuthProfileRefreshRequested>(_onProfileRefreshRequested);
+    on<AuthErrorCleared>(_onErrorCleared);
     on<AuthSessionChanged>(_onSessionChanged);
 
     _sessionSubscription = _authRepository.watchSession().listen(
@@ -231,6 +232,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (_) {
       // Transient offline errors keep the current session state.
     }
+  }
+
+  void _onErrorCleared(AuthErrorCleared event, Emitter<AuthState> emit) {
+    if (state.errorMessage == null) {
+      return;
+    }
+    emit(AuthState(status: state.status, user: state.user));
   }
 
   void _onSessionChanged(AuthSessionChanged event, Emitter<AuthState> emit) {

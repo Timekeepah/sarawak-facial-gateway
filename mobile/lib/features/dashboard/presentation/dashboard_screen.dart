@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
+import 'package:sfg_mobile/core/utils/sfg_date_format.dart';
 import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_labeled_field.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
@@ -655,8 +656,7 @@ class _ActivityTile extends StatelessWidget {
         : (isFailed
               ? AppColors.red
               : (!isCompleted ? AppColors.slate : AppColors.ink));
-    final dateText =
-        '${item.occurredAt.year}-${item.occurredAt.month.toString().padLeft(2, '0')}-${item.occurredAt.day.toString().padLeft(2, '0')}';
+    final dateText = formatSfgDate(item.occurredAt);
     final subtitleText = isCompleted
         ? dateText
         : (isFailed ? '$dateText · Failed' : '$dateText · Pending');

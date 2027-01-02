@@ -61,7 +61,10 @@ void main() {
       // Open notifications route from dashboard app bar.
       await tester.tap(find.byKey(const Key('dashboard_notifications_button')));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome to SFG Mobile'), findsOneWidget);
+      expect(
+        find.text('Payment of MYR 14.50 at Demo Waterfront Kiosk'),
+        findsOneWidget,
+      );
       await tester.pageBack();
       await tester.pumpAndSettle();
 

@@ -33,7 +33,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Digit 1 pops dot 0 (scale != 1.0 mid-animation).
-      await _tapDigit(tester, '1');
+      await _tapDigit(tester, '2');
       await tester.pump(const Duration(milliseconds: 140));
       final dotScale = tester.widget<Transform>(
         find.byKey(const Key('pin_dot_scale_0')),
@@ -47,7 +47,7 @@ void main() {
       expect(dotSettled.transform.storage[0], closeTo(1.0, 0.001));
 
       // Enter remaining 5 digits -> wave lifts dots vertically.
-      for (final d in ['2', '3', '4', '5', '6']) {
+      for (final d in ['5', '8', '0', '4', '6']) {
         await _tapDigit(tester, d);
       }
       await tester.pump(const Duration(milliseconds: 220));
@@ -121,7 +121,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      for (final d in ['1', '2', '3', '4', '5', '6']) {
+      for (final d in ['2', '5', '8', '0', '4', '6']) {
         await _tapDigit(tester, d);
       }
       await tester.pump();

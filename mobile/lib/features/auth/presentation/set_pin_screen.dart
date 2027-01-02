@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
+import 'package:sfg_mobile/core/models/app_failure.dart';
 import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
 import 'package:sfg_mobile/core/widgets/sfg_stepper.dart';
@@ -8,6 +9,7 @@ import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_state.dart';
+import 'package:sfg_mobile/features/auth/data/auth_validators.dart';
 import 'package:sfg_mobile/features/auth/presentation/widgets/sfg_pin_dots.dart';
 
 /// Screen 7 (Set PIN): step 4 of 5, 6 dots, 62dp `#F3F4F6` keypad keys,
@@ -59,6 +61,21 @@ class _SetPinScreenState extends State<SetPinScreen> {
   void _onContinue() {
     if (!_confirming) {
       if (_firstPin.length != 6) {
+        return;
+      }
+      final ic = context.read<AuthBloc>().state.user?.icNumber ?? '';
+      try {
+        AuthValidators.validatePin(
+          pin: _firstPin,
+          pinConfirm: _firstPin,
+          ic: ic,
+        );
+      } on AppFailure catch (failure) {
+        setState(() {
+          _localError = failure.message;
+          _firstPin = '';
+          _mismatchShakeToken++;
+        });
         return;
       }
       setState(() {
@@ -158,11 +175,15 @@ class _SetPinScreenState extends State<SetPinScreen> {
             onDigit: _appendDigit,
             onBackspace: _backspace,
             onStartOver: _confirming
-                ? () => setState(() {
-                    _confirming = false;
-                    _confirmPin = '';
-                    _localError = null;
-                  })
+                ? () {
+                    setState(() {
+                      _confirming = false;
+                      _firstPin = '';
+                      _confirmPin = '';
+                      _localError = null;
+                    });
+                    context.read<AuthBloc>().add(const AuthErrorCleared());
+                  }
                 : null,
           ),
           const SizedBox(height: 20),

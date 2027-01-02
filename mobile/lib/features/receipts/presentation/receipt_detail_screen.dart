@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
+import 'package:sfg_mobile/core/utils/sfg_date_format.dart';
 import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_map_card.dart';
 import 'package:sfg_mobile/core/widgets/sfg_svg.dart';
@@ -215,7 +216,7 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
                       children: [
                         _DetailRow(
                           label: 'Date',
-                          value: receipt.issuedAt.toIso8601String(),
+                          value: formatSfgDateTime(receipt.issuedAt),
                         ),
                         const Divider(),
                         _DetailRow(

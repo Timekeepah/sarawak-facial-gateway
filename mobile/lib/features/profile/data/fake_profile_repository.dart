@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/auth_validators.dart';
 import 'package:sfg_mobile/features/profile/data/avatar_image_processor.dart';
 import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
@@ -7,19 +8,31 @@ import 'package:sfg_mobile/features/profile/data/profile_repository.dart';
 /// In-memory synthetic [ProfileRepository] keyed by `userId` so edits and
 /// avatar uploads persist across sign-out / sign-in inside the same process.
 class FakeProfileRepository implements ProfileRepository {
-  FakeProfileRepository({this._imageProcessor = const AvatarImageProcessor()});
+  FakeProfileRepository({
+    this._imageProcessor = const AvatarImageProcessor(),
+    this._currentUserProvider,
+  });
 
   final AvatarImageProcessor _imageProcessor;
+  final AuthUser? Function()? _currentUserProvider;
   final Map<String, CitizenProfile> _profilesByUser = {};
   final Map<String, Uint8List> storageObjects = {};
 
   CitizenProfile _ensureProfile(String userId) {
+    final signedIn = _currentUserProvider?.call();
+    final matchedUser = signedIn != null && signedIn.id == userId
+        ? signedIn
+        : null;
+    final maskedIc =
+        matchedUser != null && matchedUser.icNumberMasked.isNotEmpty
+        ? matchedUser.icNumberMasked
+        : '••••••-••-5555';
     return _profilesByUser.putIfAbsent(
       userId,
       () => CitizenProfile(
         userId: userId,
-        displayName: 'Demo Citizen',
-        icNumberMasked: '000000-00-0000',
+        displayName: matchedUser?.displayName ?? 'Demo Citizen',
+        icNumberMasked: maskedIc,
         enrolmentStatus: 'ENROLMENT_COMPLETED',
         phoneNumber: '+60 12-000 0000',
       ),

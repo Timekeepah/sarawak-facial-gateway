@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_colors.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:video_player/video_player.dart';
 
 /// Abstraction over `video_player` so F8 tests run without platform codecs.
@@ -119,105 +120,102 @@ class _HelpVideoScreenState extends State<HelpVideoScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Help video')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: tokens.maxContentWidth),
-          child: ListenableBuilder(
-            listenable: _controller,
-            builder: (context, _) {
-              final totalMs = _controller.duration.inMilliseconds;
-              final posMs = _controller.position.inMilliseconds.clamp(
-                0,
-                totalMs > 0 ? totalMs : 0,
-              );
-              final progress = totalMs > 0 ? posMs / totalMs : 0.0;
+    return SfgDoorwayScaffold(
+      headerHeight: 132,
+      title: 'Help video',
+      onBack: () => Navigator.of(context).maybePop(),
+      maxContentWidth: tokens.maxContentWidth,
+      sheetPadding: EdgeInsets.all(tokens.spaceXl),
+      body: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          final totalMs = _controller.duration.inMilliseconds;
+          final posMs = _controller.position.inMilliseconds.clamp(
+            0,
+            totalMs > 0 ? totalMs : 0,
+          );
+          final progress = totalMs > 0 ? posMs / totalMs : 0.0;
 
-              return ListView(
-                padding: EdgeInsets.all(tokens.spaceXl),
-                children: [
-                  Text(
-                    'Quick walkthrough',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  SizedBox(height: tokens.spaceXs),
-                  Text(
-                    'Learn how to enrol your face, protect payments with your '
-                    'PIN, browse kiosks, and view receipts offline.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  SizedBox(height: tokens.spaceLg),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(tokens.radiusLg),
-                    child: AspectRatio(
-                      aspectRatio: _controller.isInitialized
-                          ? _controller.aspectRatio
-                          : 16 / 9,
-                      child: _error != null
-                          ? ColoredBox(
-                              color: AppColors.grey100,
-                              child: Center(child: Text(_error!)),
-                            )
-                          : _controller.isInitialized
-                          ? _controller.buildVideoView()
-                          : const ColoredBox(
-                              color: AppColors.ink,
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.white,
-                                ),
-                              ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Quick walkthrough',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              SizedBox(height: tokens.spaceXs),
+              Text(
+                'Learn how to enrol your face, protect payments with your '
+                'PIN, browse kiosks, and view receipts offline.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              SizedBox(height: tokens.spaceLg),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(tokens.radiusLg),
+                child: AspectRatio(
+                  aspectRatio: _controller.isInitialized
+                      ? _controller.aspectRatio
+                      : 16 / 9,
+                  child: _error != null
+                      ? ColoredBox(
+                          color: AppColors.grey100,
+                          child: Center(child: Text(_error!)),
+                        )
+                      : _controller.isInitialized
+                      ? _controller.buildVideoView()
+                      : const ColoredBox(
+                          color: AppColors.ink,
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.white,
                             ),
+                          ),
+                        ),
+                ),
+              ),
+              SizedBox(height: tokens.spaceMd),
+              LinearProgressIndicator(
+                key: const Key('help_video_progress'),
+                value: progress,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(tokens.radiusPill),
+                color: AppColors.orange800,
+                backgroundColor: AppColors.grey200,
+              ),
+              SizedBox(height: tokens.spaceSm),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(_format(_controller.position)),
+                  Text(_format(_controller.duration)),
+                ],
+              ),
+              SizedBox(height: tokens.spaceLg),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const Key('help_video_play_pause_button'),
+                      onPressed: !_controller.isInitialized
+                          ? null
+                          : () {
+                              if (_controller.isPlaying) {
+                                unawaited(_controller.pause());
+                              } else {
+                                unawaited(_controller.play());
+                              }
+                            },
+                      icon: Icon(
+                        _controller.isPlaying ? Icons.pause : Icons.play_arrow,
+                      ),
+                      label: Text(_controller.isPlaying ? 'Pause' : 'Play'),
                     ),
                   ),
-                  SizedBox(height: tokens.spaceMd),
-                  LinearProgressIndicator(
-                    key: const Key('help_video_progress'),
-                    value: progress,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(tokens.radiusPill),
-                    color: AppColors.orange800,
-                    backgroundColor: AppColors.grey200,
-                  ),
-                  SizedBox(height: tokens.spaceSm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(_format(_controller.position)),
-                      Text(_format(_controller.duration)),
-                    ],
-                  ),
-                  SizedBox(height: tokens.spaceLg),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          key: const Key('help_video_play_pause_button'),
-                          onPressed: !_controller.isInitialized
-                              ? null
-                              : () {
-                                  if (_controller.isPlaying) {
-                                    unawaited(_controller.pause());
-                                  } else {
-                                    unawaited(_controller.play());
-                                  }
-                                },
-                          icon: Icon(
-                            _controller.isPlaying
-                                ? Icons.pause
-                                : Icons.play_arrow,
-                          ),
-                          label: Text(_controller.isPlaying ? 'Pause' : 'Play'),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
-              );
-            },
-          ),
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

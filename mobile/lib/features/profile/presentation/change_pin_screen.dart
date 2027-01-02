@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sfg_mobile/app/theme/app_tokens.dart';
 import 'package:sfg_mobile/core/models/app_failure.dart';
+import 'package:sfg_mobile/core/widgets/sfg_arch_header.dart';
 import 'package:sfg_mobile/core/widgets/sfg_labeled_field.dart';
 import 'package:sfg_mobile/core/widgets/sfg_status_banner.dart';
 import 'package:sfg_mobile/features/auth/data/auth_validators.dart';
@@ -85,67 +86,63 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Change PIN')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: tokens.maxFormWidth),
-          child: ListView(
-            padding: EdgeInsets.all(tokens.spaceLg),
-            children: [
-              SfgLabeledField(
-                label: 'Current PIN',
-                fieldKey: const Key('change_pin_current_field'),
-                controller: _currentController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                prefixIcon: const Icon(Icons.lock_outline),
-              ),
-              SizedBox(height: tokens.spaceMd),
-              SfgLabeledField(
-                label: 'New 6-digit PIN',
-                fieldKey: const Key('change_pin_new_field'),
-                controller: _newController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                prefixIcon: const Icon(Icons.pin_outlined),
-              ),
-              SizedBox(height: tokens.spaceMd),
-              SfgLabeledField(
-                label: 'Confirm new PIN',
-                fieldKey: const Key('change_pin_confirm_field'),
-                controller: _confirmController,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                prefixIcon: const Icon(Icons.pin_outlined),
-              ),
-              if (_error != null) ...[
-                SizedBox(height: tokens.spaceMd),
-                SfgStatusBanner(
-                  tone: SfgStatusTone.error,
-                  message: _error!,
-                  messageKey: const Key('change_pin_error_text'),
-                ),
-              ],
-              if (_success != null) ...[
-                SizedBox(height: tokens.spaceMd),
-                SfgStatusBanner(
-                  tone: SfgStatusTone.success,
-                  message: _success!,
-                ),
-              ],
-              SizedBox(height: tokens.spaceLg),
-              FilledButton(
-                key: const Key('change_pin_submit_button'),
-                onPressed: _busy ? null : _submit,
-                child: const Text('Update PIN'),
-              ),
-            ],
+    return SfgDoorwayScaffold(
+      headerHeight: 132,
+      title: 'Change PIN',
+      onBack: () => Navigator.of(context).maybePop(),
+      maxContentWidth: tokens.maxFormWidth,
+      sheetPadding: EdgeInsets.all(tokens.spaceLg),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SfgLabeledField(
+            label: 'Current PIN',
+            fieldKey: const Key('change_pin_current_field'),
+            controller: _currentController,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            maxLength: 6,
+            prefixIcon: const Icon(Icons.lock_outline),
           ),
-        ),
+          SizedBox(height: tokens.spaceMd),
+          SfgLabeledField(
+            label: 'New 6-digit PIN',
+            fieldKey: const Key('change_pin_new_field'),
+            controller: _newController,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            maxLength: 6,
+            prefixIcon: const Icon(Icons.pin_outlined),
+          ),
+          SizedBox(height: tokens.spaceMd),
+          SfgLabeledField(
+            label: 'Confirm new PIN',
+            fieldKey: const Key('change_pin_confirm_field'),
+            controller: _confirmController,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            maxLength: 6,
+            prefixIcon: const Icon(Icons.pin_outlined),
+          ),
+          if (_error != null) ...[
+            SizedBox(height: tokens.spaceMd),
+            SfgStatusBanner(
+              tone: SfgStatusTone.error,
+              message: _error!,
+              messageKey: const Key('change_pin_error_text'),
+            ),
+          ],
+          if (_success != null) ...[
+            SizedBox(height: tokens.spaceMd),
+            SfgStatusBanner(tone: SfgStatusTone.success, message: _success!),
+          ],
+          SizedBox(height: tokens.spaceLg),
+          FilledButton(
+            key: const Key('change_pin_submit_button'),
+            onPressed: _busy ? null : _submit,
+            child: const Text('Update PIN'),
+          ),
+        ],
       ),
     );
   }

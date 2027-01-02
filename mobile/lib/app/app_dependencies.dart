@@ -63,14 +63,17 @@ class AppDependencies {
     ServerAddressStore? serverAddressStore,
     SfgLocalDb? localDb,
   }) {
+    final fakeAuth = FakeAuthRepository();
     return AppDependencies(
       config: config,
-      authRepository: FakeAuthRepository(),
+      authRepository: fakeAuth,
       faceEnrolmentRepository: FakeFaceEnrolmentRepository(),
       dashboardRepository: FakeDashboardRepository(),
       kioskRepository: FakeKioskRepository(),
       locationService: locationService ?? FakeLocationService(),
-      profileRepository: FakeProfileRepository(),
+      profileRepository: FakeProfileRepository(
+        currentUserProvider: () => fakeAuth.currentUserSync,
+      ),
       mediaPickerService: mediaPickerService ?? FakeMediaPickerService(),
       receiptRepository: FakeReceiptRepository(),
       notificationRepository: FakeNotificationRepository(),
