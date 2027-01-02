@@ -77,6 +77,31 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
             );
           }
 
+          final normalizedStatus = receipt.status.trim().toLowerCase();
+          final isCompleted = normalizedStatus == 'completed';
+          final isFailed =
+              normalizedStatus == 'failed' ||
+              normalizedStatus == 'rejected' ||
+              normalizedStatus == 'cancelled' ||
+              normalizedStatus == 'reversed';
+          final statusColor = isCompleted
+              ? AppColors.green
+              : (isFailed ? AppColors.red : AppColors.lintel);
+          final statusBg = isCompleted
+              ? AppColors.greenSoft
+              : (isFailed ? AppColors.redSoft : AppColors.tintSoft);
+          final statusIcon = isCompleted
+              ? 'check-circle'
+              : (isFailed ? 'alert' : 'info');
+          final statusLabel = isCompleted
+              ? 'Completed'
+              : (isFailed ? 'Failed' : 'Pending');
+          final mapCaption = isCompleted
+              ? 'Paid here. The pin stays where the payment was made, even if the kiosk moves later.'
+              : (isFailed
+                    ? 'Attempted at this kiosk. Payment was not completed.'
+                    : 'Recorded at this kiosk. Payment has not completed yet.');
+
           return ReceiptPrintReveal(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,7 +113,9 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
                     fontSize: 40,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -1.4,
-                    color: receipt.isCredit ? AppColors.green : AppColors.ink,
+                    color: (receipt.isCredit && isCompleted)
+                        ? AppColors.green
+                        : AppColors.ink,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -111,25 +138,21 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.greenSoft,
+                      color: statusBg,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const SfgIcon(
-                          'check-circle',
-                          size: 16,
-                          color: AppColors.green,
-                        ),
+                        SfgIcon(statusIcon, size: 16, color: statusColor),
                         const SizedBox(width: 6),
                         Text(
-                          receipt.status,
-                          style: const TextStyle(
+                          statusLabel,
+                          style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.green,
+                            color: statusColor,
                           ),
                         ),
                       ],
@@ -146,9 +169,9 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
                     height: 180,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Paid here. The pin stays where the payment was made, even if the kiosk moves later.',
-                    style: TextStyle(
+                  Text(
+                    mapCaption,
+                    style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 13,
                       height: 18 / 13,
@@ -235,7 +258,12 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
     return switch (raw.toLowerCase()) {
       'guardian_pin' => 'Guardian PIN',
       'face_and_pin' || 'face_pin' => 'Face + PIN',
-      'topup' || 'top_up' || 'wallet_topup' || 'simulated_topup' => 'Top-up',
+      'face_only' => 'Face',
+      'app_topup' ||
+      'topup' ||
+      'top_up' ||
+      'wallet_topup' ||
+      'simulated_topup' => 'Top-up',
       'family_transfer' || 'transfer' => 'Transfer',
       _ => _humanizeMethod(raw),
     };

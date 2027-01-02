@@ -14,15 +14,22 @@ class SupabaseAuthRepository implements AuthRepository {
     this.onSignOutCleanup,
   }) {
     try {
-      _authStateSubscription = _client.auth.onAuthStateChange.listen((data) {
-        if (data.event == AuthChangeEvent.signedOut || data.session == null) {
-          _sessionEpoch++;
-          _cachedUser = null;
-          if (!_sessionController.isClosed) {
-            _sessionController.add(null);
+      _authStateSubscription = _client.auth.onAuthStateChange.listen(
+        (data) {
+          if (data.event == AuthChangeEvent.signedOut || data.session == null) {
+            _sessionEpoch++;
+            _cachedUser = null;
+            if (!_sessionController.isClosed) {
+              _sessionController.add(null);
+            }
           }
-        }
-      });
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          // Transient refresh errors (e.g. AuthRetryableFetchException when
+          // offline) must not escape as uncaught errors or sign the user out.
+        },
+        cancelOnError: false,
+      );
     } catch (_) {
       // Mocked clients in tests may not stub onAuthStateChange.
     }
@@ -58,18 +65,40 @@ class SupabaseAuthRepository implements AuthRepository {
       _cachedUser = null;
       return null;
     }
-    if (session.isExpired) {
+    var activeSession = session;
+    if (activeSession.isExpired) {
+      Session? refreshed;
       try {
-        await signOut();
-      } catch (_) {
-        // Local session is already invalidated before any remote await.
+        refreshed = await _client.auth.getSession().timeout(
+          const Duration(seconds: 5),
+        );
+      } catch (error) {
+        if (epoch != _sessionEpoch) {
+          return null;
+        }
+        if (_isSessionInvalidError(error)) {
+          try {
+            await signOut();
+          } catch (_) {
+            // Local session is already invalidated.
+          }
+        } else {
+          // Offline / retryable error: lock account for now, keep saved session
+          // and local receipts untouched so the next online launch can refresh.
+          _cachedUser = null;
+        }
+        return null;
       }
-      return null;
+      if (epoch != _sessionEpoch || refreshed == null || refreshed.isExpired) {
+        _cachedUser = null;
+        return null;
+      }
+      activeSession = refreshed;
     }
     try {
-      final user = await _fetchProfile(session.user.id);
+      final user = await _fetchProfile(activeSession.user.id);
       if (epoch != _sessionEpoch ||
-          _client.auth.currentUser?.id != session.user.id) {
+          _client.auth.currentUser?.id != activeSession.user.id) {
         return null;
       }
       await _saveCachedProfile(user);
@@ -91,10 +120,10 @@ class SupabaseAuthRepository implements AuthRepository {
         }
         return null;
       }
-      if (session.isExpired) {
+      if (activeSession.isExpired) {
         return null;
       }
-      final cached = await _loadCachedProfile(session.user.id);
+      final cached = await _loadCachedProfile(activeSession.user.id);
       if (epoch != _sessionEpoch) {
         return null;
       }
@@ -354,6 +383,12 @@ class SupabaseAuthRepository implements AuthRepository {
     if (!_sessionController.isClosed) {
       _sessionController.add(null);
     }
+    Object? remoteSignOutError;
+    try {
+      await _client.auth.signOut();
+    } catch (error) {
+      remoteSignOutError = error;
+    }
     if (previousUserId != null && previousUserId.isNotEmpty) {
       try {
         await _localDb?.deleteAllDataForUser(previousUserId);
@@ -366,7 +401,9 @@ class SupabaseAuthRepository implements AuthRepository {
         // Best-effort cleanup only.
       }
     }
-    await _client.auth.signOut();
+    if (remoteSignOutError != null) {
+      throw remoteSignOutError;
+    }
   }
 
   @override
@@ -376,6 +413,9 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   bool _isSessionInvalidError(Object error) {
+    if (error is AuthRetryableFetchException) {
+      return false;
+    }
     if (error is AuthException) {
       return true;
     }

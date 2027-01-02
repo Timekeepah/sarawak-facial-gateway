@@ -142,7 +142,6 @@ class FaceScanBloc extends Bloc<FaceScanEvent, FaceScanState> {
       final updatedPoses = <String>{
         ...state.acceptedPoses,
         ...result.positionsComplete,
-        pose.id,
       }.toList(growable: false);
       final allDone = FacePose.requiredOrder.every(
         (requiredPose) => updatedPoses.contains(requiredPose.id),

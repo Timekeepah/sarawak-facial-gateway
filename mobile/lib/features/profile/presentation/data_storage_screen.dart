@@ -79,10 +79,13 @@ class DataStorageScreen extends StatelessWidget {
               const _StorageCard(
                 icon: Icons.face_outlined,
                 title: 'Face scan photos',
-                location: 'Memory only — never saved',
+                location: 'Temporary capture only — deleted right away',
                 detail:
-                    'Camera frames are checked in memory on the face service '
-                    'and discarded. Only encrypted numeric templates are kept.',
+                    'The camera briefly writes a temporary image file that the '
+                    'app deletes immediately after reading it into memory. '
+                    'Frames are checked in memory on the face service without '
+                    'keeping a permanent camera picture; only encrypted '
+                    'numeric templates are stored.',
               ),
               SizedBox(height: tokens.spaceMd),
               const _StorageCard(

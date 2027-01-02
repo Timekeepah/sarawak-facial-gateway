@@ -45,7 +45,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
           ? Future<List<Object?>>.value(const [])
           : _client
                 .from('transactions')
-                .select('id,type,amount,merchant_name,created_at')
+                .select('id,type,status,amount,merchant_name,created_at')
                 .eq('wallet_id', walletId)
                 .isFilter('family_member_id', null)
                 .order('created_at', ascending: false)
@@ -62,6 +62,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
     final activity = txRows
         .map((row) {
           final type = row['type'] as String? ?? 'purchase';
+          final status = row['status'] as String? ?? 'completed';
           final isCredit =
               type == 'topup' || type == 'transfer_in' || type == 'reversal';
           final merchant = row['merchant_name'] as String?;
@@ -72,6 +73,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
                 : _titleForType(type),
             amount: double.tryParse('${row['amount']}') ?? 0,
             isCredit: isCredit,
+            status: status,
             occurredAt:
                 DateTime.tryParse(row['created_at'] as String? ?? '') ??
                 DateTime.now(),
@@ -125,6 +127,14 @@ class SupabaseDashboardRepository implements DashboardRepository {
       );
       _clearPendingTopUp();
     } on PostgrestException catch (error) {
+      final statusCode = int.tryParse((error.code ?? '').trim());
+      if (statusCode != null && statusCode >= 500 && statusCode < 600) {
+        // Gateway/server 5xx does not prove the write failed; keep the key.
+        throw const AppFailure(
+          'Could not confirm whether the top-up completed. Try again safely.',
+          code: 'topup_unknown_outcome',
+        );
+      }
       // Server explicitly refused the top-up; safe to issue a new key next time.
       _clearPendingTopUp();
       throw AppFailure(

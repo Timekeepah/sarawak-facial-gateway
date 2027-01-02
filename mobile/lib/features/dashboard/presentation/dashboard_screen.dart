@@ -148,10 +148,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ..addAll(incomingIds);
           return;
         }
-        for (final id in incomingIds) {
-          if (!_knownActivityIds.contains(id)) {
-            _freshActivityIds.add(id);
-            _knownActivityIds.add(id);
+        for (final item in snapshot.recentActivity) {
+          if (item.isCompleted && !_knownActivityIds.contains(item.id)) {
+            _freshActivityIds.add(item.id);
+            _knownActivityIds.add(item.id);
           }
         }
       },
@@ -641,8 +641,30 @@ class _ActivityTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final prefix = item.isCredit ? '+' : '−';
-    final amountColor = item.isCredit ? AppColors.green : AppColors.ink;
+    final normalizedStatus = item.status.trim().toLowerCase();
+    final isCompleted = item.isCompleted;
+    final isFailed =
+        normalizedStatus == 'failed' ||
+        normalizedStatus == 'rejected' ||
+        normalizedStatus == 'cancelled' ||
+        normalizedStatus == 'reversed';
+    final isCompletedCredit = item.isCredit && isCompleted;
+    final prefix = isCompletedCredit ? '+' : (isCompleted ? '−' : '');
+    final amountColor = isCompletedCredit
+        ? AppColors.green
+        : (isFailed
+              ? AppColors.red
+              : (!isCompleted ? AppColors.slate : AppColors.ink));
+    final dateText =
+        '${item.occurredAt.year}-${item.occurredAt.month.toString().padLeft(2, '0')}-${item.occurredAt.day.toString().padLeft(2, '0')}';
+    final subtitleText = isCompleted
+        ? dateText
+        : (isFailed ? '$dateText · Failed' : '$dateText · Pending');
+    final iconName = isCompleted
+        ? (item.isCredit ? 'arrow-in' : 'arrow-out')
+        : (isFailed ? 'alert' : 'info');
+    final iconColor = isFailed ? AppColors.red : AppColors.lintel;
+    final iconBg = isFailed ? AppColors.redSoft : AppColors.tint;
 
     return InkWell(
       onTap: onTap,
@@ -656,16 +678,12 @@ class _ActivityTile extends StatelessWidget {
               Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.tint,
+                  color: iconBg,
                 ),
                 alignment: Alignment.center,
-                child: SfgIcon(
-                  item.isCredit ? 'arrow-in' : 'arrow-out',
-                  size: 20,
-                  color: AppColors.lintel,
-                ),
+                child: SfgIcon(iconName, size: 20, color: iconColor),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -684,12 +702,12 @@ class _ActivityTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.occurredAt.year}-${item.occurredAt.month.toString().padLeft(2, '0')}-${item.occurredAt.day.toString().padLeft(2, '0')}',
-                      style: const TextStyle(
+                      subtitleText,
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.slate,
+                        color: isFailed ? AppColors.red : AppColors.slate,
                       ),
                     ),
                   ],
