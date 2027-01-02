@@ -50,6 +50,12 @@ class _HeroDoorwayWidgetState extends State<HeroDoorwayWidget>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (AppMotion.reduceMotionOf(context)) {
+      _initialized = true;
+      _controller.stop();
+      _controller.value = 1.0;
+      return;
+    }
     if (_initialized) {
       return;
     }
@@ -57,11 +63,7 @@ class _HeroDoorwayWidgetState extends State<HeroDoorwayWidget>
     if (!_shouldPlayIntro) {
       return;
     }
-    if (AppMotion.reduceMotionOf(context)) {
-      _controller.value = 1.0;
-    } else {
-      _controller.forward(from: 0.0);
-    }
+    _controller.forward(from: 0.0);
   }
 
   @override

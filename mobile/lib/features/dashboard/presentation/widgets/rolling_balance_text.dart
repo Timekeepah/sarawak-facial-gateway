@@ -59,6 +59,18 @@ class _RollingBalanceTextState extends State<RollingBalanceText>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduceMotionOf(context) &&
+        (_isRolling || _controller.isAnimating)) {
+      _controller.stop();
+      _controller.value = 1.0;
+      _isRolling = false;
+      _fromText = _toText;
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant RollingBalanceText oldWidget) {
     super.didUpdateWidget(oldWidget);
 

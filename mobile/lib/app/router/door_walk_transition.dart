@@ -28,16 +28,14 @@ CustomTransitionPage<void> buildDoorWalkRegisterPage({
       if (AppMotion.reduceMotionOf(context)) {
         return child;
       }
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: AppMotion.doorWalkCurve,
-        reverseCurve: AppMotion.doorWalkCurve.flipped,
-      );
       return AnimatedBuilder(
-        animation: curved,
+        animation: animation,
         child: child,
         builder: (context, builtChild) {
-          final t = curved.value;
+          final raw = animation.value;
+          final t = animation.status == AnimationStatus.reverse
+              ? AppMotion.doorWalkCurve.flipped.transform(raw)
+              : AppMotion.doorWalkCurve.transform(raw);
           final childScale = 0.94 + (0.06 * t);
           return Stack(
             fit: StackFit.expand,

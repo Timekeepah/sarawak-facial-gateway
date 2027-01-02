@@ -415,7 +415,7 @@ class _CaptureView extends StatelessWidget {
         FaceScanCameraFrame(
           acceptedPoses: state.acceptedPoses,
           isChecking: isUploading,
-          allAccepted: isReadyToComplete,
+          allAccepted: isReadyToComplete && !hasError,
           hasError: hasError,
           cameraContent: Stack(
             fit: StackFit.expand,
@@ -429,12 +429,11 @@ class _CaptureView extends StatelessWidget {
               else
                 Padding(
                   padding: const EdgeInsets.all(12),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: 214,
+                  child: Center(
+                    child: SingleChildScrollView(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const SfgIcon(
                             'camera',
@@ -452,36 +451,6 @@ class _CaptureView extends StatelessWidget {
                               fontSize: 12,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(88, 48),
-                                  foregroundColor: AppColors.paper,
-                                  side: const BorderSide(
-                                    color: AppColors.paper,
-                                  ),
-                                ),
-                                onPressed: onRetryCamera,
-                                child: const Text('Retry'),
-                              ),
-                              if (camera.status ==
-                                  CameraInitStatus.permissionDenied)
-                                FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size(112, 48),
-                                  ),
-                                  onPressed: () {
-                                    unawaited(onOpenSettings());
-                                  },
-                                  child: const Text('Settings'),
-                                ),
-                            ],
-                          ),
                         ],
                       ),
                     ),
@@ -495,6 +464,35 @@ class _CaptureView extends StatelessWidget {
             ],
           ),
         ),
+        if (!initializingCamera && !cameraInitialized) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(88, 48),
+                  foregroundColor: AppColors.lintel,
+                  side: const BorderSide(color: AppColors.door, width: 1.5),
+                ),
+                onPressed: onRetryCamera,
+                child: const Text('Retry'),
+              ),
+              if (camera.status == CameraInitStatus.permissionDenied)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(112, 48),
+                  ),
+                  onPressed: () {
+                    unawaited(onOpenSettings());
+                  },
+                  child: const Text('Settings'),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         // Three calm pose cards: Front, Right, Left.
         Row(

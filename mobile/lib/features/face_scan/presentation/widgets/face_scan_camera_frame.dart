@@ -42,6 +42,8 @@ class _FaceScanCameraFrameState extends State<FaceScanCameraFrame>
   bool _isSweeping = false;
   int _sweepCount = 0;
 
+  bool get _showTick => widget.allAccepted && !widget.hasError;
+
   @override
   void initState() {
     super.initState();
@@ -58,7 +60,7 @@ class _FaceScanCameraFrameState extends State<FaceScanCameraFrame>
     _tickController = AnimationController(
       vsync: this,
       duration: AppMotion.faceTickDrawDuration,
-      value: widget.allAccepted ? 1.0 : 0.0,
+      value: _showTick ? 1.0 : 0.0,
     );
     _sweepController = AnimationController(
       vsync: this,
@@ -69,11 +71,27 @@ class _FaceScanCameraFrameState extends State<FaceScanCameraFrame>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (AppMotion.reduceMotionOf(context)) {
+      _initialized = true;
+      _isSweeping = false;
+      _sweepCount = 0;
+      _sweepController.stop();
+      _sweepController.value = 0.0;
+      for (var i = 0; i < _poseOrder.length; i++) {
+        _archControllers[i].stop();
+        _archControllers[i].value = widget.acceptedPoses.contains(_poseOrder[i])
+            ? 1.0
+            : 0.0;
+      }
+      _tickController.stop();
+      _tickController.value = _showTick ? 1.0 : 0.0;
+      return;
+    }
     if (_initialized) {
       return;
     }
     _initialized = true;
-    if (widget.isChecking && !AppMotion.reduceMotionOf(context)) {
+    if (widget.isChecking) {
       _startSweep();
     }
   }
@@ -82,6 +100,7 @@ class _FaceScanCameraFrameState extends State<FaceScanCameraFrame>
   void didUpdateWidget(covariant FaceScanCameraFrame oldWidget) {
     super.didUpdateWidget(oldWidget);
     final reduce = AppMotion.reduceMotionOf(context);
+    final wasShowingTick = oldWidget.allAccepted && !oldWidget.hasError;
 
     // If a new capture starts while an already-accepted arch is still drawing,
     // finish that arch immediately so a fast second tap never lags.
@@ -105,17 +124,19 @@ class _FaceScanCameraFrameState extends State<FaceScanCameraFrame>
           _archControllers[i].forward(from: 0.0);
         }
       } else if (!nowAccepted && wasAccepted) {
+        _archControllers[i].stop();
         _archControllers[i].value = 0.0;
       }
     }
 
-    if (widget.allAccepted && !oldWidget.allAccepted) {
+    if (_showTick && !wasShowingTick) {
       if (reduce) {
         _tickController.value = 1.0;
       } else {
         _tickController.forward(from: 0.0);
       }
-    } else if (!widget.allAccepted && oldWidget.allAccepted) {
+    } else if (!_showTick) {
+      _tickController.stop();
       _tickController.value = 0.0;
     }
 
@@ -152,19 +173,22 @@ class _FaceScanCameraFrameState extends State<FaceScanCameraFrame>
   }
 
   void _stopSweep() {
-    if (!_isSweeping && _sweepController.value == 0.0) {
+    final hadActivity =
+        _isSweeping ||
+        _sweepCount != 0 ||
+        _sweepController.isAnimating ||
+        _sweepController.value != 0.0;
+    if (!hadActivity) {
       return;
     }
+    // Clear sweeping state BEFORE stopping/resetting so _onSweepStatus cannot
+    // restart the controller on AnimationStatus.dismissed.
+    _isSweeping = false;
+    _sweepCount = 0;
     _sweepController.stop();
     _sweepController.value = 0.0;
     if (mounted) {
-      setState(() {
-        _isSweeping = false;
-        _sweepCount = 0;
-      });
-    } else {
-      _isSweeping = false;
-      _sweepCount = 0;
+      setState(() {});
     }
   }
 

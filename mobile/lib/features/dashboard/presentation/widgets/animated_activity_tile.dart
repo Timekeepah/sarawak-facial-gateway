@@ -30,6 +30,14 @@ class _AnimatedActivityTileState extends State<AnimatedActivityTile>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_initialized) {
+      if (AppMotion.reduceMotionOf(context)) {
+        final controller = _controller;
+        if (controller != null &&
+            (controller.isAnimating || controller.value < 1.0)) {
+          controller.stop();
+          controller.value = 1.0;
+        }
+      }
       return;
     }
     _initialized = true;

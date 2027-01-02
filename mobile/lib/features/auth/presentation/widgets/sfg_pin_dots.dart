@@ -52,6 +52,21 @@ class _SfgPinDotsState extends State<SfgPinDots> with TickerProviderStateMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduceMotionOf(context)) {
+      for (var i = 0; i < _popControllers.length; i++) {
+        _popControllers[i].stop();
+        _popControllers[i].value = i < widget.length ? 1.0 : 0.0;
+      }
+      _waveController.stop();
+      _waveController.value = 0.0;
+      _shakeController.stop();
+      _shakeController.value = 0.0;
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant SfgPinDots oldWidget) {
     super.didUpdateWidget(oldWidget);
     final reduce = AppMotion.reduceMotionOf(context);
