@@ -133,10 +133,14 @@ class SfgLocalDb {
 
   Future<void> replaceReceiptsForUser(
     String userId,
-    List<Map<String, Object?>> rows,
-  ) async {
+    List<Map<String, Object?>> rows, {
+    bool Function()? shouldWrite,
+  }) async {
     final db = await database;
     await db.transaction((txn) async {
+      if (shouldWrite != null && !shouldWrite()) {
+        return;
+      }
       await txn.delete('receipts', where: 'user_id = ?', whereArgs: [userId]);
       final batch = txn.batch();
       for (final row in rows) {
@@ -225,23 +229,29 @@ class SfgLocalDb {
 
   Future<void> upsertAlertForUser(
     String userId,
-    Map<String, Object?> row,
-  ) async {
+    Map<String, Object?> row, {
+    bool Function()? shouldWrite,
+  }) async {
     final db = await database;
-    final existing = await db.query(
-      'alerts',
-      columns: ['is_read'],
-      where: 'user_id = ? AND id = ?',
-      whereArgs: [userId, row['id']],
-      limit: 1,
-    );
-    if (existing.isNotEmpty) {
-      return;
-    }
-    await db.insert('alerts', {
-      ...row,
-      'user_id': userId,
-    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    await db.transaction((txn) async {
+      if (shouldWrite != null && !shouldWrite()) {
+        return;
+      }
+      final existing = await txn.query(
+        'alerts',
+        columns: ['is_read'],
+        where: 'user_id = ? AND id = ?',
+        whereArgs: [userId, row['id']],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        return;
+      }
+      await txn.insert('alerts', {
+        ...row,
+        'user_id': userId,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    });
   }
 
   Future<List<Map<String, Object?>>> getAlertsForUser(String userId) async {

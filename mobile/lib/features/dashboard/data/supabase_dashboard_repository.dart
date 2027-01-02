@@ -7,14 +7,19 @@ import 'package:uuid/uuid.dart';
 
 /// Live Supabase implementation of [DashboardRepository] matching `CONTRACT.md` section 5.
 class SupabaseDashboardRepository implements DashboardRepository {
-  SupabaseDashboardRepository({required this._client});
+  SupabaseDashboardRepository({
+    required this._client,
+    this.topUpTimeout = const Duration(seconds: 15),
+  });
 
   final SupabaseClient _client;
+  final Duration topUpTimeout;
   final StreamController<DashboardSnapshot> _controller =
       StreamController<DashboardSnapshot>.broadcast();
   String? _pendingTopUpKey;
   double? _pendingTopUpAmount;
   String? _pendingTopUpUserId;
+  bool _topUpInFlight = false;
 
   @override
   Stream<DashboardSnapshot> watchDashboard() => _controller.stream;
@@ -102,6 +107,12 @@ class SupabaseDashboardRepository implements DashboardRepository {
     _pendingTopUpUserId = null;
   }
 
+  void _clearPendingTopUpIfMatches(String key) {
+    if (_pendingTopUpKey == key) {
+      _clearPendingTopUp();
+    }
+  }
+
   @override
   Future<void> simulateTopUp(double amount) async {
     if (amount < 1 || amount > 5000) {
@@ -110,6 +121,13 @@ class SupabaseDashboardRepository implements DashboardRepository {
         code: 'invalid_amount',
       );
     }
+    if (_topUpInFlight) {
+      throw const AppFailure(
+        'A top-up is already in progress. Please wait.',
+        code: 'topup_in_progress',
+      );
+    }
+    _topUpInFlight = true;
     final userId = _client.auth.currentUser?.id;
     final canReuse =
         _pendingTopUpKey != null &&
@@ -120,12 +138,16 @@ class SupabaseDashboardRepository implements DashboardRepository {
     _pendingTopUpAmount = amount;
     _pendingTopUpUserId = userId;
 
+    var succeeded = false;
     try {
-      await _client.rpc<void>(
-        'sfg_user_topup_wallet',
-        params: {'p_amount': amount, 'p_idempotency_key': key},
-      );
-      _clearPendingTopUp();
+      await _client
+          .rpc<void>(
+            'sfg_user_topup_wallet',
+            params: {'p_amount': amount, 'p_idempotency_key': key},
+          )
+          .timeout(topUpTimeout);
+      _clearPendingTopUpIfMatches(key);
+      succeeded = true;
     } on PostgrestException catch (error) {
       final statusCode = int.tryParse((error.code ?? '').trim());
       if (statusCode != null && statusCode >= 500 && statusCode < 600) {
@@ -135,8 +157,8 @@ class SupabaseDashboardRepository implements DashboardRepository {
           code: 'topup_unknown_outcome',
         );
       }
-      // Server explicitly refused the top-up; safe to issue a new key next time.
-      _clearPendingTopUp();
+      // Server explicitly refused the top-up; clear only if this call owns it.
+      _clearPendingTopUpIfMatches(key);
       throw AppFailure(
         error.message.isNotEmpty ? error.message : 'Top-up failed.',
         code: error.code,
@@ -147,12 +169,16 @@ class SupabaseDashboardRepository implements DashboardRepository {
         'Could not confirm whether the top-up completed. Try again safely.',
         code: 'topup_unknown_outcome',
       );
+    } finally {
+      _topUpInFlight = false;
     }
 
-    try {
-      await refresh();
-    } catch (_) {
-      // Top-up already succeeded; ignore transient refresh failure.
+    if (succeeded) {
+      try {
+        await refresh();
+      } catch (_) {
+        // Top-up already succeeded; ignore transient refresh failure.
+      }
     }
   }
 
