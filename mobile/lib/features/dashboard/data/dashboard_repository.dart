@@ -22,6 +22,7 @@ class DashboardActivityItem extends Equatable {
     required this.amount,
     required this.isCredit,
     required this.occurredAt,
+    this.status = 'completed',
   });
 
   final String id;
@@ -29,9 +30,12 @@ class DashboardActivityItem extends Equatable {
   final double amount;
   final bool isCredit;
   final DateTime occurredAt;
+  final String status;
+
+  bool get isCompleted => status.trim().toLowerCase() == 'completed';
 
   @override
-  List<Object?> get props => [id, title, amount, isCredit, occurredAt];
+  List<Object?> get props => [id, title, amount, isCredit, occurredAt, status];
 }
 
 class DashboardSnapshot extends Equatable {

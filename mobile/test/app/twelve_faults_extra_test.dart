@@ -12,6 +12,7 @@ import 'package:sfg_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:sfg_mobile/features/auth/bloc/auth_event.dart';
 import 'package:sfg_mobile/features/auth/data/auth_repository.dart';
 import 'package:sfg_mobile/features/auth/data/fake_auth_repository.dart';
+import 'package:sfg_mobile/features/auth/data/secure_supabase_local_storage.dart';
 import 'package:sfg_mobile/features/auth/presentation/review_activate_screen.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_bloc.dart';
 import 'package:sfg_mobile/features/dashboard/bloc/dashboard_event.dart';
@@ -23,6 +24,7 @@ import 'package:sfg_mobile/features/face_scan/data/face_scan_models.dart';
 import 'package:sfg_mobile/features/profile/presentation/data_storage_screen.dart';
 import 'package:sfg_mobile/features/receipts/data/receipt_repository.dart';
 import 'package:sfg_mobile/features/receipts/presentation/receipt_detail_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show LocalStorage;
 
 class _SingleReceiptRepo implements ReceiptRepository {
   _SingleReceiptRepo(this.record);
@@ -297,4 +299,94 @@ void main() {
       expect(authBloc.state.isAuthenticated, isFalse);
     },
   );
+
+  testWidgets('Item 7: ReceiptDetailScreen renders Face for face_only method', (
+    tester,
+  ) async {
+    final faceOnly = ReceiptRecord(
+      id: 'r-face',
+      userId: 'u1',
+      reference: 'REF-FACE',
+      type: 'purchase',
+      merchantName: 'Kiosk Face',
+      amountMyr: 8,
+      balanceAfter: 20,
+      status: 'COMPLETED',
+      authMethod: 'face_only',
+      issuedAt: DateTime(2027, 1, 2),
+      isCachedOffline: false,
+    );
+    await tester.pumpWidget(
+      RepositoryProvider<ReceiptRepository>.value(
+        value: _SingleReceiptRepo(faceOnly),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const ReceiptDetailScreen(receiptId: 'r-face'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Face'), findsOneWidget);
+  });
+
+  test('Item 8: SecureSupabaseLocalStorage derives sb-<host>-auth-token and clears legacy store', () async {
+    expect(
+      SecureSupabaseLocalStorage.legacyPersistSessionKeyForUrl(
+        'https://demo123.supabase.co',
+      ),
+      'sb-demo123-auth-token',
+    );
+    expect(
+      SecureSupabaseLocalStorage.legacyPersistSessionKeyForUrl(''),
+      isNull,
+    );
+    final legacy = _FakeLegacyStorage();
+    final secure = SecureSupabaseLocalStorage(
+      supabaseUrl: 'https://demo123.supabase.co',
+      legacyStorage: legacy,
+    );
+    await secure.initialize();
+    expect(legacy.initialized, isTrue);
+    expect(legacy.removed, isTrue);
+  });
+
+  testWidgets(
+    'Item 9b: DataStorageScreen mentions temporary camera image deleted after reading',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.light, home: const DataStorageScreen()),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Face scan photos'), 200);
+      expect(find.textContaining('temporary image file'), findsOneWidget);
+      expect(
+        find.textContaining('deletes immediately after reading'),
+        findsOneWidget,
+      );
+    },
+  );
+}
+
+class _FakeLegacyStorage extends LocalStorage {
+  bool initialized = false;
+  bool removed = false;
+
+  @override
+  Future<void> initialize() async {
+    initialized = true;
+  }
+
+  @override
+  Future<bool> hasAccessToken() async => false;
+
+  @override
+  Future<String?> accessToken() async => null;
+
+  @override
+  Future<void> persistSession(String persistSessionString) async {}
+
+  @override
+  Future<void> removePersistedSession() async {
+    removed = true;
+  }
 }
