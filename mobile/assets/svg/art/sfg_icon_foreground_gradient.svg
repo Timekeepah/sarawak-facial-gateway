@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="body" gradientUnits="userSpaceOnUse" x1="300" y1="260" x2="840" y2="770"><stop offset="0" stop-color="#FB923C"/><stop offset="0.48" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+<linearGradient id="casque" gradientUnits="userSpaceOnUse" x1="400" y1="230" x2="860" y2="280"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#F97316"/></linearGradient>
+<linearGradient id="head" gradientUnits="userSpaceOnUse" x1="411" y1="430" x2="657" y2="390"><stop offset="0" stop-color="#C2410C"/><stop offset="1" stop-color="#B93809"/></linearGradient>
+<linearGradient id="front" gradientUnits="userSpaceOnUse" x1="250" y1="830" x2="880" y2="1010"><stop offset="0" stop-color="#F97316"/><stop offset="1" stop-color="#EA580C"/></linearGradient>
+<linearGradient id="back" gradientUnits="userSpaceOnUse" x1="770" y1="660" x2="980" y2="1000"><stop offset="0" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+<linearGradient id="beak" gradientUnits="userSpaceOnUse" x1="680" y1="300" x2="930" y2="475"><stop offset="0" stop-color="#FFEDD5"/><stop offset="1" stop-color="#FED7AA"/></linearGradient>
+<linearGradient id="beaklow" gradientUnits="userSpaceOnUse" x1="630" y1="412" x2="980" y2="457"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#FED7AA"/></linearGradient>
+</defs>
+<g transform="translate(512 512) scale(0.554) translate(-596 -572)">
+<path fill="url(#body)" d="M 934 121 C 942 198 913 271 852 304 C 934 326 1002 398 1040 476 C 931 415 748 430 592 473 C 554 486 525 499 500 515 C 635 573 785 606 851 644 C 933 691 963 750 963 811 C 964 886 922 953 851 1007 C 774 1061 655 1085 554 1083 C 367 1085 212 982 226 774 C 323 914 525 922 726 823 C 613 774 456 731 337 674 C 277 639 236 578 238 504 C 235 463 250 424 288 385 C 377 277 512 222 682 212 C 814 205 889 184 934 121 Z"/>
+<path fill="url(#casque)" d="M 934 121 C 889 185 814 205 682 212 C 512 222 377 277 288 385 C 325 357 364 338 414 324 C 562 281 725 266 835 215 C 881 192 914 160 934 121 Z"/>
+<path fill="url(#head)" d="M 500 515 C 456 497 416 471 400 450 C 384 428 408 400 434 382 C 494 341 574 327 638 369 C 650 377 662 388 674 401 C 635 421 609 448 592 473 C 554 486 525 499 500 515 Z"/>
+<path fill="#FFEDD5" d="M 503 357 C 526 342 570 339 606 357 C 614 381 595 408 563 414 C 531 419 503 391 503 357 Z"/>
+<path fill="#431407" d="M 560 348 C 577 347 593 352 603 361 C 606 380 593 395 578 397 C 559 397 546 383 547 367 C 548 358 553 352 560 348 Z"/>
+<path fill="url(#beak)" d="M 592 473 C 606 388 690 296 794 296 C 814 296 834 298 852 304 C 934 326 1002 398 1040 476 C 931 415 748 430 592 473 Z"/>
+<path fill="url(#beaklow)" d="M 592 473 C 595 452 602 432 612 415 C 724 376 924 370 1040 476 C 931 415 748 430 592 473 Z"/>
+<path fill="url(#back)" d="M 851 644 C 933 691 963 750 963 811 C 964 886 922 953 851 1007 C 914 943 820 863 726 823 C 798 783 906 705 851 644 Z"/>
+<path fill="url(#front)" d="M 226 774 C 323 914 525 922 726 823 C 820 863 914 943 851 1007 C 774 1061 655 1085 554 1083 C 367 1085 212 982 226 774 Z"/>
+</g>
+</svg>
